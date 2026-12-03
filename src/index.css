@@ -107,6 +107,310 @@ h1 {
   text-align: center;
 }
 
+/* ---------- Autentikasi & shell aplikasi ---------- */
+
+.brand-mark--small {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+
+.app-frame {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.app-header {
+  border-bottom: 1px solid #e2e9e1;
+  background: #ffffff;
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 14px 20px;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-title {
+  color: #1f2a23;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.app-nav {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 auto;
+}
+
+.nav-link {
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: #66736a;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav-link:hover {
+  background: #eef3ee;
+  color: #28613b;
+}
+
+.nav-link--active {
+  background: #e7f1e7;
+  color: #28613b;
+}
+
+.header-user {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.header-user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.header-user-name {
+  color: #1f2a23;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.role-badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.role-badge--owner {
+  background: #f6ecd9;
+  color: #8a6417;
+}
+
+.role-badge--admin {
+  background: #e7f1e7;
+  color: #28613b;
+}
+
+.role-badge--cashier {
+  background: #e3eef5;
+  color: #2b5f7e;
+}
+
+.app-main {
+  flex: 1 1 auto;
+  width: min(100%, 1080px);
+  margin: 0 auto;
+  padding: 32px 20px;
+}
+
+.page-card {
+  padding: clamp(24px, 5vw, 44px);
+  border: 1px solid #e2e9e1;
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: 0 18px 60px rgb(31 54 37 / 7%);
+}
+
+.page-card h1 {
+  font-size: clamp(24px, 4vw, 34px);
+}
+
+.page-card code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #eef3ee;
+  font-size: 0.92em;
+}
+
+.inline-link {
+  color: #28613b;
+  font-weight: 700;
+}
+
+.inline-button {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 12px;
+  background: #28613b;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.inline-button:hover {
+  background: #21512f;
+}
+
+/* ---------- Formulir masuk ---------- */
+
+.login-card .eyebrow {
+  margin-top: 20px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 420px;
+  margin-top: 28px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  color: #3d4a41;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.field-input {
+  padding: 12px 14px;
+  border: 1px solid #d7e0d6;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1f2a23;
+  font-size: 15px;
+}
+
+.field-input:focus {
+  outline: 2px solid #28613b;
+  outline-offset: 1px;
+  border-color: #28613b;
+}
+
+.field-input:disabled {
+  background: #f0f3ef;
+  color: #7c877e;
+}
+
+.btn-primary {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 12px;
+  background: #28613b;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-primary:hover:enabled {
+  background: #21512f;
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  padding: 8px 14px;
+  border: 1px solid #d7e0d6;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #3d4a41;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-ghost:hover {
+  background: #eef3ee;
+  color: #28613b;
+}
+
+.alert {
+  max-width: 420px;
+  margin-top: 20px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.alert--error {
+  border: 1px solid #f3cfc7;
+  background: #fdf1ee;
+  color: #8c3a26;
+}
+
+.alert--info {
+  border: 1px solid #d8e5d9;
+  background: #eef5ef;
+  color: #2c5a3c;
+}
+
+/* ---------- Layar pemuatan ---------- */
+
+.loading-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 100vh;
+  color: #66736a;
+  font-size: 14px;
+}
+
+.loading-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d39b35;
+  animation: loading-pulse 1s ease-in-out infinite;
+}
+
+@keyframes loading-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@media (max-width: 720px) {
+  .header-inner {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .app-nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
 @media (max-width: 480px) {
   .app-shell {
     justify-content: flex-start;
