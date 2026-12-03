@@ -7,10 +7,13 @@
  * (`enable_signup = false`), dan belum ada Edge Function/RPC untuk
  * verifikasi PIN.
  *
- * Fondasi database menyiapkan `user_credentials.pin_hash` (Argon2id) yang
- * direncanakan diverifikasi lewat Edge Function. Ketika Edge Function
- * tersebut dibangun, titik penggantinya ada di `loginWithPassword` —
- * lapisan AuthProvider dan UI tidak perlu berubah.
+ * Catatan: mekanisme ini adalah asumsi sementara. Belum ada migration atau
+ * RPC yang menetapkan cara pengguna masuk (menunggu keputusan pemilik pada
+ * Issue #4 di XnuXerDEV/ai-virtual-office). Fondasi database menyiapkan
+ * `user_credentials.pin_hash` (Argon2id) yang direncanakan diverifikasi
+ * lewat Edge Function yang belum ada. Bila PIN dipilih, titik penggantinya
+ * adalah `loginWithPassword` dan formulir di LoginPage; AuthProvider dan
+ * role guard tidak bergantung padanya.
  */
 
 import type { Session } from "@supabase/supabase-js";
