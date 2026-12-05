@@ -1,0 +1,1 @@
+BEGIN; SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims', '{"sub":"f0000000-0000-0000-0000-0000000000f1"}', true); SELECT public.cashier_session_open('dev-conc-a', 'Conc A', 'ua', 'platform'); SELECT pg_sleep(3); COMMIT;
