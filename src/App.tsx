@@ -4,6 +4,7 @@ import { useAuth } from "./auth/useAuth";
 import { AppShell } from "./components/AppShell";
 import { RoleRoute } from "./components/RoleRoute";
 import { LoadingScreen } from "./components/LoadingScreen";
+import { ConnectionGuard } from "./components/ConnectionGuard";
 import { LoginPage } from "./pages/LoginPage";
 import { HomePage } from "./pages/HomePage";
 import { KasirPage } from "./pages/KasirPage";
@@ -66,7 +67,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppRoutes />
+        <ConnectionGuard>
+          <AppRoutes />
+        </ConnectionGuard>
       </AuthProvider>
     </BrowserRouter>
   );

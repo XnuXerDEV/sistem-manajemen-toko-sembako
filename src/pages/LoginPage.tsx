@@ -1,137 +1,133 @@
-import { useState, type FormEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import React, { useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { LoginFailedError } from "../services/authService";
-import type { UnauthenticatedReason } from "../auth/types";
 
-const REASON_MESSAGE: Record<
-  Exclude<UnauthenticatedReason, null>,
-  string
-> = {
-  "logged-out": "Anda telah keluar dari aplikasi.",
-  "session-expired":
-    "Sesi Anda telah berakhir. Silakan masuk kembali untuk melanjutkan.",
-  "profile-unavailable":
-    "Profil tidak ditemukan atau tidak aktif. Hubungi pemilik toko.",
-};
-
-const DEFAULT_LOGIN_ERROR =
-  "Gagal masuk. Periksa email dan kata sandi, lalu coba lagi.";
+/**
+ * LoginPage: Antarmuka masuk pengguna.
+ * Saat ini fokus pada Password sesuai instruksi, dengan persiapan struktur PIN.
+ */
 
 export function LoginPage() {
-  const { login, unauthenticatedReason } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState<"password" | "pin">("password");
 
-  const reasonMessage =
-    unauthenticatedReason !== null && !error
-      ? REASON_MESSAGE[unauthenticatedReason]
-      : null;
+  const { login } = useAuth();
 
-  const from =
-    typeof location.state === "object" &&
-    location.state !== null &&
-    "from" in location.state &&
-    typeof location.state.from === "string"
-      ? location.state.from
-      : "/";
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (mode === "pin") {
+      setError("Login PIN sedang dalam pengembangan (menunggu Edge Function).");
+      return;
+    }
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
     setError(null);
-    setSubmitting(true);
+    setLoading(true);
 
     try {
-      await login(email.trim(), password);
-      navigate(from, { replace: true });
-    } catch (caught) {
-      if (caught instanceof LoginFailedError) {
-        setError(caught.info.message);
+      await login(email, password);
+      // Redirect ditangani oleh App.tsx melalui perubahan status auth
+    } catch (err) {
+      if (err instanceof LoginFailedError) {
+        setError(err.info.message);
       } else {
-        setError(DEFAULT_LOGIN_ERROR);
+        setError("Terjadi kesalahan sistem saat mencoba masuk.");
       }
     } finally {
-      setSubmitting(false);
+      setLoading(false);
     }
   };
 
   return (
-    <main className="app-shell">
-      <section className="welcome-card login-card" aria-labelledby="login-title">
-        <div className="brand-mark" aria-hidden="true">
-          <span>TS</span>
+    <div className="flex min-h-screen items-center justify-center bg-gray-100 p-4">
+      <div className="w-full max-w-md rounded-lg bg-white p-8 shadow-md">
+        <div className="mb-8 text-center">
+          <h1 className="text-2xl font-bold text-gray-900">Toko Sembako</h1>
+          <p className="text-gray-600">Sistem Manajemen Operasional</p>
         </div>
 
-        <p className="eyebrow">SISTEM MANAJEMEN TOKO</p>
-        <h1 id="login-title">Masuk ke aplikasi</h1>
-        <p className="description">
-          Gunakan akun yang diberikan pemilik toko. Pendaftaran mandiri tidak
-          tersedia.
-        </p>
+        {/* Toggle Mode */}
+        <div className="mb-6 flex rounded-md bg-gray-100 p-1">
+          <button
+            onClick={() => setMode("password")}
+            className={`flex-1 rounded-md py-2 text-sm font-medium transition-all ${
+              mode === "password" ? "bg-white shadow-sm" : "text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            Password
+          </button>
+          <button
+            onClick={() => setMode("pin")}
+            className={`flex-1 rounded-md py-2 text-sm font-medium transition-all ${
+              mode === "pin" ? "bg-white shadow-sm" : "text-gray-500 hover:text-gray-700"
+            }`}
+          >
+            PIN
+          </button>
+        </div>
 
-        {reasonMessage ? (
-          <div className="alert alert--info" role="status">
-            {reasonMessage}
+        {error && (
+          <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
+            {error}
           </div>
-        ) : null}
+        )}
 
-        <form className="auth-form" onSubmit={handleSubmit}>
-          <div className="field">
-            <label className="field-label" htmlFor="login-email">
-              Email
-            </label>
-            <input
-              id="login-email"
-              className="field-input"
-              type="email"
-              autoComplete="username"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              disabled={submitting}
-            />
-          </div>
-
-          <div className="field">
-            <label className="field-label" htmlFor="login-password">
-              Kata sandi
-            </label>
-            <input
-              id="login-password"
-              className="field-input"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              disabled={submitting}
-            />
-          </div>
-
-          {error ? (
-            <div className="alert alert--error" role="alert">
-              {error}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {mode === "password" ? (
+            <>
+              <div>
+                <label
+                  htmlFor="login-email"
+                  className="block text-sm font-medium text-gray-700"
+                >
+                  Email
+                </label>
+                <input
+                  id="login-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+                  placeholder="nama@email.com"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="login-password"
+                  className="block text-sm font-medium text-gray-700"
+                >
+                  Password
+                </label>
+                <input
+                  id="login-password"
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500"
+                  placeholder="••••••••"
+                />
+              </div>
+            </>
+          ) : (
+            <div className="py-4 text-center">
+              <div className="mb-4 text-4xl">🔢</div>
+              <p className="text-sm text-gray-500">Antarmuka Keypad PIN akan muncul di sini.</p>
             </div>
-          ) : null}
+          )}
 
           <button
             type="submit"
-            className="btn-primary"
-            disabled={submitting || email.trim().length === 0 || password.length === 0}
+            disabled={loading}
+            className="w-full rounded-md bg-blue-600 px-4 py-2 font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
           >
-            {submitting ? "Memproses..." : "Masuk"}
+            {loading ? "Memproses..." : "Masuk"}
           </button>
         </form>
-      </section>
-
-      <footer className="app-footer">
-        Tahap fondasi proyek · Autentikasi via Supabase Auth
-      </footer>
-    </main>
+      </div>
+    </div>
   );
 }
