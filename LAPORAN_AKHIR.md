@@ -1,3 +1,16 @@
+## 2026-12-05 20:10 WIB — Force Takeover dengan re-auth password
+- Agen: gpt-6-luna
+- Cabang & commit terakhir: agent/4-auth-frontend @ cab3957 (database `d86699d`)
+- Dikerjakan:
+  - Migration `20261205120000_foundation_takeover_reauth.sql` diterapkan ke Supabase cloud setelah dry-run remote menampilkan hanya migration tersebut.
+  - Migration list remote menunjukkan `20261205120000` terpasang.
+  - Pemilik menjalankan `supabase/verify/foundation_verify.sql` dan melaporkan ringkasan `0 gagal`.
+  - Menambahkan pemetaan AUTH3, re-auth dengan email sesi aktif, form password Force Takeover, dan tes untuk urutan proses, password, serta event SIGNED_IN pada pengguna yang sama.
+- Bukti verifikasi: `npx tsc --noEmit` lulus; Vitest 11 file/74 tes lulus; `npm run build` lulus.
+- Belum dikerjakan / belum diuji: alur tidak diuji dengan akun Supabase sungguhan di UI; verifikasi SQL dilaporkan pemilik dan tidak dijalankan ulang oleh agen.
+- Keputusan pemilik yang berlaku: pemilik mengizinkan penerapan migration, commit, dan push untuk tugas ini; pemilik melaporkan `0 gagal`.
+- Langkah berikutnya: catat entri ini dalam commit dokumentasi dan push branch.
+
 ## 2026-12-05 19:55 WIB — Commit dan push auth frontend
 - Agen: gpt-6-luna
 - Cabang & commit terakhir: agent/4-auth-frontend @ 62e77b6
