@@ -130,3 +130,86 @@ export function describeUnexpectedError(error: unknown): AppErrorInfo {
     message: `Terjadi galat yang tidak diharapkan: ${message}`,
   };
 }
+
+
+/**
+ * Respons RPC berbentuk structured JSONB dari migration fondasi:
+ *   Sukses: { ok: true, data: {...} }
+ *   Penolakan domain: { ok: false, error: { code: "...", message: "..." } }
+ *
+ * Fungsi ini memperlakukan { ok: false } dari HTTP 200 sebagai domain error,
+ * bukan sebagai sukses. Respons tanpa properti ok (null, undefined, non-objek,
+ * atau objek tanpa ok) diperlakukan sebagai galat tak terduga (unexpected).
+ * Mengembalikan { ok: true, data } atau { ok: false, error: AppErrorInfo }.
+ */
+export interface RpcSuccessResponse<T> {
+  ok: true;
+  data: T;
+}
+
+export interface RpcErrorResponse {
+  ok: false;
+  error?: {
+    code?: string;
+    message?: string;
+  };
+  code?: string;
+  message?: string;
+}
+
+export type RpcResponse<T> = RpcSuccessResponse<T> | RpcErrorResponse;
+
+export interface UnwrappedSuccess<T> {
+  ok: true;
+  data: T;
+}
+
+export interface UnwrappedError {
+  ok: false;
+  error: AppErrorInfo;
+}
+
+export type UnwrappedRpcResult<T> = UnwrappedSuccess<T> | UnwrappedError;
+
+export function unwrapRpcResult<T>(
+  response: unknown
+): UnwrappedRpcResult<T> {
+  if (
+    response == null ||
+    typeof response !== "object" ||
+    !("ok" in response)
+  ) {
+    return {
+      ok: false,
+      error: {
+        kind: "unexpected",
+        message: "Format respons RPC tidak valid: properti 'ok' tidak ditemukan.",
+      },
+    };
+  }
+
+  const rpcResponse = response as RpcResponse<T>;
+
+  if (rpcResponse.ok === false) {
+    const code = rpcResponse.error?.code ?? rpcResponse.code ?? "unexpected";
+    const rawMessage = rpcResponse.error?.message ?? rpcResponse.message ?? "";
+    const mapped = describeRpcError({ code, message: rawMessage } as PostgrestError);
+    const errorInfo = mapped ?? {
+      kind: "unexpected" as AppErrorKind,
+      message: rawMessage || "Terjadi galat domain yang tidak diketahui.",
+    };
+    return { ok: false, error: errorInfo };
+  }
+
+  if (rpcResponse.ok === true) {
+    return { ok: true, data: rpcResponse.data };
+  }
+
+  return {
+    ok: false,
+    error: {
+      kind: "unexpected",
+      message: "Format respons RPC tidak valid: nilai 'ok' bukan boolean.",
+    },
+  };
+}

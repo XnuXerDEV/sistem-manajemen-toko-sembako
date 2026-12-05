@@ -3,6 +3,7 @@ import type { AuthError, PostgrestError } from "@supabase/supabase-js";
 import {
   describeRpcError,
   describeSignInError,
+  unwrapRpcResult,
 } from "./supabaseErrors";
 
 function makeAuthError(
@@ -115,5 +116,132 @@ describe("describeRpcError", () => {
     expect(
       describeRpcError(makeRpcError({ code: "42501", message: "permission denied" })),
     ).toBeNull();
+  });
+});
+
+
+
+describe("unwrapRpcResult", () => {
+  it("mengembalikan data untuk respons sukses {ok: true}", () => {
+    const result = unwrapRpcResult({
+      ok: true,
+      data: { session_id: "abc-123", epoch: 1 },
+    });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data).toEqual({ session_id: "abc-123", epoch: 1 });
+    }
+  });
+
+  it("mengembalikan error untuk respons penolakan domain {ok: false, AUTH1}", () => {
+    const result = unwrapRpcResult({
+      ok: false,
+      error: { code: "AUTH1", message: "Profil tidak aktif" },
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.kind).toBe("session-invalid");
+      expect(result.error.message).toContain("masuk kembali");
+    }
+  });
+
+  it("mengembalikan error untuk AUTH2", () => {
+    const result = unwrapRpcResult({
+      ok: false,
+      error: { code: "AUTH2", message: "Role tidak diizinkan" },
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.kind).toBe("forbidden");
+    }
+  });
+
+  it("mengembalikan error untuk SES01-SES04", () => {
+    const r1 = unwrapRpcResult({
+      ok: false,
+      error: { code: "SES01", message: "Tidak ada sesi" },
+    });
+    expect(r1.ok).toBe(false);
+    if (!r1.ok) expect(r1.error.kind).toBe("cashier-session-conflict");
+
+    const r2 = unwrapRpcResult({
+      ok: false,
+      error: { code: "SES02", message: "Fencing gagal" },
+    });
+    expect(r2.ok).toBe(false);
+    if (!r2.ok) expect(r2.error.kind).toBe("cashier-session-conflict");
+
+    const r3 = unwrapRpcResult({
+      ok: false,
+      error: { code: "SES03", message: "Kedaluwarsa" },
+    });
+    expect(r3.ok).toBe(false);
+    if (!r3.ok) expect(r3.error.kind).toBe("cashier-session-expired");
+
+    const r4 = unwrapRpcResult({
+      ok: false,
+      error: { code: "SES04", message: "Sesi aktif lain" },
+    });
+    expect(r4.ok).toBe(false);
+    if (!r4.ok) expect(r4.error.kind).toBe("cashier-session-conflict");
+  });
+
+  it("mengembalikan unexpected untuk kode error yang tidak dikenal", () => {
+    const result = unwrapRpcResult({
+      ok: false,
+      error: { code: "UNKNOWN_CODE", message: "Aneh" },
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.kind).toBe("unexpected");
+      expect(result.error.message).toContain("Aneh");
+    }
+  });
+
+  it("memperlakukan bentuk respons lama (tanpa properti ok) sebagai galat unexpected", () => {
+    const result = unwrapRpcResult({ session_id: "legacy-123" });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.kind).toBe("unexpected");
+      expect(result.error.message).toContain("properti 'ok' tidak ditemukan");
+    }
+  });
+
+  it("mengembalikan galat unexpected untuk respons null", () => {
+    const result = unwrapRpcResult(null);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.kind).toBe("unexpected");
+      expect(result.error.message).toContain("properti 'ok' tidak ditemukan");
+    }
+  });
+
+  it("mengembalikan galat unexpected untuk respons objek kosong {}", () => {
+    const result = unwrapRpcResult({});
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.kind).toBe("unexpected");
+      expect(result.error.message).toContain("properti 'ok' tidak ditemukan");
+    }
+  });
+
+  it("memetakan pesan error dari respons penolakan domain", () => {
+    const result = unwrapRpcResult({
+      ok: false,
+      error: { code: "IDE01", message: "Hash tidak cocok" },
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.kind).toBe("unexpected");
+      expect(result.error.message).toContain("Hash tidak cocok");
+    }
   });
 });
