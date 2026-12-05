@@ -8,6 +8,7 @@
 --   * role anon / authenticated / service_role
 --   * skema auth + tabel auth.users(id, email, created_at, updated_at)
 --   * fungsi auth.uid() yang membaca klaim JWT dari request.jwt.claims
+--   * fungsi auth.jwt() yang mengembalikan seluruh klaim JWT (JSONB)
 --   * ekstensi pgcrypto
 --
 -- Yang TIDAK ditiru: GoTrue, PostgREST, Edge Functions, JWT asli, Storage.
@@ -58,7 +59,21 @@ AS $$
   )::uuid;
 $$;
 
+-- 3b. auth.jwt() mengikuti perilaku Supabase: seluruh klaim JWT sebagai JSONB
+--     (dipakai untuk klaim "amr" pada autentikasi ulang Force Takeover).
+CREATE OR REPLACE FUNCTION auth.jwt()
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+AS $$
+  SELECT COALESCE(
+    NULLIF(current_setting('request.jwt.claims', true), ''),
+    '{}'
+  )::jsonb;
+$$;
+
 -- 4. Hak akses minimum agar RLS policy dapat memanggil auth.uid()
 GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION auth.jwt() TO anon, authenticated, service_role;
 GRANT SELECT ON auth.users TO service_role;

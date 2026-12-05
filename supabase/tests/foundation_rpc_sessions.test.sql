@@ -9,7 +9,11 @@
 --   4.  Kasir A validate                   -> {ok:true, epoch 1}
 --   5.  Kasir B coba Force Takeover        -> {ok:false, AUTH2} + audit DENIED
 --   6.  Admin takeover tanpa alasan        -> ARG01
+--   6b. Admin takeover tanpa klaim amr     -> {ok:false, AUTH3} + audit DENIED, sesi lama tetap
+--   6c. Admin takeover, login > 5 menit    -> {ok:false, AUTH3}
+--   6d. Admin takeover, amr bukan password -> {ok:false, AUTH3}
 --   7.  Admin takeover dengan alasan       -> {ok:true} + sesi lama REVOKED + sesi baru
+--       (login password baru saja, klaim amr segar)
 --   8.  Klien lama assert_active           -> {ok:false, SES02} + audit DENIED
 --   9.  Klien baru assert_active           -> {ok:true} (epoch 2)
 --   10. Kasir A validate setelah revoked   -> SES01
@@ -206,6 +210,71 @@ EXCEPTION
     GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE;
     RAISE EXCEPTION 'Skenario 6 gagal: diharapkan ARG01, diterima % (%)', v_state, SQLERRM;
 END $$;
+
+-- ---------------------------------------------------------------------------
+-- Skenario 6b-6d: autentikasi ulang wajib (AUTH3)
+-- ---------------------------------------------------------------------------
+DO $$
+DECLARE
+  v_res JSONB;
+  v_now BIGINT := floor(extract(epoch FROM now()))::BIGINT;
+  v_case RECORD;
+BEGIN
+  FOR v_case IN
+    SELECT * FROM (VALUES
+      ('6b', '{"sub":"a0000000-0000-0000-0000-0000000000ad"}'::jsonb),
+      ('6c', jsonb_build_object('sub','a0000000-0000-0000-0000-0000000000ad',
+               'amr', jsonb_build_array(jsonb_build_object('method','password','timestamp', v_now - 301)))),
+      ('6d', jsonb_build_object('sub','a0000000-0000-0000-0000-0000000000ad',
+               'amr', jsonb_build_array(jsonb_build_object('method','otp','timestamp', v_now))))
+    ) AS t(label, claims)
+  LOOP
+    PERFORM set_config('request.jwt.claims', v_case.claims::text, true);
+    v_res := public.cashier_session_force_takeover(
+      'Sesi kasir tertinggal terbuka di akhir hari',
+      'test-device-admin', 'Kasir Admin', 'ua-uji', 'uji');
+
+    IF v_res->>'ok' IS DISTINCT FROM 'false'
+       OR v_res->>'code' IS DISTINCT FROM 'AUTH3'
+       OR v_res->'error'->>'code' IS DISTINCT FROM 'AUTH3' THEN
+      RAISE EXCEPTION 'Skenario % gagal: diharapkan {ok:false, AUTH3}, dapat %', v_case.label, v_res;
+    END IF;
+  END LOOP;
+END $$;
+
+RESET ROLE;
+
+DO $$
+DECLARE
+  v_n INTEGER;
+  v_status TEXT;
+BEGIN
+  SELECT count(*) INTO v_n
+  FROM public.audit_logs
+  WHERE action = 'CASHIER_SESSION_TAKEOVER' AND outcome = 'DENIED'
+    AND actor_user_id = 'a0000000-0000-0000-0000-0000000000ad';
+
+  IF v_n < 3 THEN
+    RAISE EXCEPTION 'Skenario 6b-6d gagal: audit DENIED AUTH3 kurang dari 3 (dapat %)', v_n;
+  END IF;
+
+  SELECT status INTO v_status
+  FROM public.cashier_sessions
+  WHERE user_id = 'a0000000-0000-0000-0000-0000000000a1' AND epoch = 1;
+
+  IF v_status IS DISTINCT FROM 'ACTIVE' THEN
+    RAISE EXCEPTION 'Skenario 6b-6d gagal: sesi kasir A seharusnya tetap ACTIVE, dapat %', v_status;
+  END IF;
+END $$;
+
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object(
+    'sub', 'a0000000-0000-0000-0000-0000000000ad',
+    'amr', jsonb_build_array(jsonb_build_object(
+      'method', 'password',
+      'timestamp', floor(extract(epoch FROM now()))::BIGINT - 30))
+  )::text, true);
 
 -- ---------------------------------------------------------------------------
 -- Skenario 7: Admin takeover dengan alasan -> {ok:true} + revoke + sesi baru (epoch 2)

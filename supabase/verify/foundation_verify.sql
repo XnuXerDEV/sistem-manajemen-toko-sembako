@@ -8,7 +8,8 @@
 --   PRD Sistem Manajemen Toko Sembako v0.4
 --   TDD Sistem Manajemen Toko Sembako v1.1
 --     Tahap 3 = migration 20261203193501..03
---     Tahap 4 = migration 20261203210001..02, 20261204180000, 20261205100000, 20261205110000
+--     Tahap 4 = migration 20261203210001..02, 20261204180000, 20261205100000, 20261205110000,
+--                20261205120000 (autentikasi ulang Force Takeover)
 --
 -- Jalankan SELURUH skrip sekali jalan di SQL Editor sebagai role postgres.
 -- Fixture pengguna dan profil dibuat secara independen di dalam transaksi ini
@@ -485,7 +486,8 @@ WHERE n.nspname = 'public'
   AND p.proname IN (
     'fn_foundation_audit_write','fn_foundation_result_ok','fn_foundation_result_deny',
     'fn_cashier_session_create','fn_cashier_session_expire',
-    'api_idempotency_reserve','api_idempotency_complete'
+    'api_idempotency_reserve','api_idempotency_complete',
+    'fn_auth_recent_password_login'
   );
 
 -- 5d. Pemeriksaan spesifik RLS audit_logs: hanya OWNER/ADMIN (is_owner_or_admin)
@@ -505,6 +507,78 @@ SELECT 59, 'cashier_session_recover REVOKE dari anon',
   'anon EXECUTE = false',
   has_function_privilege('anon', 'public.cashier_session_recover(text)', 'EXECUTE')::text,
   NOT has_function_privilege('anon', 'public.cashier_session_recover(text)', 'EXECUTE');
+
+-- ----------------------------------------------------------------------------
+-- 6. Force Takeover wajib autentikasi ulang password (AUTH3)
+--    Acuan: PRD v0.4 Bagian 3.4, TDD v1.1 Bagian 5 langkah 7 dan Bagian 10,
+--    migration 20261205120000. Klaim "amr" JWT disimulasikan lewat
+--    request.jwt.claims; semua perubahan ikut di-ROLLBACK.
+-- ----------------------------------------------------------------------------
+DO $reauth$
+DECLARE
+  v_uid   UUID;
+  v_res   JSONB;
+  v_now   BIGINT := floor(extract(epoch FROM now()))::BIGINT;
+  v_n     INTEGER;
+  v_msg   TEXT;
+BEGIN
+  SELECT user_id INTO v_uid
+  FROM public.profiles
+  WHERE role_code IN ('OWNER', 'ADMIN') AND is_active = true
+  LIMIT 1;
+
+  IF v_uid IS NULL THEN
+    v_uid := gen_random_uuid();
+    INSERT INTO auth.users (id, email, created_at, updated_at)
+    VALUES (v_uid, 'verify-reauth-admin@test.local', now(), now());
+    INSERT INTO public.profiles (user_id, role_id, role_code, full_name)
+    SELECT v_uid, id, 'ADMIN', 'Verifikasi Reauth Admin'
+    FROM public.roles WHERE code = 'ADMIN';
+  END IF;
+
+  -- Uji 60: tanpa klaim amr -> AUTH3
+  PERFORM set_config('request.jwt.claims',
+    jsonb_build_object('sub', v_uid)::text, true);
+  v_res := public.cashier_session_force_takeover(
+    'verifikasi reauth', 'verify-device-reauth', 'Verify', 'ua', 'sql');
+  PERFORM pg_temp.catat(60, 'Force Takeover tanpa klaim amr ditolak (AUTH3)',
+    '{ok:false, code=AUTH3}', v_res::text,
+    v_res->>'ok' = 'false' AND v_res->>'code' = 'AUTH3');
+
+  -- Uji 61: login password lebih dari 5 menit lalu -> AUTH3
+  PERFORM set_config('request.jwt.claims',
+    jsonb_build_object('sub', v_uid, 'amr', jsonb_build_array(
+      jsonb_build_object('method', 'password', 'timestamp', v_now - 301)))::text, true);
+  v_res := public.cashier_session_force_takeover(
+    'verifikasi reauth', 'verify-device-reauth', 'Verify', 'ua', 'sql');
+  PERFORM pg_temp.catat(61, 'Force Takeover dengan login password > 5 menit ditolak (AUTH3)',
+    '{ok:false, code=AUTH3}', v_res::text,
+    v_res->>'ok' = 'false' AND v_res->>'code' = 'AUTH3');
+
+  -- Uji 62: audit DENIED untuk dua penolakan di atas
+  SELECT count(*) INTO v_n FROM public.audit_logs
+  WHERE action = 'CASHIER_SESSION_TAKEOVER' AND outcome = 'DENIED'
+    AND actor_user_id = v_uid
+    AND reason = 'Autentikasi ulang password diperlukan sebelum Force Takeover';
+  PERFORM pg_temp.catat(62, 'Audit DENIED tiap penolakan AUTH3',
+    '>=2 baris CASHIER_SESSION_TAKEOVER/DENIED', 'jumlah=' || v_n, v_n >= 2);
+
+  -- Uji 63: login password 30 detik lalu -> berhasil
+  PERFORM set_config('request.jwt.claims',
+    jsonb_build_object('sub', v_uid, 'amr', jsonb_build_array(
+      jsonb_build_object('method', 'password', 'timestamp', v_now - 30)))::text, true);
+  v_res := public.cashier_session_force_takeover(
+    'verifikasi reauth', 'verify-device-reauth', 'Verify', 'ua', 'sql');
+  PERFORM pg_temp.catat(63, 'Force Takeover dengan login password segar berhasil',
+    '{ok:true}', left(v_res::text, 200),
+    v_res->>'ok' = 'true');
+
+  PERFORM set_config('request.jwt.claims', '', true);
+EXCEPTION WHEN OTHERS THEN
+  GET STACKED DIAGNOSTICS v_msg = MESSAGE_TEXT;
+  PERFORM pg_temp.catat(60, 'Blok uji autentikasi ulang Force Takeover',
+    'tanpa exception', 'EXCEPTION: ' || v_msg, false);
+END $reauth$;
 
 -- Ringkasan jumlah gagal
 INSERT INTO _verifikasi (urut, pemeriksaan, hasil_diharapkan, hasil_aktual, lulus)
