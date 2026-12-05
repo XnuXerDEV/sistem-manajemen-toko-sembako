@@ -94,6 +94,17 @@ describe("describeRpcError", () => {
     expect(info?.kind).toBe("forbidden");
   });
 
+  it("memetakan AUTH3 ke permintaan autentikasi ulang", () => {
+    const info = describeRpcError(
+      makeRpcError({ code: "AUTH3", message: "Re-auth required" }),
+    );
+
+    expect(info?.kind).toBe("reauth-required");
+    expect(info?.message).toBe(
+      "Masukkan ulang password Anda sebelum melakukan Force Takeover.",
+    );
+  });
+
   it("memetakan kode sesi kasir SES01-SES04", () => {
     expect(describeRpcError(makeRpcError({ code: "SES01", message: "x" }))?.kind).toBe(
       "cashier-session-conflict",

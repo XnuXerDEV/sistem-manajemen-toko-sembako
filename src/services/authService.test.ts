@@ -5,6 +5,7 @@ import {
   LoginFailedError,
   getExistingSession,
   loginWithPassword,
+  reauthenticateWithPassword,
   signOut,
 } from "./authService";
 
@@ -103,6 +104,41 @@ describe("getExistingSession", () => {
       error: { name: "AuthError", message: "storage unavailable" } as never,
     } as never);
     await expect(getExistingSession()).resolves.toBeNull();
+  });
+});
+
+describe("reauthenticateWithPassword", () => {
+  it("mengambil email dari sesi aktif dan melakukan sign-in ulang", async () => {
+    mockedAuth.getSession.mockResolvedValue({
+      data: { session: makeSession("u-1", "admin@example.test") },
+      error: null,
+    } as never);
+    mockedAuth.signInWithPassword.mockResolvedValue({
+      data: { user: null, session: makeSession("u-1", "admin@example.test") },
+      error: null,
+    } as never);
+
+    await reauthenticateWithPassword("password-baru");
+
+    expect(mockedAuth.signInWithPassword).toHaveBeenCalledWith({
+      email: "admin@example.test",
+      password: "password-baru",
+    });
+  });
+
+  it("melempar Password salah jika re-auth gagal", async () => {
+    mockedAuth.getSession.mockResolvedValue({
+      data: { session: makeSession("u-1", "admin@example.test") },
+      error: null,
+    } as never);
+    mockedAuth.signInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: { name: "AuthError", message: "Invalid login credentials" } as never,
+    } as never);
+
+    await expect(reauthenticateWithPassword("salah")).rejects.toThrow(
+      "Password salah.",
+    );
   });
 });
 

@@ -8,6 +8,7 @@ import type { AuthError, PostgrestError } from "@supabase/supabase-js";
 
 export type AppErrorKind =
   | "invalid-credentials"
+  | "reauth-required"
   | "email-not-confirmed"
   | "account-disabled"
   | "rate-limited"
@@ -28,6 +29,7 @@ export interface AppErrorInfo {
  * SQLSTATE kustom dari RPC fondasi:
  *   AUTH1 : belum terautentikasi / profil tidak aktif
  *   AUTH2 : role tidak diizinkan
+ *   AUTH3 : autentikasi ulang password diperlukan untuk Force Takeover
  *   SES01 : tidak ada sesi kasir aktif untuk pengguna ini
  *   SES02 : fencing gagal (sesi bukan sesi aktif global / epoch basi)
  *   SES03 : sesi kasir kedaluwarsa
@@ -41,6 +43,10 @@ const RPC_CODE_INFO: Record<string, { kind: AppErrorKind; message: string }> = {
   AUTH2: {
     kind: "forbidden",
     message: "Anda tidak memiliki izin untuk tindakan ini.",
+  },
+  AUTH3: {
+    kind: "reauth-required",
+    message: "Masukkan ulang password Anda sebelum melakukan Force Takeover.",
   },
   SES01: {
     kind: "cashier-session-conflict",

@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { forceTakeoverSession, CashierSessionError } from "../services/cashierService";
 import type { CashierSessionInfo } from "../services/cashierService";
+import { reauthenticateWithPassword } from "../services/authService";
+import { ensureOnline } from "../services/statusService";
 
 export function AdminPage() {
   const [reason, setReason] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<CashierSessionInfo | null>(null);
@@ -15,12 +18,20 @@ export function AdminPage() {
       setError("Alasan Force Takeover wajib diisi.");
       return;
     }
+    if (!password) {
+      setError("Masukkan password Anda untuk melakukan Force Takeover.");
+      return;
+    }
 
     setLoading(true);
     setError(null);
     setSuccess(null);
 
     try {
+      if (!(await ensureOnline())) {
+        throw new Error("Tidak terhubung ke server. Periksa internet lalu coba lagi.");
+      }
+      await reauthenticateWithPassword(password);
       const newSession = await forceTakeoverSession(reason.trim());
       setSuccess(newSession);
       setReason("");
@@ -28,10 +39,13 @@ export function AdminPage() {
     } catch (err) {
       if (err instanceof CashierSessionError) {
         setError(err.info.message);
+      } else if (err instanceof Error) {
+        setError(err.message);
       } else {
         setError("Gagal melakukan Force Takeover.");
       }
     } finally {
+      setPassword("");
       setLoading(false);
     }
   };
@@ -78,6 +92,23 @@ export function AdminPage() {
           </button>
         ) : (
           <form onSubmit={handleTakeover} className="space-y-4 rounded-md bg-red-50 p-4">
+            <div>
+              <label
+                htmlFor="takeover-password"
+                className="block text-sm font-medium text-red-900"
+              >
+                Password Anda
+              </label>
+              <input
+                id="takeover-password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="mt-1 block w-full rounded-md border border-red-300 p-2 text-sm shadow-sm focus:border-red-500 focus:outline-none focus:ring-red-500"
+              />
+            </div>
             <div>
               <label className="block text-sm font-medium text-red-900">
                 Alasan Pengambilalihan Sesi (Wajib untuk Audit)

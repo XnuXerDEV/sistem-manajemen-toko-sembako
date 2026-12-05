@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useEffect } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { AuthProvider } from "./AuthProvider";
@@ -180,6 +181,48 @@ describe("AuthProvider", () => {
 
     expect(maybeSingle).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("user")).toHaveTextContent("Rina Kasir:CASHIER");
+  });
+
+  it("SIGNED_IN untuk pengguna yang sama tidak me-remount rute terautentikasi", async () => {
+    const session = makeSession("u-1", "kasir@example.test");
+    mockedAuth.getSession.mockResolvedValue({
+      data: { session },
+      error: null,
+    } as never);
+    const maybeSingle = mockProfileQueue([
+      profileResult("u-1", "Rina Kasir", "CASHIER"),
+    ]);
+    const mount = vi.fn();
+
+    function AuthenticatedRoute() {
+      const { status } = useAuth();
+      if (status !== "authenticated") return <div>Memeriksa sesi...</div>;
+      return <MountedPage mount={mount} />;
+    }
+
+    function MountedPage({ mount: onMount }: { mount: () => void }) {
+      useEffect(() => {
+        onMount();
+      }, [onMount]);
+      return <div>Halaman admin tetap aktif</div>;
+    }
+
+    render(
+      <AuthProvider>
+        <AuthenticatedRoute />
+      </AuthProvider>,
+    );
+
+    await screen.findByText("Halaman admin tetap aktif");
+    expect(mount).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      emitAuthEvent("SIGNED_IN", session);
+    });
+
+    expect(screen.getByText("Halaman admin tetap aktif")).toBeInTheDocument();
+    expect(mount).toHaveBeenCalledTimes(1);
+    expect(maybeSingle).toHaveBeenCalledTimes(1);
   });
 
   it("mengakhiri sesi dengan alasan profile-unavailable saat profil gagal diverifikasi", async () => {

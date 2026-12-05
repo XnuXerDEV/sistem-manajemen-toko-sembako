@@ -60,6 +60,25 @@ export async function loginWithPassword(
   return result.data.session;
 }
 
+export async function reauthenticateWithPassword(
+  password: string,
+): Promise<void> {
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    const email = data.session?.user.email;
+    if (error || !email) {
+      throw new Error("Password salah.");
+    }
+
+    const result = await supabase.auth.signInWithPassword({ email, password });
+    if (result.error || !result.data.session) {
+      throw new Error("Password salah.");
+    }
+  } catch {
+    throw new Error("Password salah.");
+  }
+}
+
 export async function getExistingSession(): Promise<Session | null> {
   const { data, error } = await supabase.auth.getSession();
 
