@@ -24,7 +24,8 @@ CREATE TEMP TABLE _c4_values (
 INSERT INTO _c4_values VALUES ('prefix', 'c4v-' || replace(gen_random_uuid()::TEXT, '-', ''));
 
 GRANT INSERT, SELECT ON _verifikasi TO authenticated;
-GRANT SELECT ON _c4_fixture, _c4_values TO authenticated;
+GRANT SELECT ON _c4_fixture TO authenticated;
+GRANT INSERT, SELECT ON _c4_values TO authenticated;
 
 CREATE OR REPLACE FUNCTION pg_temp.catat(
   p_urut INTEGER, p_nama TEXT, p_harap TEXT, p_aktual TEXT, p_lulus BOOLEAN
@@ -172,16 +173,30 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
   jsonb_build_object('sub', (SELECT user_id FROM _c4_fixture WHERE role_code='ADMIN'))::TEXT, true);
 
-SELECT pg_temp.catat_rpc(10, 'ADMIN membuat supplier bernama literal persen', 'ok=true', r)
-FROM (SELECT public.master_supplier_upsert(
-  (SELECT value FROM _c4_values WHERE key='prefix') || ' % supplier',
-  'Kontak 4c', '081200000001', NULL, NULL, true
-) AS r) q;
-SELECT pg_temp.catat_rpc(11, 'ADMIN membuat supplier kedua', 'ok=true', r)
-FROM (SELECT public.master_supplier_upsert(
-  (SELECT value FROM _c4_values WHERE key='prefix') || ' supplier biasa',
-  NULL, NULL, NULL, NULL, true
-) AS r) q;
+WITH created AS MATERIALIZED (
+  SELECT public.master_supplier_upsert(
+    (SELECT value FROM _c4_values WHERE key='prefix') || ' % supplier',
+    'Kontak 4c', '081200000001', NULL, NULL, true
+  ) AS result
+), saved AS (
+  INSERT INTO _c4_values (key, value)
+  SELECT 'supplier_percent_id', result #>> '{data,id}' FROM created
+  RETURNING key
+)
+SELECT pg_temp.catat_rpc(10, 'ADMIN membuat supplier bernama literal persen', 'ok=true', created.result)
+FROM created CROSS JOIN saved;
+WITH created AS MATERIALIZED (
+  SELECT public.master_supplier_upsert(
+    (SELECT value FROM _c4_values WHERE key='prefix') || ' supplier biasa',
+    NULL, NULL, NULL, NULL, true
+  ) AS result
+), saved AS (
+  INSERT INTO _c4_values (key, value)
+  SELECT 'supplier_regular_id', result #>> '{data,id}' FROM created
+  RETURNING key
+)
+SELECT pg_temp.catat_rpc(11, 'ADMIN membuat supplier kedua', 'ok=true', created.result)
+FROM created CROSS JOIN saved;
 SELECT pg_temp.catat_rpc(12, 'Nama supplier beda kapital ditolak MD01', '{ok:false, MD01}', r, 'MD01')
 FROM (SELECT public.master_supplier_upsert(
   upper((SELECT value FROM _c4_values WHERE key='prefix') || ' % supplier'),
@@ -254,6 +269,19 @@ FROM (SELECT public.master_customer_upsert(
   (SELECT value FROM _c4_values WHERE key='prefix') || ' Customer Inactive',
   '081234567893', NULL, 'GROSIR', false
 ) AS r) q;
+WITH created AS MATERIALIZED (
+  SELECT public.master_customer_upsert(
+    'Notes fixture ' || replace(gen_random_uuid()::TEXT, '-', ''),
+    '081' || lpad((floor(random() * 100000000)::BIGINT)::TEXT, 8, '0'),
+    NULL, NULL, true
+  ) AS result
+), saved AS (
+  INSERT INTO _c4_values (key, value)
+  SELECT 'notes_customer_id', result #>> '{data,id}' FROM created
+  RETURNING key
+)
+SELECT pg_temp.catat_rpc(112, 'ADMIN membuat customer khusus fixture urutan catatan', 'ok=true', created.result)
+FROM created CROSS JOIN saved;
 
 SELECT pg_temp.catat_rpc(29, 'Supplier id acak menghasilkan MD03', '{ok:false, MD03}', r, 'MD03')
 FROM (SELECT public.master_supplier_get(gen_random_uuid()) AS r) q;
@@ -275,8 +303,7 @@ SELECT pg_temp.catat_rpc(33, 'ADMIN menonaktifkan supplier', 'ok=true', r)
 FROM (SELECT public.master_supplier_upsert(
   (SELECT value FROM _c4_values WHERE key='prefix') || ' supplier biasa',
   NULL, NULL, NULL, NULL, false,
-  (SELECT id FROM public.suppliers
-   WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' supplier biasa')
+  (SELECT value::UUID FROM _c4_values WHERE key='supplier_regular_id')
 ) AS r) q;
 SELECT pg_temp.catat(
   34, 'Supplier nonaktif tersembunyi dari list default',
@@ -311,12 +338,10 @@ SELECT pg_temp.catat(
   36, 'ADMIN membaca supplier list dan get',
   'kedua RPC sukses',
   format('list=%s get=%s',
-    public.master_supplier_list((SELECT value FROM _c4_values WHERE key='prefix') || ' %', false, 50, 0)->>'ok',
-    public.master_supplier_get((SELECT id FROM public.suppliers
-      WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' % supplier'))->>'ok'),
-  public.master_supplier_list((SELECT value FROM _c4_values WHERE key='prefix') || ' %', false, 50, 0)->>'ok' = 'true'
-  AND public.master_supplier_get((SELECT id FROM public.suppliers
-      WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' % supplier'))->>'ok' = 'true'
+    (public.master_supplier_list((SELECT value FROM _c4_values WHERE key='prefix') || ' %', false, 50, 0)->>'ok'),
+    (public.master_supplier_get((SELECT value::UUID FROM _c4_values WHERE key='supplier_percent_id'))->>'ok')),
+  (public.master_supplier_list((SELECT value FROM _c4_values WHERE key='prefix') || ' %', false, 50, 0)->>'ok') = 'true'
+  AND (public.master_supplier_get((SELECT value::UUID FROM _c4_values WHERE key='supplier_percent_id'))->>'ok') = 'true'
 );
 SELECT pg_temp.catat_rpc(49, 'ADMIN membaca customer list', 'ok=true',
   public.master_customer_list((SELECT value FROM _c4_values WHERE key='prefix'), NULL, true, 50, 0));
@@ -414,8 +439,7 @@ SELECT set_config('request.jwt.claims',
 SELECT pg_temp.catat_rpc(50, 'OWNER membaca supplier list', 'ok=true',
   public.master_supplier_list((SELECT value FROM _c4_values WHERE key='prefix') || ' %', false, 50, 0));
 SELECT pg_temp.catat_rpc(51, 'OWNER membaca supplier get', 'ok=true',
-  public.master_supplier_get((SELECT id FROM public.suppliers
-    WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' % supplier')));
+  public.master_supplier_get((SELECT value::UUID FROM _c4_values WHERE key='supplier_percent_id')));
 SELECT pg_temp.catat_rpc(52, 'OWNER menulis supplier ditolak AUTH2', '{ok:false, AUTH2}', r, 'AUTH2')
 FROM (SELECT public.master_supplier_upsert(
   'owner forbidden supplier', 'x', NULL, NULL, NULL, true
@@ -436,6 +460,13 @@ FROM (SELECT public.master_customer_upsert(
 ) AS r) q;
 SELECT pg_temp.catat_rpc(78, 'OWNER menonaktifkan harga khusus ditolak AUTH2', '{ok:false, AUTH2}', r, 'AUTH2')
 FROM (SELECT public.master_customer_price_deactivate(NULL, 'owner denied') AS r) q;
+SELECT pg_temp.catat_rpc(113, 'OWNER menulis harga khusus ditolak AUTH2', '{ok:false, AUTH2}', r, 'AUTH2')
+FROM (SELECT public.master_customer_price_set(
+  (SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer'),
+  (SELECT id FROM public.products WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || '-Product'),
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _c4_values WHERE key='prefix') || '-EA'),
+  1500, 'owner denied'
+) AS r) q;
 
 -- CASHIER can read active customers and add notes, but not suppliers or prices.
 SELECT set_config('request.jwt.claims',
@@ -550,9 +581,9 @@ FROM (SELECT public.master_customer_note_add(
 RESET ROLE;
 INSERT INTO public.customer_notes (customer_id, note, created_by, created_at)
 VALUES
-  ((SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer'),
+  ((SELECT value::UUID FROM _c4_values WHERE key='notes_customer_id'),
    'Catatan lama fixture', (SELECT user_id FROM _c4_fixture WHERE role_code='ADMIN'), now() - interval '2 minutes'),
-  ((SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer'),
+  ((SELECT value::UUID FROM _c4_values WHERE key='notes_customer_id'),
    'Catatan baru fixture', (SELECT user_id FROM _c4_fixture WHERE role_code='ADMIN'), now() - interval '1 minute');
 
 SET LOCAL ROLE authenticated;
@@ -561,13 +592,13 @@ SELECT set_config('request.jwt.claims',
 SELECT pg_temp.catat(
   85, 'master_customer_get mengembalikan catatan terbaru lebih dulu',
   'notes[0] = Catatan baru fixture; notes[1] = Catatan lama fixture',
-  r #>> '{data,notes,0,note}' || ' / ' || r #>> '{data,notes,1,note}',
+  (r #>> '{data,notes,0,note}') || ' / ' || (r #>> '{data,notes,1,note}'),
   r->>'ok' = 'true'
     AND r #>> '{data,notes,0,note}' = 'Catatan baru fixture'
     AND r #>> '{data,notes,1,note}' = 'Catatan lama fixture'
 )
 FROM (SELECT public.master_customer_get(
-  (SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')
+  (SELECT value::UUID FROM _c4_values WHERE key='notes_customer_id')
 ) AS r) q;
 RESET ROLE;
 
@@ -662,12 +693,12 @@ SELECT pg_temp.catat(
      WHERE customer_id=(SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')
        AND product_id=(SELECT id FROM public.products WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || '-Product')
        AND unit_id=(SELECT id FROM public.units WHERE code=(SELECT value FROM _c4_values WHERE key='prefix') || '-EA')
-     ORDER BY changed_at DESC, id DESC OFFSET 0 LIMIT 1),
+       AND reason='Harga khusus di bawah NORMAL tetapi tepat lantai'),
     (SELECT new_price FROM public.customer_price_histories
      WHERE customer_id=(SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')
        AND product_id=(SELECT id FROM public.products WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || '-Product')
        AND unit_id=(SELECT id FROM public.units WHERE code=(SELECT value FROM _c4_values WHERE key='prefix') || '-EA')
-     ORDER BY changed_at DESC, id DESC OFFSET 0 LIMIT 1)),
+       AND reason='Harga khusus di bawah NORMAL tetapi tepat lantai')),
   (SELECT count(*) = 1 FROM public.customer_price_rules
    WHERE customer_id=(SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')
      AND product_id=(SELECT id FROM public.products WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || '-Product')
@@ -683,7 +714,7 @@ SELECT pg_temp.catat(
        WHERE customer_id=(SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')
          AND product_id=(SELECT id FROM public.products WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || '-Product')
          AND unit_id=(SELECT id FROM public.units WHERE code=(SELECT value FROM _c4_values WHERE key='prefix') || '-EA')
-       ORDER BY changed_at DESC, id DESC LIMIT 1)
+         AND reason='Harga khusus di bawah NORMAL tetapi tepat lantai')
 );
 
 SELECT pg_temp.catat_rpc(94, 'Harga turunan tepat HPP x faktor diterima', 'ok=true', r)
@@ -774,7 +805,7 @@ DECLARE
 BEGIN
   SELECT id INTO v_history_id FROM public.customer_price_histories
   WHERE customer_id=(SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')
-  ORDER BY changed_at DESC, id DESC LIMIT 1;
+    AND reason='Harga khusus di atas harga NORMAL';
   BEGIN
     UPDATE public.customer_price_histories SET reason='tidak boleh diubah' WHERE id=v_history_id;
     PERFORM pg_temp.catat(101, 'customer_price_histories menolak UPDATE', 'SQLSTATE 42501', 'UPDATE lolos', false);
@@ -804,8 +835,8 @@ SELECT pg_temp.catat(
   r #>> '{data,items,0}' ,
   r->>'ok' = 'true'
     AND r #> '{data,items,0,sku}' IS NOT NULL
-    AND r #>> '{data,items,0,product_name}' = (SELECT value FROM _c4_values WHERE key='prefix') || '-Product'
-    AND r #>> '{data,items,0,unit_code}' = (SELECT value FROM _c4_values WHERE key='prefix') || '-EA'
+    AND (r #>> '{data,items,0,product_name}') = ((SELECT value FROM _c4_values WHERE key='prefix') || '-Product')
+    AND (r #>> '{data,items,0,unit_code}') = ((SELECT value FROM _c4_values WHERE key='prefix') || '-EA')
     AND r #> '{data,items,0,price}' IS NOT NULL
     AND r #> '{data,items,0,is_active}' = 'true'::JSONB
 )
@@ -813,6 +844,16 @@ FROM (SELECT public.master_customer_price_list(
   (SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer'),
   true
 ) AS r) q;
+SELECT pg_temp.catat(
+  114, 'OWNER melihat baris customer_price_rules melalui RLS',
+  '>= 1 baris',
+  (SELECT count(*)::TEXT FROM public.customer_price_rules
+   WHERE customer_id=(SELECT id FROM public.customers
+     WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')),
+  (SELECT count(*) >= 1 FROM public.customer_price_rules
+   WHERE customer_id=(SELECT id FROM public.customers
+     WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer'))
+);
 RESET ROLE;
 
 -- Ensure cashier's RLS policy returns no customer price records.
@@ -865,7 +906,7 @@ FROM (SELECT public.master_conversion_remove(
 ) AS r) q;
 SELECT pg_temp.catat(
   110, 'Penonaktifan aturan harga menambahkan riwayat append-only',
-  'dua riwayat harga dasar; entri terakhir menyimpan harga lama dan baru',
+  'tiga riwayat harga dasar; deactivate menyimpan old_price=new_price=1000',
   format('count=%s old=%s new=%s',
     (SELECT count(*) FROM public.customer_price_histories
      WHERE customer_id=(SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')
@@ -875,23 +916,23 @@ SELECT pg_temp.catat(
      WHERE customer_id=(SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')
        AND product_id=(SELECT id FROM public.products WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || '-Product')
        AND unit_id=(SELECT id FROM public.units WHERE code=(SELECT value FROM _c4_values WHERE key='prefix') || '-EA')
-     ORDER BY changed_at DESC, id DESC LIMIT 1),
+       AND reason='Nonaktifkan harga khusus dasar'),
     (SELECT new_price FROM public.customer_price_histories
      WHERE customer_id=(SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')
        AND product_id=(SELECT id FROM public.products WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || '-Product')
        AND unit_id=(SELECT id FROM public.units WHERE code=(SELECT value FROM _c4_values WHERE key='prefix') || '-EA')
-     ORDER BY changed_at DESC, id DESC LIMIT 1)),
-  (SELECT count(*) = 2
+       AND reason='Nonaktifkan harga khusus dasar')),
+  (SELECT count(*) = 3
    FROM public.customer_price_histories
    WHERE customer_id=(SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')
      AND product_id=(SELECT id FROM public.products WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || '-Product')
      AND unit_id=(SELECT id FROM public.units WHERE code=(SELECT value FROM _c4_values WHERE key='prefix') || '-EA'))
-  AND (SELECT old_price = 1500 AND new_price = 1500
+  AND (SELECT old_price = 1000 AND new_price = 1000
        FROM public.customer_price_histories
        WHERE customer_id=(SELECT id FROM public.customers WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')
          AND product_id=(SELECT id FROM public.products WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || '-Product')
          AND unit_id=(SELECT id FROM public.units WHERE code=(SELECT value FROM _c4_values WHERE key='prefix') || '-EA')
-       ORDER BY changed_at DESC, id DESC LIMIT 1)
+         AND reason='Nonaktifkan harga khusus dasar')
 );
 
 RESET ROLE;
@@ -996,28 +1037,20 @@ SELECT 161, 'Audit DENIED mencatat duplikat dan penolakan role',
 
 INSERT INTO _verifikasi
 SELECT 162, 'CASHIER tidak membaca RPC dan data harga khusus',
-  'cashier list ditolak AUTH2 dan SELECT langsung customer price tanpa baris',
-  format('rpc_denied=%s visible_rules=%s visible_history=%s',
+  'cashier list ditolak AUTH2; pemeriksaan RLS harga dan riwayat oleh CASHIER lulus',
+  format('rpc_denied=%s cashier_rules_check=%s cashier_history_check=%s',
     EXISTS (SELECT 1 FROM public.audit_logs
       WHERE actor_user_id=(SELECT user_id FROM _c4_fixture WHERE role_code='CASHIER')
         AND action='master_customer_price_list' AND outcome='DENIED'
         AND metadata->>'error_code'='AUTH2' AND created_at >= transaction_timestamp()),
-    (SELECT count(*) FROM public.customer_price_rules
-      WHERE customer_id=(SELECT id FROM public.customers
-        WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')),
-    (SELECT count(*) FROM public.customer_price_histories
-      WHERE customer_id=(SELECT id FROM public.customers
-        WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer'))),
+    (SELECT lulus FROM _verifikasi WHERE urut=105),
+    (SELECT lulus FROM _verifikasi WHERE urut=106)),
   EXISTS (SELECT 1 FROM public.audit_logs
     WHERE actor_user_id=(SELECT user_id FROM _c4_fixture WHERE role_code='CASHIER')
       AND action='master_customer_price_list' AND outcome='DENIED'
       AND metadata->>'error_code'='AUTH2' AND created_at >= transaction_timestamp())
-  AND NOT EXISTS (SELECT 1 FROM public.customer_price_rules
-    WHERE customer_id=(SELECT id FROM public.customers
-      WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer'))
-  AND NOT EXISTS (SELECT 1 FROM public.customer_price_histories
-    WHERE customer_id=(SELECT id FROM public.customers
-      WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer'));
+  AND (SELECT lulus IS TRUE FROM _verifikasi WHERE urut=105)
+  AND (SELECT lulus IS TRUE FROM _verifikasi WHERE urut=106);
 
 INSERT INTO _verifikasi (urut, pemeriksaan, hasil_diharapkan, hasil_aktual, lulus)
 SELECT 199, 'RINGKASAN', '0 gagal',

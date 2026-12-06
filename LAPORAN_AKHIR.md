@@ -1,3 +1,17 @@
+## 2026-12-06 16:51 WIB — Koreksi verifier Tahap 4c
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/7-master-data-4c @ 5d60512 (sebelum commit koreksi)
+- Dikerjakan:
+  - Mengambil ID supplier dari respons RPC dan memakai nilai fixture, bukan membaca tabel suppliers saat role authenticated.
+  - Mengelompokkan ekspresi JSON pada pemeriksaan gabungan dan memakai customer fixture khusus untuk urutan catatan.
+  - Memilih riwayat harga berdasarkan reason, memeriksa tiga entri harga dasar, serta menegaskan deactivate menyimpan old_price dan new_price = 1000.
+  - Menambahkan penolakan AUTH2 OWNER untuk set harga khusus dan memastikan pemeriksaan akses customer price dijalankan di bawah role OWNER/CASHIER.
+  - Tidak mengubah migration atau melonggarkan pemeriksaan privilege SELECT.
+- Bukti verifikasi: `git diff --check` tanpa output (exit code 0); `npx tsc --noEmit` exit code 0; `npx vitest run` 11 file dan 74 tes lulus; `npm run build` sukses (86 modul; peringatan chunk >500 kB).
+- Belum dikerjakan / belum diuji: verifier tidak dijalankan; SQL tidak dijalankan sesuai instruksi.
+- Keputusan pemilik yang berlaku: commit dan push koreksi verifier ini saja diizinkan.
+- Langkah berikutnya: commit dan push perubahan verifier serta laporan.
+
 ## 2026-12-06 16:38 WIB — TDD Tahap 4c supplier, pelanggan, dan harga khusus (draft)
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
 - Cabang & commit terakhir: agent/7-master-data-4c @ 7a515e9 (sebelum commit draft)
