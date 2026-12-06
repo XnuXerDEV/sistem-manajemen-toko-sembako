@@ -11,7 +11,7 @@
 - Belum dikerjakan / belum diuji: layar OWNER/ADMIN/CASHIER belum diuji manual karena tidak memakai akun/kredensial; login dan backend auth nyata tidak diuji. Probe status pada browser menerima HTTP 401 (server merespons; probe menganggap respons 4xx sebagai konektivitas terjangkau). Tidak ada skrip `lint` di `package.json`. Tidak ada perubahan `supabase/`, SQL, atau Supabase CLI.
 - Keputusan pemilik yang berlaku: probe backend yang sudah ada menjadi sumber status, interval 5 menit, event `online`/`offline` dan tab aktif memicu probe dengan batas 15 detik, percobaan ulang 1 detik setelah kegagalan pertama, timeout 4 detik, dan pemblokir setelah dua kegagalan berturut-turut. Tidak lagi melakukan probe pada setiap klik UI.
 - Hal yang diputuskan sendiri: memilih Tailwind 4.3.5 agar sesuai Vite 8.4.0, Lucide sebagai ikon lokal, serta timeout/interval retry di atas; memakai ikon tree-shakeable dan mempertahankan tema terang.
-- Langkah berikutnya: tinjau perubahan, pindai rahasia file staged, lalu commit dan push hanya perubahan Tahap 4d-0 ke `agent/8-ui-foundation-4d0`.
+- Langkah berikutnya: pemilik meninjau branch yang sudah dipush; tidak membuat Pull Request atau merge.
 
 ## 2026-12-06 17:21 WIB — Koreksi katalog indeks verifier harga
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
