@@ -188,25 +188,35 @@ WHERE n.nspname='public'
     'master_price_deactivate','master_pricing_settings_get','master_pricing_margin_set'
   );
 
+WITH trigram_indexes AS (
+  SELECT index_class.relname AS index_name, table_class.relname AS table_name
+  FROM pg_index index_meta
+  JOIN pg_class index_class ON index_class.oid = index_meta.indexrelid
+  JOIN pg_namespace index_schema ON index_schema.oid = index_class.relnamespace
+  JOIN pg_class table_class ON table_class.oid = index_meta.indrelid
+  JOIN pg_namespace table_schema ON table_schema.oid = table_class.relnamespace
+  JOIN pg_am access_method ON access_method.oid = index_class.relam
+  JOIN pg_opclass operator_class ON operator_class.oid = ANY(index_meta.indclass)
+  WHERE index_schema.nspname = 'public'
+    AND table_schema.nspname = 'public'
+    AND access_method.amname = 'gin'
+    AND operator_class.opcname = 'gin_trgm_ops'
+)
 INSERT INTO _verifikasi
 SELECT 5, 'Indeks harga dan pencarian SKU',
   'GIN trigram produk/nama dan alias; btree lower(sku)',
   format('product_name=%s alias=%s sku=%s',
-    EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public'
-      AND indexname='idx_products_name_trgm'
-      AND indexdef ILIKE '%USING gin%' AND indexdef ILIKE '%extensions.gin_trgm_ops%'),
-    EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public'
-      AND indexname='idx_product_aliases_alias_trgm'
-      AND indexdef ILIKE '%USING gin%' AND indexdef ILIKE '%extensions.gin_trgm_ops%'),
+    EXISTS (SELECT 1 FROM trigram_indexes
+      WHERE index_name='idx_products_name_trgm' AND table_name='products'),
+    EXISTS (SELECT 1 FROM trigram_indexes
+      WHERE index_name='idx_product_aliases_alias_trgm' AND table_name='product_aliases'),
     EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public'
       AND indexname='idx_products_sku_lower'
       AND indexdef ILIKE '%lower(sku)%')),
-  EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public'
-      AND indexname='idx_products_name_trgm'
-      AND indexdef ILIKE '%USING gin%' AND indexdef ILIKE '%extensions.gin_trgm_ops%')
-    AND EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public'
-      AND indexname='idx_product_aliases_alias_trgm'
-      AND indexdef ILIKE '%USING gin%' AND indexdef ILIKE '%extensions.gin_trgm_ops%')
+  EXISTS (SELECT 1 FROM trigram_indexes
+      WHERE index_name='idx_products_name_trgm' AND table_name='products')
+    AND EXISTS (SELECT 1 FROM trigram_indexes
+      WHERE index_name='idx_product_aliases_alias_trgm' AND table_name='product_aliases')
     AND EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public'
       AND indexname='idx_products_sku_lower' AND indexdef ILIKE '%lower(sku)%');
 
