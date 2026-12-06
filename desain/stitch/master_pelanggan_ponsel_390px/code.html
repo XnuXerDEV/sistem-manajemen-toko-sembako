@@ -1,0 +1,260 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pelanggan — Toko Sembako (Ponsel)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#00514D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F6B66',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#486461',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CAE9E5',
+        'light-on-secondary-container': '#193533',
+        'light-success': '#146C2E',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#D3F2D8',
+        'light-on-success-container': '#0A3817',
+        'light-warning': '#8C5000',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFE8C2',
+        'light-on-warning-container': '#4A2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#F7FAF8',
+        'light-on-background': '#181C1C',
+        'light-surface': '#F7FAF8',
+        'light-surface-dim': '#D7DBD9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4F3',
+        'light-surface-container': '#EBEEED',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E0E3E2',
+        'light-on-surface': '#181C1C',
+        'light-surface-variant': '#DAE5E3',
+        'light-on-surface-variant': '#3F4947',
+        'light-outline': '#6F7978',
+        'light-outline-variant': '#BEC9C7',
+        'light-inverse-surface': '#2D3131',
+        'light-inverse-on-surface': '#EEF1F0',
+        'light-inverse-primary': '#87D4CE',
+        'dark-primary': '#87D4CE',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#0F6B66',
+        'dark-on-primary-container': '#E0F7F5',
+        'dark-secondary': '#AFCCC9',
+        'dark-on-secondary': '#193533',
+        'dark-secondary-container': '#304C49',
+        'dark-on-secondary-container': '#E0F2F0',
+        'dark-success': '#7CDA8D',
+        'dark-on-success': '#003912',
+        'dark-success-container': '#0F5223',
+        'dark-on-success-container': '#C8F7D0',
+        'dark-warning': '#FFB951',
+        'dark-on-warning': '#462A00',
+        'dark-warning-container': '#653E00',
+        'dark-on-warning-container': '#FFE8C2',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E2',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#181C1C',
+        'dark-surface-container': '#1C2020',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323635',
+        'dark-on-surface': '#E0E3E2',
+        'dark-surface-variant': '#3F4947',
+        'dark-on-surface-variant': '#BEC9C7',
+        'dark-outline': '#889391',
+        'dark-outline-variant': '#3F4947',
+        'dark-inverse-surface': '#E0E3E2',
+        'dark-inverse-on-surface': '#2D3131',
+        'dark-inverse-primary': '#0C6A65',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-lg py-sm">
+      <div class="flex items-center justify-between gap-xs min-h-[44px]">
+        <h1 class="font-title text-title-lg">Pelanggan</h1>
+        <div role="group" aria-label="Peran" class="inline-flex p-xs rounded-md bg-light-surface-container gap-xs">
+          <button type="button" onclick="setMRole(&#39;admin&#39;)" id="mp-admin" class="min-h-[32px] px-sm rounded DEFAULT bg-light-surface-container-lowest font-label text-label-sm shadow-sm">Admin</button>
+          <button type="button" onclick="setMRole(&#39;pemilik&#39;)" id="mp-pemilik" class="min-h-[32px] px-sm rounded DEFAULT text-light-on-surface-variant font-label text-label-sm">Pemilik</button>
+          <button type="button" onclick="setMRole(&#39;kasir&#39;)" id="mp-kasir" class="min-h-[32px] px-sm rounded DEFAULT text-light-on-surface-variant font-label text-label-sm">Kasir</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="mp-list-view" class="flex-1 flex flex-col p-lg gap-md pb-24 max-w-md w-full mx-auto">
+      <div class="flex items-center justify-between gap-sm">
+        <span id="mp-readonly" class="hidden px-md py-xs rounded-full bg-light-surface-container-high text-light-on-surface-variant font-label text-label-md">Hanya baca</span>
+        <button id="mp-add-btn" type="button" class="ml-auto inline-flex items-center gap-xs min-h-[44px] px-lg rounded-md bg-light-primary text-light-on-primary font-label text-label-lg">
+          <span class="material-symbols-outlined text-[20px]">add</span><span>Tambah Pelanggan</span>
+        </button>
+      </div>
+
+      <div class="relative flex items-center">
+        <span class="material-symbols-outlined absolute left-md text-light-on-surface-variant text-[20px] pointer-events-none">search</span>
+        <input type="search" placeholder="Cari nama atau telepon" class="w-full min-h-[48px] pl-[44px] pr-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md">
+      </div>
+
+      <div class="flex items-center gap-xs overflow-x-auto pb-xs">
+        <button type="button" class="min-h-[44px] px-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0">Semua</button>
+        <button type="button" class="min-h-[44px] px-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md shrink-0">UMUM</button>
+        <button type="button" class="min-h-[44px] px-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md shrink-0">LANGGANAN</button>
+        <button type="button" class="min-h-[44px] px-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md shrink-0">GROSIR</button>
+      </div>
+
+      <div class="flex flex-col gap-sm">
+        <button type="button" onclick="openMDetail()" class="w-full text-left p-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-between">
+          <div><p class="font-title text-title-md">Warung Mbak Yanti</p><p class="font-body text-body-md text-light-on-surface-variant tabular-nums">0856-1122-3344</p></div>
+          <span class="px-sm py-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">GROSIR</span>
+        </button>
+        <button type="button" onclick="openMDetail()" class="w-full text-left p-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-between">
+          <div><p class="font-title text-title-md">Ibu Sari</p><p class="font-body text-body-md text-light-on-surface-variant tabular-nums">0812-3456-7890</p></div>
+          <span class="px-sm py-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">LANGGANAN</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- DETAIL VIEW -->
+    <main id="mp-detail-view" class="hidden flex-1 flex-col p-lg gap-md pb-24 max-w-md w-full mx-auto">
+      <div class="flex items-center gap-sm">
+        <button type="button" onclick="closeMDetail()" aria-label="Kembali" class="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-[22px]">arrow_back</span></button>
+        <div><h2 class="font-title text-title-lg">Warung Mbak Yanti</h2><p class="font-body text-body-md text-light-on-surface-variant tabular-nums">0856-1122-3344 · GROSIR</p></div>
+      </div>
+
+      <div id="mp-note-box" class="p-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-sm">
+        <label class="font-label text-label-lg">Tambah Catatan</label>
+        <textarea maxlength="1000" rows="2" oninput="document.getElementById(&#39;mp-nc&#39;).textContent = this.value.length + &#39;/1000&#39;" placeholder="Tulis catatan..." class="w-full p-sm rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md"></textarea>
+        <div class="flex justify-between items-center"><span id="mp-nc" class="font-label text-label-md text-light-on-surface-variant tabular-nums">0/1000</span><button type="button" class="min-h-[44px] px-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg">Simpan Catatan</button></div>
+      </div>
+
+      <div class="p-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
+        <p class="font-label text-label-md text-light-on-surface-variant tabular-nums">Siti Rahma (Kasir) · 05-12-2026, 11:20 WIB</p>
+        <p class="font-body text-body-md mt-xs">Pelanggan biasa ambil beras setiap hari Senin pagi.</p>
+      </div>
+
+      <div id="mp-special-sec" class="p-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-xs">
+        <h3 class="font-title text-title-md">Harga Khusus (Admin &amp; Pemilik)</h3>
+        <div class="flex justify-between text-body-md tabular-nums"><span>Beras Pandan Wangi (per kg)</span><span class="font-semibold">Rp15.500</span></div>
+      </div>
+    </main>
+
+    <!-- Cashier Bottom Navigation (shown when Kasir role is active, Pelanggan highlighted) -->
+    <nav id="mp-cashier-nav" aria-label="Navigasi kasir" class="hidden fixed bottom-0 left-0 right-0 z-20 h-[64px] bg-light-surface-container-lowest border-t border-light-outline-variant grid grid-cols-5 items-center">
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-on-surface-variant"><span class="material-symbols-outlined text-[22px]">point_of_sale</span><span data-design-text-token="label-sm" class="font-label text-label-sm">Penjualan</span></button>
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-on-surface-variant"><span class="material-symbols-outlined text-[22px]">receipt_long</span><span data-design-text-token="label-sm" class="font-label text-label-sm">Riwayat</span></button>
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-primary"><span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">group</span><span data-design-text-token="label-sm" class="font-label text-label-sm">Pelanggan</span></button>
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-on-surface-variant"><span class="material-symbols-outlined text-[22px]">account_balance_wallet</span><span data-design-text-token="label-sm" class="font-label text-label-sm">Kas</span></button>
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-on-surface-variant"><span class="material-symbols-outlined text-[22px]">notifications</span><span data-design-text-token="label-sm" class="font-label text-label-sm">Notifikasi</span></button>
+    </nav>
+  </div>
+
+  <script>
+    function setMRole(r) {
+      const isOwner = r === 'pemilik', isCashier = r === 'kasir';
+      ['admin', 'pemilik', 'kasir'].forEach(k => {
+        document.getElementById(`mp-${k}`).className = k === r ? 'min-h-[32px] px-sm rounded DEFAULT bg-light-surface-container-lowest font-label text-label-sm shadow-sm' : 'min-h-[32px] px-sm rounded DEFAULT text-light-on-surface-variant font-label text-label-sm';
+      });
+      document.getElementById('mp-readonly').classList.toggle('hidden', !isOwner);
+      document.getElementById('mp-add-btn').classList.toggle('hidden', isOwner || isCashier);
+      document.getElementById('mp-note-box').classList.toggle('hidden', isOwner);
+      document.getElementById('mp-special-sec').classList.toggle('hidden', isCashier);
+      document.getElementById('mp-cashier-nav').classList.toggle('hidden', !isCashier);
+    }
+    function openMDetail() {
+      document.getElementById('mp-list-view').classList.add('hidden');
+      document.getElementById('mp-detail-view').classList.remove('hidden');
+      document.getElementById('mp-detail-view').classList.add('flex');
+    }
+    function closeMDetail() {
+      document.getElementById('mp-detail-view').classList.add('hidden');
+      document.getElementById('mp-list-view').classList.remove('hidden');
+    }
+  </script>
+
+
+</body></html>

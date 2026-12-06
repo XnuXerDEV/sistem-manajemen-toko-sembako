@@ -1,0 +1,331 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Tidak Dapat Digunakan — Toko Sembako</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#00514D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F6B66',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#486461',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CAE9E5',
+        'light-on-secondary-container': '#193533',
+        'light-success': '#146C2E',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#D3F2D8',
+        'light-on-success-container': '#0A3817',
+        'light-warning': '#8C5000',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFE8C2',
+        'light-on-warning-container': '#4A2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#F7FAF8',
+        'light-on-background': '#181C1C',
+        'light-surface': '#F7FAF8',
+        'light-surface-dim': '#D7DBD9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4F3',
+        'light-surface-container': '#EBEEED',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E0E3E2',
+        'light-on-surface': '#181C1C',
+        'light-surface-variant': '#DAE5E3',
+        'light-on-surface-variant': '#3F4947',
+        'light-outline': '#6F7978',
+        'light-outline-variant': '#BEC9C7',
+        'light-inverse-surface': '#2D3131',
+        'light-inverse-on-surface': '#EEF1F0',
+        'light-inverse-primary': '#87D4CE',
+        'dark-primary': '#87D4CE',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#0F6B66',
+        'dark-on-primary-container': '#E0F7F5',
+        'dark-secondary': '#AFCCC9',
+        'dark-on-secondary': '#193533',
+        'dark-secondary-container': '#304C49',
+        'dark-on-secondary-container': '#E0F2F0',
+        'dark-success': '#7CDA8D',
+        'dark-on-success': '#003912',
+        'dark-success-container': '#0F5223',
+        'dark-on-success-container': '#C8F7D0',
+        'dark-warning': '#FFB951',
+        'dark-on-warning': '#462A00',
+        'dark-warning-container': '#653E00',
+        'dark-on-warning-container': '#FFE8C2',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E2',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#181C1C',
+        'dark-surface-container': '#1C2020',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323635',
+        'dark-on-surface': '#E0E3E2',
+        'dark-surface-variant': '#3F4947',
+        'dark-on-surface-variant': '#BEC9C7',
+        'dark-outline': '#889391',
+        'dark-outline-variant': '#3F4947',
+        'dark-inverse-surface': '#E0E3E2',
+        'dark-inverse-on-surface': '#2D3131',
+        'dark-inverse-primary': '#0C6A65',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] relative flex flex-col bg-light-surface dark:bg-dark-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- UNDERLYING SCREEN (Visibly Disabled) -->
+    <div aria-hidden="true" class="flex-1 flex flex-col pointer-events-none select-none">
+      <header class="bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant px-lg py-sm">
+        <div class="flex items-center justify-between gap-sm min-h-[44px]">
+          <div class="flex items-center gap-sm">
+            <div class="w-9 h-9 rounded-md bg-light-surface-container-highest text-light-on-surface dark:bg-dark-surface-container-highest dark:text-dark-on-surface flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]">storefront</span>
+            </div>
+            <span class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Toko Sembako</span>
+          </div>
+          <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant dark:bg-dark-surface-container-high dark:text-dark-on-surface font-label text-label-md">
+            Terputus
+          </span>
+        </div>
+      </header>
+
+      <div class="p-lg flex flex-col gap-md">
+        <div class="min-h-[48px] px-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center text-light-on-surface dark:text-dark-on-surface text-body-md">
+          Cari produk (nama, alias, SKU, kategori)
+        </div>
+
+        <div class="p-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex justify-between items-center">
+          <div>
+            <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Beras Pandan Wangi</p>
+            <p class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums">per kg · Toko: 24</p>
+          </div>
+          <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums">Rp16.500</span>
+        </div>
+
+        <div class="p-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex justify-between items-center">
+          <div>
+            <p class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Minyak Goreng Bimoli 2L</p>
+            <p class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums">per pouch · Toko: 6</p>
+          </div>
+          <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums">Rp36.500</span>
+        </div>
+      </div>
+
+      <!-- Disabled Bottom Action Bar -->
+      <div class="mt-auto p-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-sm">
+        <button type="button" disabled class="w-full min-h-[48px] rounded-md bg-light-surface-container-highest text-light-on-surface dark:bg-dark-surface-container-highest dark:text-dark-on-surface font-label text-label-lg cursor-not-allowed">
+          Lanjut ke Pembayaran (Dinonaktifkan)
+        </button>
+      </div>
+    </div>
+
+    <!-- FULL-SCREEN BLOCKING OVERLAY -->
+    <div role="dialog" aria-modal="true" aria-labelledby="outage-title" class="fixed inset-0 z-40 bg-light-on-surface/20 dark:bg-dark-surface-container-lowest/75 flex flex-col items-center justify-center p-lg">
+
+      <div class="w-full max-w-sm rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-xl shadow-xl flex flex-col gap-lg">
+
+        <!-- Theme Toggle + Variant Switcher -->
+        <div class="flex items-center justify-between gap-xs">
+          <div class="inline-flex p-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container gap-xs" role="group" aria-label="Varian gangguan">
+            <button type="button" onclick="setVariant(&#39;outage&#39;)" id="var-outage" class="min-h-[32px] px-sm rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-label text-label-sm shadow-sm">Putus Koneksi</button>
+            <button type="button" onclick="setVariant(&#39;saving&#39;)" id="var-saving" class="min-h-[32px] px-sm rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Saat Menyimpan</button>
+          </div>
+          <button type="button" onclick="toggleTheme()" aria-label="Ubah tema" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+
+        <!-- VARIANT 1: General Connection Outage -->
+        <div id="view-outage" class="flex flex-col items-center text-center gap-md">
+          <div class="w-16 h-16 rounded-full bg-light-surface-container-high text-light-on-surface-variant dark:bg-dark-surface-container-high dark:text-dark-on-surface-variant flex items-center justify-center">
+            <span class="material-symbols-outlined text-[32px]" aria-hidden="true">cloud_off</span>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <h1 id="outage-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface text-balance">Sistem sedang tidak dapat digunakan</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
+              Koneksi internet atau server tidak tersedia. Transaksi dan tindakan lain dinonaktifkan sampai layanan pulih.
+            </p>
+          </div>
+
+          <button id="retry-btn" type="button" onclick="retryConnection()" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full min-h-[48px] px-lg rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg inline-flex items-center justify-center gap-sm hover:opacity-90">
+            <span id="retry-spinner" class="hidden material-symbols-outlined text-[20px] animate-spin" aria-hidden="true">progress_activity</span>
+            <span id="retry-label" data-design-text-token="label-lg">Coba Lagi</span>
+          </button>
+
+          <!-- Expandable Card: Panduan Pencatatan Manual -->
+          <div class="w-full text-left rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden">
+            <button type="button" onclick="toggleManualGuide()" aria-expanded="false" id="guide-btn" class="w-full min-h-[44px] px-md py-sm flex items-center justify-between gap-sm text-left">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Panduan Pencatatan Manual</span>
+              <span id="guide-chevron" class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="guide-body" class="hidden px-md pb-md pt-xs border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
+                Jika toko tetap berjualan, catat di kertas: waktu kejadian, nama barang/SKU, jumlah, harga, diskon, metode pembayaran, uang diterima/kembalian, dan nama kasir. Masukkan ke sistem setelah layanan pulih.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- VARIANT 2: Connection Lost While Saving Transaction -->
+        <div id="view-saving" class="hidden flex-col items-center text-center gap-md py-md">
+          <div class="w-16 h-16 rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-[32px] animate-spin" aria-hidden="true">progress_activity</span>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Memeriksa status transaksi…</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
+              Jangan simpan ulang dulu. Kami memastikan apakah transaksi sudah tersimpan.
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function setVariant(v) {
+      const outageView = document.getElementById('view-outage');
+      const savingView = document.getElementById('view-saving');
+      const btnOutage = document.getElementById('var-outage');
+      const btnSaving = document.getElementById('var-saving');
+
+      const activeCls = 'min-h-[32px] px-sm rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-label text-label-sm shadow-sm';
+      const inactiveCls = 'min-h-[32px] px-sm rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm';
+
+      if (v === 'outage') {
+        outageView.classList.remove('hidden');
+        outageView.classList.add('flex');
+        savingView.classList.add('hidden');
+        savingView.classList.remove('flex');
+        btnOutage.className = activeCls;
+        btnSaving.className = inactiveCls;
+      } else {
+        savingView.classList.remove('hidden');
+        savingView.classList.add('flex');
+        outageView.classList.add('hidden');
+        outageView.classList.remove('flex');
+        btnSaving.className = activeCls;
+        btnOutage.className = inactiveCls;
+      }
+    }
+
+    function retryConnection() {
+      const btn = document.getElementById('retry-btn');
+      const spinner = document.getElementById('retry-spinner');
+      const label = document.getElementById('retry-label');
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+      label.textContent = 'Memeriksa koneksi…';
+      setTimeout(() => {
+        btn.disabled = false;
+        spinner.classList.add('hidden');
+        label.textContent = 'Coba Lagi';
+      }, 1500);
+    }
+
+    function toggleManualGuide() {
+      const body = document.getElementById('guide-body');
+      const chev = document.getElementById('guide-chevron');
+      const btn = document.getElementById('guide-btn');
+      const hidden = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !hidden);
+      chev.textContent = hidden ? 'expand_less' : 'expand_more';
+      btn.setAttribute('aria-expanded', hidden ? 'true' : 'false');
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      document.documentElement.classList.toggle('light');
+    }
+  </script>
+
+
+</body></html>

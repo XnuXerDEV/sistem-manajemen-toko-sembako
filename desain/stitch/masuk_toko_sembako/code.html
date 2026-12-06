@@ -1,0 +1,445 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk — Toko Sembako</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#00514D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F6B66',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#486461',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CAE9E5',
+        'light-on-secondary-container': '#193533',
+        'light-success': '#146C2E',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#D3F2D8',
+        'light-on-success-container': '#0A3817',
+        'light-warning': '#8C5000',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFE8C2',
+        'light-on-warning-container': '#4A2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#F7FAF8',
+        'light-on-background': '#181C1C',
+        'light-surface': '#F7FAF8',
+        'light-surface-dim': '#D7DBD9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4F3',
+        'light-surface-container': '#EBEEED',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E0E3E2',
+        'light-on-surface': '#181C1C',
+        'light-surface-variant': '#DAE5E3',
+        'light-on-surface-variant': '#3F4947',
+        'light-outline': '#6F7978',
+        'light-outline-variant': '#BEC9C7',
+        'light-inverse-surface': '#2D3131',
+        'light-inverse-on-surface': '#EEF1F0',
+        'light-inverse-primary': '#87D4CE',
+        'dark-primary': '#87D4CE',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#0F6B66',
+        'dark-on-primary-container': '#E0F7F5',
+        'dark-secondary': '#AFCCC9',
+        'dark-on-secondary': '#193533',
+        'dark-secondary-container': '#304C49',
+        'dark-on-secondary-container': '#E0F2F0',
+        'dark-success': '#7CDA8D',
+        'dark-on-success': '#003912',
+        'dark-success-container': '#0F5223',
+        'dark-on-success-container': '#C8F7D0',
+        'dark-warning': '#FFB951',
+        'dark-on-warning': '#462A00',
+        'dark-warning-container': '#653E00',
+        'dark-on-warning-container': '#FFE8C2',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E2',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#181C1C',
+        'dark-surface-container': '#1C2020',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323635',
+        'dark-on-surface': '#E0E3E2',
+        'dark-surface-variant': '#3F4947',
+        'dark-on-surface-variant': '#BEC9C7',
+        'dark-outline': '#889391',
+        'dark-outline-variant': '#3F4947',
+        'dark-inverse-surface': '#E0E3E2',
+        'dark-inverse-on-surface': '#2D3131',
+        'dark-inverse-primary': '#0C6A65',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-secondary-container selection:text-light-on-secondary-container">
+
+  <div class="min-h-[884px] flex flex-col items-center justify-center p-lg sm:p-xl bg-light-surface dark:bg-dark-surface relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Subtle Theme Toggle -->
+    <div class="w-full max-w-md flex justify-end mb-sm">
+      <button type="button" onclick="toggleTheme()" aria-label="Ubah tema terang atau gelap" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-light-on-surface-variant hover:bg-light-surface-container dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+      </button>
+    </div>
+
+    <!-- Centered Auth Card -->
+    <main class="w-full max-w-md rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-xl shadow-sm flex flex-col gap-xl">
+
+      <!-- Brand Header -->
+      <header class="flex flex-col items-center text-center gap-sm">
+        <div class="w-14 h-14 rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">storefront</span>
+        </div>
+        <div>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Toko Sembako</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs">Sistem Manajemen Toko</p>
+        </div>
+      </header>
+
+      <!-- Segmented Mode Toggle -->
+      <div role="tablist" aria-label="Metode masuk" class="grid grid-cols-2 p-xs rounded-md bg-light-surface-container dark:bg-dark-surface-container gap-xs">
+        <button type="button" role="tab" aria-selected="true" id="tab-btn-email" onclick="switchAuthMode(&#39;email&#39;)" class="min-h-[44px] px-sm rounded DEFAULT bg-light-surface-container-lowest text-light-on-surface dark:bg-dark-surface-container-high dark:text-dark-on-surface shadow-sm font-label text-label-lg transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Email &amp; Password</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" id="tab-btn-pin" onclick="switchAuthMode(&#39;pin&#39;)" class="min-h-[44px] px-sm rounded DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">PIN Kasir</span>
+        </button>
+      </div>
+
+      <!-- Error / Lockout / Session Conflict Banners -->
+      <div id="alert-wrong-creds" role="alert" class="hidden p-md rounded-md bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container flex items-start gap-sm">
+        <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+        <p id="wrong-creds-text" data-design-text-token="body-md" class="font-body text-body-md">Email atau password salah</p>
+      </div>
+
+      <div id="alert-lockout" role="alert" class="hidden p-md rounded-md bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container flex items-start gap-sm">
+        <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">schedule</span>
+        <p id="lockout-text" data-design-text-token="body-md" class="font-body text-body-md tabular-nums">Terlalu banyak percobaan. Coba lagi dalam 00:15</p>
+      </div>
+
+      <div id="alert-conflict" role="alert" class="hidden p-md rounded-md bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container flex items-start gap-sm">
+        <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">devices</span>
+        <div class="flex flex-col gap-xs">
+          <p data-design-text-token="label-lg" class="font-label text-label-lg">Konflik Sesi Kasir</p>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-pretty">Sesi kasir sedang aktif di perangkat lain. Minta pemilik atau admin untuk mengambil alih sesi (Force Takeover).</p>
+        </div>
+      </div>
+
+      <!-- MODE 1: Email & Password -->
+      <form id="form-email" onsubmit="handleEmailSubmit(event)" class="flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <label for="input-email" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Email</label>
+          <input id="input-email" type="email" autocomplete="username" placeholder="nama@tokosembako.id" class="w-full min-h-[48px] px-md rounded-md bg-light-surface-container-low text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface dark:placeholder:text-dark-on-surface-variant dark:border-dark-outline-variant font-body text-body-lg focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary focus:border-transparent">
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="input-password" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Password</label>
+          <div class="relative flex items-center">
+            <input id="input-password" type="password" autocomplete="current-password" placeholder="Masukkan password" class="w-full min-h-[48px] pl-md pr-[48px] rounded-md bg-light-surface-container-low text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface dark:placeholder:text-dark-on-surface-variant dark:border-dark-outline-variant font-body text-body-lg focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary focus:border-transparent">
+            <button type="button" onclick="togglePasswordVisibility()" aria-label="Tampilkan atau sembunyikan password" class="absolute right-xs inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+              <span id="pw-eye-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-submit-email" type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full min-h-[48px] px-lg rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg mt-sm transition-colors duration-state-change hover:opacity-90 disabled:opacity-50">
+          <span data-design-text-token="label-lg">Masuk</span>
+        </button>
+      </form>
+
+      <!-- MODE 2: PIN Kasir -->
+      <div id="form-pin" class="hidden flex-col items-center gap-lg">
+        <!-- Masked Dots -->
+        <div class="flex items-center justify-center gap-md py-xs" aria-label="PIN kasir 6 digit">
+          <span class="login-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline transition-colors duration-state-change"></span>
+          <span class="login-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline transition-colors duration-state-change"></span>
+          <span class="login-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline transition-colors duration-state-change"></span>
+          <span class="login-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline transition-colors duration-state-change"></span>
+          <span class="login-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline transition-colors duration-state-change"></span>
+          <span class="login-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline transition-colors duration-state-change"></span>
+        </div>
+
+        <!-- On-Screen Numeric Keypad -->
+        <div class="grid grid-cols-3 gap-sm w-full max-w-[280px]">
+          <button type="button" onclick="pressPin(&#39;1&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high font-title text-title-md tabular-nums">1</button>
+          <button type="button" onclick="pressPin(&#39;2&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high font-title text-title-md tabular-nums">2</button>
+          <button type="button" onclick="pressPin(&#39;3&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high font-title text-title-md tabular-nums">3</button>
+          <button type="button" onclick="pressPin(&#39;4&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high font-title text-title-md tabular-nums">4</button>
+          <button type="button" onclick="pressPin(&#39;5&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high font-title text-title-md tabular-nums">5</button>
+          <button type="button" onclick="pressPin(&#39;6&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high font-title text-title-md tabular-nums">6</button>
+          <button type="button" onclick="pressPin(&#39;7&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high font-title text-title-md tabular-nums">7</button>
+          <button type="button" onclick="pressPin(&#39;8&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high font-title text-title-md tabular-nums">8</button>
+          <button type="button" onclick="pressPin(&#39;9&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high font-title text-title-md tabular-nums">9</button>
+          <button type="button" onclick="clearPin()" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Hapus</button>
+          <button type="button" onclick="pressPin(&#39;0&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high font-title text-title-md tabular-nums">0</button>
+          <button type="button" onclick="backspacePin()" aria-label="Hapus satu digit" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">backspace</span>
+          </button>
+        </div>
+
+        <button id="btn-submit-pin" type="button" onclick="handlePinSubmit()" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full min-h-[48px] px-lg rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg transition-colors duration-state-change hover:opacity-90 disabled:opacity-50">
+          <span data-design-text-token="label-lg">Masuk</span>
+        </button>
+      </div>
+
+      <!-- Footer -->
+      <footer class="pt-md border-t border-light-outline-variant dark:border-dark-outline-variant text-center">
+        <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
+          Sistem hanya dapat digunakan saat terhubung ke internet.
+        </p>
+      </footer>
+    </main>
+
+    <!-- Variant Switcher for Inspecting Error States -->
+    <div class="w-full max-w-md mt-lg flex flex-wrap items-center justify-center gap-xs" role="group" aria-label="Pratinjau varian status masuk">
+      <button type="button" onclick="setStateVariant(&#39;normal&#39;)" class="min-h-[36px] px-sm rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Normal</button>
+      <button type="button" onclick="setStateVariant(&#39;wrong&#39;)" class="min-h-[36px] px-sm rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-error dark:text-dark-error">Salah Kredensial</button>
+      <button type="button" onclick="setStateVariant(&#39;lock15&#39;)" class="min-h-[36px] px-sm rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-warning dark:text-dark-warning">Terkunci 00:15</button>
+      <button type="button" onclick="setStateVariant(&#39;lock300&#39;)" class="min-h-[36px] px-sm rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-warning dark:text-dark-warning">Terkunci 05:00</button>
+      <button type="button" onclick="setStateVariant(&#39;conflict&#39;)" class="min-h-[36px] px-sm rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-warning dark:text-dark-warning">Konflik Sesi</button>
+    </div>
+
+  </div>
+
+  <script>
+    let authMode = 'email';
+    let pinBuffer = '';
+    let lockoutTimer = null;
+
+    function switchAuthMode(mode) {
+      authMode = mode;
+      const emailBtn = document.getElementById('tab-btn-email');
+      const pinBtn = document.getElementById('tab-btn-pin');
+      const formEmail = document.getElementById('form-email');
+      const formPin = document.getElementById('form-pin');
+
+      const activeCls = 'min-h-[44px] px-sm rounded DEFAULT bg-light-surface-container-lowest text-light-on-surface dark:bg-dark-surface-container-high dark:text-dark-on-surface shadow-sm font-label text-label-lg transition-colors duration-state-change';
+      const inactiveCls = 'min-h-[44px] px-sm rounded DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg transition-colors duration-state-change';
+
+      if (mode === 'email') {
+        emailBtn.className = activeCls;
+        emailBtn.setAttribute('aria-selected', 'true');
+        pinBtn.className = inactiveCls;
+        pinBtn.setAttribute('aria-selected', 'false');
+        formEmail.classList.remove('hidden');
+        formEmail.classList.add('flex');
+        formPin.classList.add('hidden');
+        formPin.classList.remove('flex');
+      } else {
+        pinBtn.className = activeCls;
+        pinBtn.setAttribute('aria-selected', 'true');
+        emailBtn.className = inactiveCls;
+        emailBtn.setAttribute('aria-selected', 'false');
+        formPin.classList.remove('hidden');
+        formPin.classList.add('flex');
+        formEmail.classList.add('hidden');
+        formEmail.classList.remove('flex');
+      }
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById('input-password');
+      const icon = document.getElementById('pw-eye-icon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+      }
+    }
+
+    function pressPin(d) {
+      if (pinBuffer.length >= 6) return;
+      pinBuffer += d;
+      updatePinDots();
+    }
+
+    function backspacePin() {
+      pinBuffer = pinBuffer.slice(0, -1);
+      updatePinDots();
+    }
+
+    function clearPin() {
+      pinBuffer = '';
+      updatePinDots();
+    }
+
+    function updatePinDots() {
+      document.querySelectorAll('.login-pin-dot').forEach((dot, i) => {
+        if (i < pinBuffer.length) {
+          dot.classList.add('bg-light-primary', 'border-light-primary', 'dark:bg-dark-primary', 'dark:border-dark-primary');
+        } else {
+          dot.classList.remove('bg-light-primary', 'border-light-primary', 'dark:bg-dark-primary', 'dark:border-dark-primary');
+        }
+      });
+    }
+
+    function formatMMSS(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function setStateVariant(variant) {
+      if (lockoutTimer) {
+        clearInterval(lockoutTimer);
+        lockoutTimer = null;
+      }
+
+      const wrongEl = document.getElementById('alert-wrong-creds');
+      const lockEl = document.getElementById('alert-lockout');
+      const conflictEl = document.getElementById('alert-conflict');
+      const btnEmail = document.getElementById('btn-submit-email');
+      const btnPin = document.getElementById('btn-submit-pin');
+
+      [wrongEl, lockEl, conflictEl].forEach(el => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      });
+      btnEmail.disabled = false;
+      btnPin.disabled = false;
+
+      if (variant === 'wrong') {
+        document.getElementById('wrong-creds-text').textContent = authMode === 'email' ? 'Email atau password salah' : 'PIN kasir salah';
+        wrongEl.classList.remove('hidden');
+        wrongEl.classList.add('flex');
+      } else if (variant === 'lock15' || variant === 'lock300') {
+        let remaining = variant === 'lock15' ? 15 : 300;
+        const lockText = document.getElementById('lockout-text');
+        lockText.textContent = `Terlalu banyak percobaan. Coba lagi dalam ${formatMMSS(remaining)}`;
+        lockEl.classList.remove('hidden');
+        lockEl.classList.add('flex');
+        btnEmail.disabled = true;
+        btnPin.disabled = true;
+
+        lockoutTimer = setInterval(() => {
+          remaining -= 1;
+          if (remaining <= 0) {
+            setStateVariant('normal');
+          } else {
+            lockText.textContent = `Terlalu banyak percobaan. Coba lagi dalam ${formatMMSS(remaining)}`;
+          }
+        }, 1000);
+      } else if (variant === 'conflict') {
+        switchAuthMode('pin');
+        conflictEl.classList.remove('hidden');
+        conflictEl.classList.add('flex');
+      }
+    }
+
+    function handleEmailSubmit(e) {
+      e.preventDefault();
+      setStateVariant('wrong');
+    }
+
+    function handlePinSubmit() {
+      if (pinBuffer.length < 6) {
+        setStateVariant('wrong');
+      } else {
+        setStateVariant('conflict');
+      }
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      document.documentElement.classList.toggle('light');
+    }
+  </script>
+
+
+</body></html>

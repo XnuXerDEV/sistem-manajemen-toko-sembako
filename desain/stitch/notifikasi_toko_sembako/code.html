@@ -1,0 +1,705 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifikasi — Toko Sembako</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#00514D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F6B66',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#486461',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CAE9E5',
+        'light-on-secondary-container': '#193533',
+        'light-success': '#146C2E',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#D3F2D8',
+        'light-on-success-container': '#0A3817',
+        'light-warning': '#8C5000',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFE8C2',
+        'light-on-warning-container': '#4A2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#F7FAF8',
+        'light-on-background': '#181C1C',
+        'light-surface': '#F7FAF8',
+        'light-surface-dim': '#D7DBD9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4F3',
+        'light-surface-container': '#EBEEED',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E0E3E2',
+        'light-on-surface': '#181C1C',
+        'light-surface-variant': '#DAE5E3',
+        'light-on-surface-variant': '#3F4947',
+        'light-outline': '#6F7978',
+        'light-outline-variant': '#BEC9C7',
+        'light-inverse-surface': '#2D3131',
+        'light-inverse-on-surface': '#EEF1F0',
+        'light-inverse-primary': '#87D4CE',
+        'dark-primary': '#87D4CE',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#0F6B66',
+        'dark-on-primary-container': '#E0F7F5',
+        'dark-secondary': '#AFCCC9',
+        'dark-on-secondary': '#193533',
+        'dark-secondary-container': '#304C49',
+        'dark-on-secondary-container': '#E0F2F0',
+        'dark-success': '#7CDA8D',
+        'dark-on-success': '#003912',
+        'dark-success-container': '#0F5223',
+        'dark-on-success-container': '#C8F7D0',
+        'dark-warning': '#FFB951',
+        'dark-on-warning': '#462A00',
+        'dark-warning-container': '#653E00',
+        'dark-on-warning-container': '#FFE8C2',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E2',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#181C1C',
+        'dark-surface-container': '#1C2020',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323635',
+        'dark-on-surface': '#E0E3E2',
+        'dark-surface-variant': '#3F4947',
+        'dark-on-surface-variant': '#BEC9C7',
+        'dark-outline': '#889391',
+        'dark-outline-variant': '#3F4947',
+        'dark-inverse-surface': '#E0E3E2',
+        'dark-inverse-on-surface': '#2D3131',
+        'dark-inverse-primary': '#0C6A65',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-secondary-container selection:text-light-on-secondary-container">
+
+  <div class="min-h-[1024px] flex flex-col bg-light-surface dark:bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant px-lg py-sm">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-sm min-h-[48px]">
+        <div class="flex items-center gap-sm min-w-0">
+          <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">storefront</span>
+          </div>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface truncate">Toko Sembako</span>
+        </div>
+
+        <div class="flex items-center gap-sm shrink-0">
+          <!-- Connection Status -->
+          <span class="hidden sm:inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container font-label text-label-md">
+            <span class="w-2 h-2 rounded-full bg-light-success dark:bg-dark-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-md">Terhubung</span>
+          </span>
+
+          <!-- Bell Icon with Unread Count Badge & Dropdown (Latest 5 + Lihat semua) -->
+          <div class="relative">
+            <button type="button" id="bell-btn" onclick="toggleBellDropdown()" aria-label="Notifikasi terbaru" aria-expanded="false" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-light-on-surface hover:bg-light-surface-container dark:text-dark-on-surface dark:hover:bg-dark-surface-container">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
+              <span id="bell-badge" class="absolute top-1.5 right-1.5 min-w-4 h-4 px-xs rounded-full bg-light-error text-light-on-error dark:bg-dark-error dark:text-dark-on-error font-label text-label-sm flex items-center justify-center tabular-nums">0</span>
+            </button>
+
+            <div id="bell-dropdown" class="hidden absolute right-0 mt-sm w-80 max-w-[90vw] rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant shadow-xl z-40 overflow-hidden">
+              <div class="px-md py-sm border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+                <span data-design-text-token="title-md" class="font-title text-title-md">Notifikasi Terbaru</span>
+                <span id="bell-dropdown-count" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">5 terbaru</span>
+              </div>
+              <div id="bell-dropdown-list" class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant max-h-80 overflow-y-auto">
+                <!-- Populated by JS -->
+              </div>
+              <div class="p-sm border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container text-center">
+                <button type="button" onclick="toggleBellDropdown()" class="w-full min-h-[40px] rounded DEFAULT font-label text-label-lg text-light-primary dark:text-dark-primary hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high">
+                  Lihat semua
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Theme Toggle -->
+          <button type="button" onclick="toggleTheme()" aria-label="Ubah tema" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-lg lg:p-xl flex flex-col gap-lg">
+
+      <!-- Page Header: Title, Role Switcher, Sound Toggle, Mark All Read -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Notifikasi</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Peringatan operasional, stok, kas, dan cadangan data (penjualan biasa tidak ditampilkan)</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-sm">
+          <!-- Role Switcher (to inspect role-specific notification visibility) -->
+          <div role="group" aria-label="Peran akun" class="inline-flex p-xs rounded-md bg-light-surface-container dark:bg-dark-surface-container gap-xs">
+            <button type="button" onclick="setRole(&#39;admin&#39;)" data-role="admin" class="role-btn min-h-[36px] px-md rounded DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-label text-label-md shadow-sm">Admin</button>
+            <button type="button" onclick="setRole(&#39;pemilik&#39;)" data-role="pemilik" class="role-btn min-h-[36px] px-md rounded DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md">Pemilik</button>
+            <button type="button" onclick="setRole(&#39;kasir&#39;)" data-role="kasir" class="role-btn min-h-[36px] px-md rounded DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md">Kasir</button>
+          </div>
+
+          <!-- Toggle: Suara notifikasi penting (per account) -->
+          <button type="button" onclick="toggleSound()" aria-pressed="true" id="sound-toggle-btn" class="inline-flex items-center gap-sm min-h-[44px] px-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md">
+            <span id="sound-icon" class="material-symbols-outlined text-[18px] text-light-primary dark:text-dark-primary" aria-hidden="true">volume_up</span>
+            <span data-design-text-token="label-md">Suara notifikasi penting</span>
+            <span id="sound-state-pill" class="px-sm py-xs rounded-full bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container font-label text-label-sm">Aktif</span>
+          </button>
+
+          <!-- Action: Tandai semua dibaca -->
+          <button type="button" onclick="markAllRead()" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">done_all</span>
+            <span data-design-text-token="label-lg">Tandai semua dibaca</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Filters -->
+      <section aria-label="Pencarian dan filter notifikasi" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-sm">
+        <form role="search" onsubmit="event.preventDefault()" class="relative flex items-center">
+          <span class="material-symbols-outlined absolute left-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-[20px] pointer-events-none" aria-hidden="true">search</span>
+          <input id="notif-search" type="search" oninput="renderList()" aria-label="Cari notifikasi" placeholder="Cari notifikasi..." class="w-full min-h-[44px] pl-[44px] pr-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+        </form>
+
+        <select id="filter-date" onchange="renderList()" aria-label="Filter tanggal" class="min-h-[44px] px-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+          <option value="all">Semua tanggal</option>
+          <option value="06-12-2026">Hari ini (06-12-2026)</option>
+          <option value="05-12-2026">Kemarin (05-12-2026)</option>
+          <option value="04-12-2026">04-12-2026</option>
+        </select>
+
+        <select id="filter-type" onchange="renderList()" aria-label="Filter jenis notifikasi" class="min-h-[44px] px-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+          <option value="all">Semua jenis</option>
+          <option value="Stok menipis">Stok menipis</option>
+          <option value="Batch hampir kedaluwarsa">Batch hampir kedaluwarsa</option>
+          <option value="Piutang pelanggan dibayar">Piutang pelanggan dibayar</option>
+          <option value="Pembayaran utang supplier">Pembayaran utang supplier</option>
+          <option value="Backup berhasil">Backup berhasil</option>
+          <option value="Backup gagal">Backup gagal</option>
+          <option value="Kasir belum tutup">Kasir belum tutup</option>
+          <option value="Permintaan pemindahan stok">Permintaan pemindahan stok</option>
+          <option value="Pengeluaran diajukan">Pengeluaran diajukan</option>
+          <option value="Retur / pembatalan">Retur / pembatalan</option>
+          <option value="Perubahan harga">Perubahan harga</option>
+          <option value="Harga jual di bawah modal">Harga jual di bawah modal</option>
+          <option value="Perubahan jadwal operasional">Perubahan jadwal operasional</option>
+        </select>
+
+        <select id="filter-status" onchange="renderList()" aria-label="Filter status baca" class="min-h-[44px] px-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+          <option value="all">Semua</option>
+          <option value="unread">Belum dibaca</option>
+          <option value="read">Sudah dibaca</option>
+        </select>
+      </section>
+
+      <!-- List + Detail Panel Split -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-lg items-start">
+
+        <!-- Notification List -->
+        <section id="notif-list" aria-label="Daftar notifikasi" class="lg:col-span-2 flex flex-col gap-sm">
+          <!-- Populated by JS -->
+        </section>
+
+        <!-- Detail Panel (Desktop side panel; on mobile tapping opens modal/panel below or sheet) -->
+        <aside id="detail-panel" class="hidden lg:flex flex-col rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-lg gap-md sticky top-[76px]">
+          <div id="detail-content" class="flex flex-col gap-md">
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Pilih salah satu notifikasi untuk melihat detail dan tautan objek terkait.</p>
+          </div>
+        </aside>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Mobile Detail Dialog -->
+  <dialog id="mobile-detail-dialog" class="lg:hidden w-full max-w-md rounded-lg bg-light-surface-container-lowest text-light-on-surface dark:bg-dark-surface-container-low dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant p-xl shadow-xl backdrop:bg-light-on-surface/50">
+    <div id="mobile-detail-body" class="flex flex-col gap-md"></div>
+  </dialog>
+
+  <script>
+    const NOTIFICATIONS = [
+      {
+        id: 'n1',
+        type: 'Backup gagal',
+        priority: 'high',
+        roles: ['admin', 'pemilik'],
+        icon: 'cloud_off',
+        title: 'Backup gagal: Cadangan otomatis 05-12-2026',
+        detail: 'Verifikasi checksum gagal pada pukul 04:02 WIB. Segera periksa penyimpanan.',
+        time: '05-12-2026, 04:02 WIB',
+        date: '05-12-2026',
+        read: false,
+        linkLabel: 'Lihat cadangan',
+        ref: 'BCK-20261205'
+      },
+      {
+        id: 'n2',
+        type: 'Harga jual di bawah modal',
+        priority: 'warning',
+        roles: ['admin'], // Admin only!
+        icon: 'trending_down',
+        title: 'Harga jual di bawah modal: Minyak Goreng Bimoli 2L',
+        detail: 'Harga jual Rp36.500 lebih rendah dari HPP terbaru Rp37.200.',
+        time: '06-12-2026, 09:15 WIB',
+        date: '06-12-2026',
+        read: false,
+        linkLabel: 'Lihat produk',
+        ref: 'MYK-002'
+      },
+      {
+        id: 'n3',
+        type: 'Stok menipis',
+        priority: 'warning',
+        roles: ['admin', 'pemilik', 'kasir'],
+        icon: 'inventory_2',
+        title: 'Stok menipis: Telur Ayam Negeri',
+        detail: 'Sisa stok Toko 4,5 kg (di bawah batas minimum 5 kg).',
+        time: '06-12-2026, 08:40 WIB',
+        date: '06-12-2026',
+        read: false,
+        linkLabel: 'Lihat stok',
+        ref: 'TLR-004'
+      },
+      {
+        id: 'n4',
+        type: 'Batch hampir kedaluwarsa',
+        priority: 'warning',
+        roles: ['admin', 'pemilik'],
+        icon: 'event_busy',
+        title: 'Batch hampir kedaluwarsa: Minyak Goreng Bimoli 2L',
+        detail: 'Batch BCH-241102 (6 pouch) kedaluwarsa pada 18-12-2026 (12 hari lagi).',
+        time: '06-12-2026, 08:00 WIB',
+        date: '06-12-2026',
+        read: false,
+        linkLabel: 'Lihat batch',
+        ref: 'BCH-241102'
+      },
+      {
+        id: 'n5',
+        type: 'Permintaan pemindahan stok',
+        priority: 'normal',
+        roles: ['admin'],
+        icon: 'move_to_inbox',
+        title: 'Permintaan pemindahan stok dari Gudang ke Toko',
+        detail: 'Kasir Siti Rahma meminta 12 botol Kecap Manis Bango 520ml.',
+        time: '06-12-2026, 08:55 WIB',
+        date: '06-12-2026',
+        read: false,
+        linkLabel: 'Lihat permintaan',
+        ref: 'TRF-20261206-02'
+      },
+      {
+        id: 'n6',
+        type: 'Kasir belum tutup',
+        priority: 'warning',
+        roles: ['admin', 'pemilik', 'kasir'],
+        icon: 'schedule',
+        title: 'Kasir belum tutup melewati jadwal 14.00 WIB',
+        detail: 'Shift pagi oleh Siti Rahma belum melakukan tutup kas.',
+        time: '05-12-2026, 14:15 WIB',
+        date: '05-12-2026',
+        read: false,
+        linkLabel: 'Lihat sesi kas',
+        ref: 'KAS-20261205-01'
+      },
+      {
+        id: 'n7',
+        type: 'Retur / pembatalan',
+        priority: 'warning',
+        roles: ['admin', 'pemilik', 'kasir'],
+        icon: 'assignment_return',
+        title: 'Retur barang diajukan: TRX-20261206-014',
+        detail: '1 pouch Minyak Goreng Bimoli 2L (Rp36.500) — kemasan bocor.',
+        time: '06-12-2026, 09:10 WIB',
+        date: '06-12-2026',
+        read: true,
+        linkLabel: 'Lihat transaksi',
+        ref: 'TRX-20261206-014'
+      },
+      {
+        id: 'n8',
+        type: 'Pengeluaran diajukan',
+        priority: 'normal',
+        roles: ['admin', 'pemilik'],
+        icon: 'receipt_long',
+        title: 'Pengeluaran diajukan: Plastik kresek ukuran besar',
+        detail: 'Nominal Rp25.000 oleh kasir Siti Rahma menunggu persetujuan.',
+        time: '06-12-2026, 08:45 WIB',
+        date: '06-12-2026',
+        read: true,
+        linkLabel: 'Lihat pengeluaran',
+        ref: 'EXP-20261206-03'
+      },
+      {
+        id: 'n9',
+        type: 'Piutang pelanggan dibayar',
+        priority: 'success',
+        roles: ['admin', 'pemilik', 'kasir'],
+        icon: 'payments',
+        title: 'Piutang pelanggan dibayar: Ibu Sari',
+        detail: 'Pelunasan sebesar Rp45.000 diterima melalui Transfer.',
+        time: '06-12-2026, 09:30 WIB',
+        date: '06-12-2026',
+        read: true,
+        linkLabel: 'Lihat piutang',
+        ref: 'PIU-20261206-02'
+      },
+      {
+        id: 'n10',
+        type: 'Pembayaran utang supplier',
+        priority: 'normal',
+        roles: ['admin', 'pemilik'],
+        icon: 'local_shipping',
+        title: 'Pembayaran utang supplier: CV Makmur Jaya',
+        detail: 'Pembayaran faktur INV-MJ-1120 sebesar Rp1.150.000 tercatat lunas.',
+        time: '05-12-2026, 16:20 WIB',
+        date: '05-12-2026',
+        read: true,
+        linkLabel: 'Lihat utang supplier',
+        ref: 'INV-MJ-1120'
+      },
+      {
+        id: 'n11',
+        type: 'Perubahan harga',
+        priority: 'normal',
+        roles: ['admin', 'pemilik', 'kasir'],
+        icon: 'sell',
+        title: 'Perubahan harga: Beras Pandan Wangi',
+        detail: 'Harga jual per kg diperbarui dari Rp16.000 menjadi Rp16.500.',
+        time: '04-12-2026, 18:00 WIB',
+        date: '04-12-2026',
+        read: true,
+        linkLabel: 'Lihat produk',
+        ref: 'BRS-001'
+      },
+      {
+        id: 'n12',
+        type: 'Backup berhasil',
+        priority: 'success',
+        roles: ['admin', 'pemilik'],
+        icon: 'cloud_done',
+        title: 'Backup berhasil: Cadangan otomatis 06-12-2026',
+        detail: 'Ukuran 14,8 MB, verifikasi Checksum OK pada 04:00 WIB.',
+        time: '06-12-2026, 04:00 WIB',
+        date: '06-12-2026',
+        read: true,
+        linkLabel: 'Lihat cadangan',
+        ref: 'BCK-20261206'
+      },
+      {
+        id: 'n13',
+        type: 'Perubahan jadwal operasional',
+        priority: 'normal',
+        roles: ['admin', 'pemilik', 'kasir'],
+        icon: 'edit_calendar',
+        title: 'Perubahan jadwal operasional toko',
+        detail: 'Jam buka hari Minggu disesuaikan menjadi 06.00 – 20.00 WIB.',
+        time: '04-12-2026, 10:00 WIB',
+        date: '04-12-2026',
+        read: true,
+        linkLabel: 'Lihat jadwal',
+        ref: 'JDW-202612'
+      }
+    ];
+
+    let currentRole = 'admin';
+    let soundOn = true;
+    let selectedId = null;
+
+    function getRoleNotifications() {
+      return NOTIFICATIONS.filter(n => n.roles.includes(currentRole));
+    }
+
+    function getPriorityStyles(priority) {
+      if (priority === 'high') {
+        return {
+          iconWrap: 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container',
+          cardBorder: 'border-light-error dark:border-dark-error'
+        };
+      }
+      if (priority === 'warning') {
+        return {
+          iconWrap: 'bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container',
+          cardBorder: 'border-light-outline-variant dark:border-dark-outline-variant'
+        };
+      }
+      if (priority === 'success') {
+        return {
+          iconWrap: 'bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container',
+          cardBorder: 'border-light-outline-variant dark:border-dark-outline-variant'
+        };
+      }
+      return {
+        iconWrap: 'bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container',
+        cardBorder: 'border-light-outline-variant dark:border-dark-outline-variant'
+      };
+    }
+
+    function renderBell() {
+      const roleItems = getRoleNotifications();
+      const unreadCount = roleItems.filter(n => !n.read).length;
+      const badge = document.getElementById('bell-badge');
+      badge.textContent = unreadCount;
+      badge.classList.toggle('hidden', unreadCount === 0);
+
+      const latest5 = roleItems.slice(0, 5);
+      document.getElementById('bell-dropdown-list').innerHTML = latest5.map(n => `
+        <button type="button" onclick="selectFromDropdown('${n.id}')" class="w-full p-md text-left hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container flex items-start gap-sm">
+          <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 ${n.read ? 'bg-transparent' : 'bg-light-primary dark:bg-dark-primary'}"></span>
+          <div class="min-w-0 flex-1">
+            <p class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate">${n.title}</p>
+            <p class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums mt-xs">${n.time}</p>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function renderList() {
+      const q = document.getElementById('notif-search').value.trim().toLowerCase();
+      const dateFilter = document.getElementById('filter-date').value;
+      const typeFilter = document.getElementById('filter-type').value;
+      const statusFilter = document.getElementById('filter-status').value;
+
+      const filtered = getRoleNotifications().filter(n => {
+        if (q && !n.title.toLowerCase().includes(q) && !n.detail.toLowerCase().includes(q) && !n.type.toLowerCase().includes(q)) return false;
+        if (dateFilter !== 'all' && n.date !== dateFilter) return false;
+        if (typeFilter !== 'all' && n.type !== typeFilter) return false;
+        if (statusFilter === 'unread' && n.read) return false;
+        if (statusFilter === 'read' && !n.read) return false;
+        return true;
+      });
+
+      const container = document.getElementById('notif-list');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="p-2xl rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant text-center flex flex-col items-center gap-sm">
+            <span class="material-symbols-outlined text-[32px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">notifications_none</span>
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">Belum ada notifikasi.</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = filtered.map(n => {
+          const st = getPriorityStyles(n.priority);
+          const isSelected = n.id === selectedId;
+          return `
+            <button
+              type="button"
+              onclick="selectNotification('${n.id}')"
+              class="w-full text-left p-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border ${isSelected ? 'border-light-primary dark:border-dark-primary ring-1 ring-light-primary dark:ring-dark-primary' : st.cardBorder} hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container flex items-start gap-md transition-colors duration-state-change"
+            >
+              <div class="w-10 h-10 rounded-md ${st.iconWrap} flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">${n.icon}</span>
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-xs">
+                <div class="flex items-center justify-between gap-sm">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">${n.title}</span>
+                  ${!n.read ? `<span class="w-2.5 h-2.5 rounded-full bg-light-primary dark:bg-dark-primary shrink-0" aria-label="Belum dibaca"></span>` : ''}
+                </div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">${n.detail}</p>
+                <div class="flex items-center gap-md text-label-md font-label text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                  <span>${n.type}</span>
+                  <span>·</span>
+                  <span>${n.time}</span>
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      renderBell();
+    }
+
+    function buildDetailHTML(n) {
+      const st = getPriorityStyles(n.priority);
+      return `
+        <div class="flex items-start justify-between gap-sm">
+          <div class="w-10 h-10 rounded-md ${st.iconWrap} flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">${n.icon}</span>
+          </div>
+          <button type="button" onclick="document.getElementById('mobile-detail-dialog').close()" aria-label="Tutup detail" class="lg:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">${n.type}</span>
+          <h2 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">${n.title}</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">${n.detail}</p>
+        </div>
+        <div class="p-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col gap-xs tabular-nums text-label-md font-label">
+          <div class="flex justify-between">
+            <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Waktu</span>
+            <span>${n.time}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Referensi</span>
+            <span class="font-mono text-mono-sm">${n.ref}</span>
+          </div>
+        </div>
+        <button type="button" class="w-full min-h-[44px] px-lg rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90">
+          ${n.linkLabel}
+        </button>
+      `;
+    }
+
+    function selectNotification(id) {
+      const n = NOTIFICATIONS.find(item => item.id === id);
+      if (!n) return;
+      n.read = true;
+      selectedId = id;
+      const html = buildDetailHTML(n);
+      document.getElementById('detail-content').innerHTML = html;
+      if (window.innerWidth < 1024) {
+        document.getElementById('mobile-detail-body').innerHTML = html;
+        document.getElementById('mobile-detail-dialog').showModal();
+      }
+      renderList();
+    }
+
+    function selectFromDropdown(id) {
+      document.getElementById('bell-dropdown').classList.add('hidden');
+      selectNotification(id);
+    }
+
+    function markAllRead() {
+      getRoleNotifications().forEach(n => { n.read = true; });
+      renderList();
+    }
+
+    function setRole(role) {
+      currentRole = role;
+      selectedId = null;
+      document.querySelectorAll('.role-btn').forEach(btn => {
+        const active = btn.dataset.role === role;
+        btn.className = active
+          ? 'role-btn min-h-[36px] px-md rounded DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-label text-label-md shadow-sm'
+          : 'role-btn min-h-[36px] px-md rounded DEFAULT text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md';
+      });
+      renderList();
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('sound-icon').textContent = soundOn ? 'volume_up' : 'volume_off';
+      const pill = document.getElementById('sound-state-pill');
+      pill.textContent = soundOn ? 'Aktif' : 'Nonaktif';
+      pill.className = soundOn
+        ? 'px-sm py-xs rounded-full bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container font-label text-label-sm'
+        : 'px-sm py-xs rounded-full bg-light-surface-container-high text-light-on-surface-variant dark:bg-dark-surface-container-high dark:text-dark-on-surface-variant font-label text-label-sm';
+    }
+
+    function toggleBellDropdown() {
+      const dd = document.getElementById('bell-dropdown');
+      const btn = document.getElementById('bell-btn');
+      const hidden = dd.classList.contains('hidden');
+      dd.classList.toggle('hidden', !hidden);
+      btn.setAttribute('aria-expanded', hidden ? 'true' : 'false');
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      document.documentElement.classList.toggle('light');
+    }
+
+    // Init
+    renderList();
+  </script>
+
+
+</body></html>
