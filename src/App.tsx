@@ -1,30 +1,76 @@
-function App() {
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "./auth/AuthProvider";
+import { useAuth } from "./auth/useAuth";
+import { AppShell } from "./components/AppShell";
+import { RoleRoute } from "./components/RoleRoute";
+import { LoadingScreen } from "./components/LoadingScreen";
+import { ConnectionGuard } from "./components/ConnectionGuard";
+import { LoginPage } from "./pages/LoginPage";
+import { HomePage } from "./pages/HomePage";
+import { KasirPage } from "./pages/KasirPage";
+import { AdminPage } from "./pages/AdminPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import { ALL_ROLES } from "./auth/types";
+
+function LoginGate() {
+  const { status } = useAuth();
+
+  if (status === "authenticated") {
+    return <Navigate to="/" replace />;
+  }
+
+  return <LoginPage />;
+}
+
+function AppRoutes() {
+  const { status } = useAuth();
+
+  if (status === "checking") {
+    return <LoadingScreen label="Memeriksa sesi..." />;
+  }
+
   return (
-    <main className="app-shell">
-      <section className="welcome-card" aria-labelledby="app-title">
-        <div className="brand-mark" aria-hidden="true">
-          <span>TS</span>
-        </div>
-
-        <p className="eyebrow">SISTEM MANAJEMEN TOKO</p>
-        <h1 id="app-title">Fondasi aplikasi berhasil disiapkan.</h1>
-        <p className="description">
-          Kerangka awal sudah tersedia. Modul kasir, produk, persediaan,
-          pembelian, dan keuangan akan dibangun bertahap sesuai dokumen
-          kebutuhan yang telah disetujui.
-        </p>
-
-        <div className="status-row">
-          <span className="status-dot" />
-          <span>Mode pengembangan · Belum terhubung ke database</span>
-        </div>
-      </section>
-
-      <footer className="app-footer">
-        Tahap fondasi proyek · Versi 0.1.0
-      </footer>
-    </main>
+    <Routes>
+      <Route path="/login" element={<LoginGate />} />
+      <Route element={<AppShell />}>
+        <Route
+          path="/"
+          element={
+            <RoleRoute allow={ALL_ROLES}>
+              <HomePage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/kasir"
+          element={
+            <RoleRoute allow={["CASHIER"]}>
+              <KasirPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <RoleRoute allow={["OWNER", "ADMIN"]}>
+              <AdminPage />
+            </RoleRoute>
+          }
+        />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <ConnectionGuard>
+          <AppRoutes />
+        </ConnectionGuard>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}

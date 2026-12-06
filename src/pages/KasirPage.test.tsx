@@ -1,0 +1,89 @@
+import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { KasirPage } from "./KasirPage";
+import {
+  validateCashierSession,
+  CashierSessionError,
+} from "../services/cashierService";
+import { useConnectionStatus } from "../services/statusService";
+
+vi.mock("../services/cashierService", () => ({
+  CashierSessionError: class CashierSessionError extends Error {
+    info = { kind: "unexpected", message: "Kesalahan sesi" };
+  },
+  validateCashierSession: vi.fn(),
+  openCashierSession: vi.fn(),
+  releaseCashierSession: vi.fn(),
+}));
+
+vi.mock("../services/statusService", () => ({
+  useConnectionStatus: vi.fn(),
+}));
+
+const mockedValidate = vi.mocked(validateCashierSession);
+const mockedUseConnectionStatus = vi.mocked(useConnectionStatus);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockedUseConnectionStatus.mockReturnValue({
+    status: "online",
+    checkConnection: vi.fn().mockResolvedValue(true),
+  });
+});
+
+describe("KasirPage", () => {
+  it("tidak menampilkan klaim berhasil disimpan", async () => {
+    mockedValidate.mockRejectedValue(
+      new CashierSessionError({
+        kind: "cashier-session-expired",
+        message: "Sesi kasir telah kedaluwarsa.",
+      }),
+    );
+
+    render(<KasirPage />);
+
+    expect(
+      await screen.findByText("Buka Sesi Kasir"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/berhasil disimpan/i)).not.toBeInTheDocument();
+  });
+
+  it("menonaktifkan tombol sesi saat offline", async () => {
+    mockedUseConnectionStatus.mockReturnValue({
+      status: "offline",
+      checkConnection: vi.fn().mockResolvedValue(false),
+    });
+    mockedValidate.mockResolvedValue({
+      session_id: "session-1",
+      epoch: 1,
+      status: "ACTIVE",
+      started_at: "2026-12-05T00:00:00Z",
+      expires_at: "2026-12-06T00:00:00Z",
+    });
+
+    render(<KasirPage />);
+
+    expect(
+      await screen.findByRole("button", { name: "Tutup Sesi" }),
+    ).toBeDisabled();
+  });
+
+  it("menonaktifkan tombol buka saat offline", async () => {
+    mockedUseConnectionStatus.mockReturnValue({
+      status: "offline",
+      checkConnection: vi.fn().mockResolvedValue(false),
+    });
+    mockedValidate.mockRejectedValue(
+      new CashierSessionError({
+        kind: "cashier-session-conflict",
+        message: "Tidak ada sesi.",
+      }),
+    );
+
+    render(<KasirPage />);
+
+    expect(
+      await screen.findByRole("button", { name: "Buka Sesi Sekarang" }),
+    ).toBeDisabled();
+  });
+});
