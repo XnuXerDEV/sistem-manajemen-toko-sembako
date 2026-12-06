@@ -646,7 +646,7 @@ SELECT pg_temp.catat(
   'ok=true; reference_cost=1200; satu warning NORMAL floor_price=1200',
   result::TEXT,
   result->>'ok' = 'true'
-    AND result #>> '{data,reference_cost}' = '1200'
+    AND (result #>> '{data,reference_cost}')::NUMERIC = 1200
     AND jsonb_array_length(result #> '{data,warnings}') = 1
     AND result #>> '{data,warnings,0,code}' = 'PRICE_BELOW_COST'
     AND result #>> '{data,warnings,0,price_type}' = 'NORMAL'
@@ -655,12 +655,12 @@ SELECT pg_temp.catat(
       WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'
     )
     AND result #> '{data,warnings,0,min_quantity}' = 'null'::JSONB
-    AND result #>> '{data,warnings,0,price}' = '1100'
-    AND result #>> '{data,warnings,0,floor_price}' = '1200'
+    AND (result #>> '{data,warnings,0,price}')::NUMERIC = 1100
+    AND (result #>> '{data,warnings,0,floor_price}')::NUMERIC = 1200
     AND result #>> '{data,warnings,0,price_id}' IS NOT NULL
     AND (public.master_cost_get(
       (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningNormal')
-    ) #>> '{data,reference_cost}') = '1200'
+    ) #>> '{data,reference_cost}')::NUMERIC = 1200
 )
 FROM changed;
 
@@ -675,7 +675,7 @@ SELECT pg_temp.catat(
   'ok=true; satu warning WHOLESALE; floor_price=1000 x 2 = 2000',
   result::TEXT,
   result->>'ok' = 'true'
-    AND result #>> '{data,reference_cost}' = '1000'
+    AND (result #>> '{data,reference_cost}')::NUMERIC = 1000
     AND jsonb_array_length(result #> '{data,warnings}') = 1
     AND result #>> '{data,warnings,0,code}' = 'PRICE_BELOW_COST'
     AND result #>> '{data,warnings,0,price_type}' = 'WHOLESALE'
@@ -683,13 +683,13 @@ SELECT pg_temp.catat(
       SELECT id::TEXT FROM public.units
       WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-KG'
     )
-    AND result #>> '{data,warnings,0,min_quantity}' = '2'
-    AND result #>> '{data,warnings,0,price}' = '1900'
-    AND result #>> '{data,warnings,0,floor_price}' = '2000'
+    AND (result #>> '{data,warnings,0,min_quantity}')::NUMERIC = 2
+    AND (result #>> '{data,warnings,0,price}')::NUMERIC = 1900
+    AND (result #>> '{data,warnings,0,floor_price}')::NUMERIC = 2000
     AND result #>> '{data,warnings,0,price_id}' IS NOT NULL
     AND (public.master_cost_get(
       (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningWholesale')
-    ) #>> '{data,reference_cost}') = '1000'
+    ) #>> '{data,reference_cost}')::NUMERIC = 1000
 )
 FROM changed;
 
@@ -704,12 +704,12 @@ SELECT pg_temp.catat(
   'ok=true; warnings=[]; reference_cost=1050',
   result::TEXT,
   result->>'ok' = 'true'
-    AND result #>> '{data,reference_cost}' = '1050'
+    AND (result #>> '{data,reference_cost}')::NUMERIC = 1050
     AND jsonb_typeof(result #> '{data,warnings}') = 'array'
     AND jsonb_array_length(result #> '{data,warnings}') = 0
     AND (public.master_cost_get(
       (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningAbove')
-    ) #>> '{data,reference_cost}') = '1050'
+    ) #>> '{data,reference_cost}')::NUMERIC = 1050
 )
 FROM changed;
 
@@ -724,7 +724,7 @@ SELECT pg_temp.catat(
   'ok=true; warnings=[]; floor_price=reference_cost=price=1200',
   result::TEXT,
   result->>'ok' = 'true'
-    AND result #>> '{data,reference_cost}' = '1200'
+    AND (result #>> '{data,reference_cost}')::NUMERIC = 1200
     AND jsonb_typeof(result #> '{data,warnings}') = 'array'
     AND jsonb_array_length(result #> '{data,warnings}') = 0
 )
@@ -741,12 +741,12 @@ SELECT pg_temp.catat(
   'ok=true; warnings=[]; reference_cost=500',
   result::TEXT,
   result->>'ok' = 'true'
-    AND result #>> '{data,reference_cost}' = '500'
+    AND (result #>> '{data,reference_cost}')::NUMERIC = 500
     AND jsonb_typeof(result #> '{data,warnings}') = 'array'
     AND jsonb_array_length(result #> '{data,warnings}') = 0
     AND (public.master_cost_get(
       (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningNoPrice')
-    ) #>> '{data,reference_cost}') = '500'
+    ) #>> '{data,reference_cost}')::NUMERIC = 500
 )
 FROM changed;
 SELECT pg_temp.catat_rpc(115, 'master_conversion_set mewajibkan alasan', '{ok:false, MD02}',
