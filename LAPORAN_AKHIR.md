@@ -1,3 +1,18 @@
+## 2026-12-06 22:56 WIB — Fondasi UI Tahap 4d-0
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/8-ui-foundation-4d0 @ 40f21bb (HEAD sebelum commit tugas ini)
+- Dikerjakan:
+  - Menambahkan Tailwind lokal, token warna/typografi/radius/bayangan, komponen dasar dan tes, formatter Rupiah/kuantitas/tanggal-waktu WIB, shell responsif per peran, menu berbasis konfigurasi, placeholder halaman, serta pemuatan malas rute.
+  - Restyle login email/password dan layar yang sudah ada tanpa mengubah proses auth, sesi kasir, atau Force Takeover. Menambahkan pemblokir koneksi berdasarkan probe backend; status badge juga merespons event koneksi browser.
+  - Memindahkan token jarak dari `--spacing-*` ke `--space-*` setelah uji visual menemukan benturan dengan utility Tailwind seperti `max-w-md`; memecah rute terautentikasi agar total JavaScript yang diunduh pada halaman login berada di bawah 500 kB.
+  - Memperbarui aturan koneksi di `.github/copilot-instructions.md` mengikuti keputusan pemilik terbaru.
+  - Dependensi baru: `tailwindcss` dan `@tailwindcss/vite` 4.3.5 (integrasi resmi kompatibel dengan Vite 8.4.0); `@fontsource-variable/inter` 5.3.1 dan `@fontsource/jetbrains-mono` 5.3.1 (font lokal); `lucide-react` 1.88.0 (ikon SVG lokal).
+- Bukti verifikasi: `git diff --check` tanpa output (exit code 0); `npx tsc --noEmit` exit code 0; `npx vitest run` 25 file dan 91 tes lulus; `npm run build` sukses, entry `index` 262.34 kB dan chunk Supabase 217.59 kB tanpa peringatan chunk. Ukuran entry awal sebelumnya 500.47 kB; browser mengukur 498,165 byte JavaScript terunduh untuk halaman login produksi. Login diperiksa manual di lebar 390px (kartu 358px) dan 1280px (kartu 448px).
+- Belum dikerjakan / belum diuji: layar OWNER/ADMIN/CASHIER belum diuji manual karena tidak memakai akun/kredensial; login dan backend auth nyata tidak diuji. Probe status pada browser menerima HTTP 401 (server merespons; probe menganggap respons 4xx sebagai konektivitas terjangkau). Tidak ada skrip `lint` di `package.json`. Tidak ada perubahan `supabase/`, SQL, atau Supabase CLI.
+- Keputusan pemilik yang berlaku: probe backend yang sudah ada menjadi sumber status, interval 5 menit, event `online`/`offline` dan tab aktif memicu probe dengan batas 15 detik, percobaan ulang 1 detik setelah kegagalan pertama, timeout 4 detik, dan pemblokir setelah dua kegagalan berturut-turut. Tidak lagi melakukan probe pada setiap klik UI.
+- Hal yang diputuskan sendiri: memilih Tailwind 4.3.5 agar sesuai Vite 8.4.0, Lucide sebagai ikon lokal, serta timeout/interval retry di atas; memakai ikon tree-shakeable dan mempertahankan tema terang.
+- Langkah berikutnya: tinjau perubahan, pindai rahasia file staged, lalu commit dan push hanya perubahan Tahap 4d-0 ke `agent/8-ui-foundation-4d0`.
+
 ## 2026-12-06 17:21 WIB — Koreksi katalog indeks verifier harga
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
 - Cabang & commit terakhir: agent/7-master-data-4c @ 4fbc59c (sebelum commit koreksi)

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RoleRoute } from "./RoleRoute";
 import { useAuth } from "../auth/useAuth";
 import type { AuthContextValue, RoleCode } from "../auth/types";
+import { getMenuItem } from "../navigation/menu";
 
 vi.mock("../auth/useAuth", () => ({ useAuth: vi.fn() }));
 
@@ -32,7 +33,7 @@ function authValue(
   };
 }
 
-function renderAt(path: string, allow: RoleCode[]) {
+function renderAt(path: string, allow: readonly RoleCode[]) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
@@ -71,6 +72,24 @@ describe("RoleRoute", () => {
     expect(screen.getByText(/tidak memiliki akses/i)).toBeInTheDocument();
     expect(screen.getByText(/Pemilik \(OWNER\)/i)).toBeInTheDocument();
     expect(screen.queryByText("isi-halaman")).not.toBeInTheDocument();
+  });
+
+  it("menolak kasir pada rute produk, supplier, dan harga khusus", () => {
+    for (const id of ["products", "suppliers", "special-prices"] as const) {
+      mockedUseAuth.mockReturnValue(authValue({ role: "CASHIER" }));
+      const { unmount } = renderAt(
+        "/terlindungi",
+        getMenuItem(id).roles,
+      );
+
+      expect(
+        screen.getByRole("heading", {
+          name: "Anda tidak memiliki akses ke data ini.",
+        }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("isi-halaman")).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("mengarahkan pengguna tanpa sesi ke halaman masuk", () => {

@@ -4,8 +4,15 @@ interface LoadingScreenProps {
 
 export function LoadingScreen({ label = "Memuat..." }: LoadingScreenProps) {
   return (
-    <div className="loading-screen" role="status" aria-live="polite">
-      <span className="loading-dot" aria-hidden="true" />
+    <div
+      className="flex min-h-[50vh] items-center justify-center gap-3 text-sm text-on-surface-variant"
+      role="status"
+      aria-live="polite"
+    >
+      <span
+        className="size-2 animate-pulse rounded-full bg-primary"
+        aria-hidden="true"
+      />
       <span>{label}</span>
     </div>
   );

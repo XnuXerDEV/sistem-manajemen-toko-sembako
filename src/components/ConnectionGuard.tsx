@@ -1,45 +1,74 @@
-import React from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { CloudOff } from "lucide-react";
 import { useConnectionStatus } from "../services/statusService";
+import { ConnectionIndicatorContext } from "./connectionContext";
+import { Button } from "./ui/Button";
 
-/**
- * ConnectionGuard: Layar penghalang (overlay) yang muncul saat koneksi
- * ke backend terputus. Mencegah interaksi UI sesuai PRD v0.4.
- */
+export function ConnectionGuard({ children }: { children: ReactNode }) {
+  const { status, checkConnection } = useConnectionStatus(300000);
+  const [browserOnline, setBrowserOnline] = useState(
+    () => typeof navigator === "undefined" || navigator.onLine,
+  );
+  const retryButtonRef = useRef<HTMLButtonElement>(null);
+  const disconnected = status !== "online";
 
-export function ConnectionGuard({ children }: { children: React.ReactNode }) {
-  const { status, checkConnection } = useConnectionStatus(300000); // 5 menit
+  useEffect(() => {
+    const updateBrowserStatus = () => setBrowserOnline(navigator.onLine);
+    window.addEventListener("online", updateBrowserStatus);
+    window.addEventListener("offline", updateBrowserStatus);
+    return () => {
+      window.removeEventListener("online", updateBrowserStatus);
+      window.removeEventListener("offline", updateBrowserStatus);
+    };
+  }, []);
 
-  if (status === "offline") {
-    return (
-      <div className="relative">
-        {/* Overlay Penghalang */}
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="max-w-md rounded-lg bg-white p-8 text-center shadow-2xl">
-            <div className="mb-4 text-red-600">
-              <svg xmlns="http://www.w3.org/2000/svg" className="mx-auto h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
-              </svg>
-            </div>
-            <h2 className="mb-2 text-xl font-bold text-gray-900">Koneksi Terputus</h2>
-            <p className="mb-6 text-gray-600">
-              Sistem tidak dapat menghubungi server. Pastikan Anda memiliki koneksi internet dan coba hubungkan kembali.
-            </p>
-            <button
-              onClick={() => void checkConnection()}
-              className="w-full rounded-md bg-blue-600 px-4 py-2 font-semibold text-white transition-colors hover:bg-blue-700"
-            >
-              Coba Hubungkan Kembali
-            </button>
-          </div>
-        </div>
+  useEffect(() => {
+    if (disconnected) retryButtonRef.current?.focus();
+  }, [disconnected]);
 
-        {/* Content tetap dirender di bawah overlay tapi tidak bisa diinteraksi */}
-        <div className="pointer-events-none opacity-50 grayscale">
-          {children}
-        </div>
+  return (
+    <ConnectionIndicatorContext.Provider
+      value={{ browserOnline, status, checkConnection }}
+    >
+      <div
+        aria-hidden={disconnected ? true : undefined}
+        inert={disconnected ? true : undefined}
+      >
+        {children}
       </div>
-    );
-  }
-
-  return <>{children}</>;
+      {disconnected ? (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="connection-error-title"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-on-surface/25 p-4"
+        >
+          <section className="flex w-full max-w-sm flex-col items-center gap-5 rounded-lg border border-outline-variant bg-surface-container-lowest p-6 text-center shadow-modal">
+            <span className="inline-flex size-14 items-center justify-center rounded-full bg-surface-container-high text-on-surface-variant">
+              <CloudOff aria-hidden="true" size={28} />
+            </span>
+            <div className="flex flex-col gap-2">
+              <h1
+                id="connection-error-title"
+                className="text-xl font-semibold text-on-surface"
+              >
+                Sistem sedang tidak dapat digunakan.
+              </h1>
+              <p className="text-sm leading-6 text-on-surface-variant">
+                Periksa koneksi internet.
+              </p>
+            </div>
+            <Button
+              ref={retryButtonRef}
+              onClick={() => void checkConnection()}
+              className="w-full"
+            >
+              Coba Lagi
+            </Button>
+          </section>
+        </div>
+      ) : null}
+    </ConnectionIndicatorContext.Provider>
+  );
 }

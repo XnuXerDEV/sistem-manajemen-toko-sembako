@@ -1,16 +1,19 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { AuthProvider } from "./auth/AuthProvider";
 import { useAuth } from "./auth/useAuth";
-import { AppShell } from "./components/AppShell";
-import { RoleRoute } from "./components/RoleRoute";
 import { LoadingScreen } from "./components/LoadingScreen";
-import { ConnectionGuard } from "./components/ConnectionGuard";
-import { LoginPage } from "./pages/LoginPage";
-import { HomePage } from "./pages/HomePage";
-import { KasirPage } from "./pages/KasirPage";
-import { AdminPage } from "./pages/AdminPage";
-import { NotFoundPage } from "./pages/NotFoundPage";
-import { ALL_ROLES } from "./auth/types";
+const AuthProvider = lazy(async () => ({
+  default: (await import("./auth/AuthProvider")).AuthProvider,
+}));
+const ConnectionGuard = lazy(async () => ({
+  default: (await import("./components/ConnectionGuard")).ConnectionGuard,
+}));
+const AuthenticatedRoutes = lazy(async () => ({
+  default: (await import("./routes/AuthenticatedRoutes")).AuthenticatedRoutes,
+}));
+const LoginPage = lazy(async () => ({
+  default: (await import("./pages/LoginPage")).LoginPage,
+}));
 
 function LoginGate() {
   const { status } = useAuth();
@@ -30,47 +33,25 @@ function AppRoutes() {
   }
 
   return (
-    <Routes>
-      <Route path="/login" element={<LoginGate />} />
-      <Route element={<AppShell />}>
-        <Route
-          path="/"
-          element={
-            <RoleRoute allow={ALL_ROLES}>
-              <HomePage />
-            </RoleRoute>
-          }
-        />
-        <Route
-          path="/kasir"
-          element={
-            <RoleRoute allow={["CASHIER"]}>
-              <KasirPage />
-            </RoleRoute>
-          }
-        />
-        <Route
-          path="/admin"
-          element={
-            <RoleRoute allow={["OWNER", "ADMIN"]}>
-              <AdminPage />
-            </RoleRoute>
-          }
-        />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+    <Suspense fallback={<LoadingScreen label="Memuat halaman..." />}>
+      <Routes>
+        <Route path="/login" element={<LoginGate />} />
+        <Route path="/*" element={<AuthenticatedRoutes />} />
+      </Routes>
+    </Suspense>
   );
 }
 
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <ConnectionGuard>
-          <AppRoutes />
-        </ConnectionGuard>
-      </AuthProvider>
+      <Suspense fallback={<LoadingScreen label="Menyiapkan aplikasi..." />}>
+        <AuthProvider>
+          <ConnectionGuard>
+            <AppRoutes />
+          </ConnectionGuard>
+        </AuthProvider>
+      </Suspense>
     </BrowserRouter>
   );
 }

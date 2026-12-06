@@ -5,7 +5,7 @@ import {
   validateCashierSession,
   CashierSessionError,
 } from "../services/cashierService";
-import { useConnectionStatus } from "../services/statusService";
+import { useConnectionIndicator } from "../components/connectionContext";
 
 vi.mock("../services/cashierService", () => ({
   CashierSessionError: class CashierSessionError extends Error {
@@ -16,16 +16,17 @@ vi.mock("../services/cashierService", () => ({
   releaseCashierSession: vi.fn(),
 }));
 
-vi.mock("../services/statusService", () => ({
-  useConnectionStatus: vi.fn(),
+vi.mock("../components/connectionContext", () => ({
+  useConnectionIndicator: vi.fn(),
 }));
 
 const mockedValidate = vi.mocked(validateCashierSession);
-const mockedUseConnectionStatus = vi.mocked(useConnectionStatus);
+const mockedUseConnectionIndicator = vi.mocked(useConnectionIndicator);
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockedUseConnectionStatus.mockReturnValue({
+  mockedUseConnectionIndicator.mockReturnValue({
+    browserOnline: true,
     status: "online",
     checkConnection: vi.fn().mockResolvedValue(true),
   });
@@ -43,13 +44,14 @@ describe("KasirPage", () => {
     render(<KasirPage />);
 
     expect(
-      await screen.findByText("Buka Sesi Kasir"),
+      await screen.findByText("Buka sesi kasir"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/berhasil disimpan/i)).not.toBeInTheDocument();
   });
 
   it("menonaktifkan tombol sesi saat offline", async () => {
-    mockedUseConnectionStatus.mockReturnValue({
+    mockedUseConnectionIndicator.mockReturnValue({
+      browserOnline: false,
       status: "offline",
       checkConnection: vi.fn().mockResolvedValue(false),
     });
@@ -69,7 +71,8 @@ describe("KasirPage", () => {
   });
 
   it("menonaktifkan tombol buka saat offline", async () => {
-    mockedUseConnectionStatus.mockReturnValue({
+    mockedUseConnectionIndicator.mockReturnValue({
+      browserOnline: false,
       status: "offline",
       checkConnection: vi.fn().mockResolvedValue(false),
     });

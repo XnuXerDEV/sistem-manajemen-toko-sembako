@@ -8,6 +8,9 @@ import { supabase } from "../lib/supabase";
  */
 
 export type ConnectionStatus = "online" | "offline" | "server-error";
+const BACKEND_TIMEOUT_MS = 4000;
+const FAILED_PROBE_RETRY_MS = 1000;
+const EVENT_CHECK_MIN_INTERVAL_MS = 15000;
 
 export async function probeBackend(): Promise<ConnectionStatus> {
   const controller = new AbortController();
@@ -17,7 +20,7 @@ export async function probeBackend(): Promise<ConnectionStatus> {
     timeoutId = setTimeout(() => {
       controller.abort();
       resolve("offline");
-    }, 8000);
+    }, BACKEND_TIMEOUT_MS);
   });
 
   const probePromise = (async (): Promise<ConnectionStatus> => {
@@ -26,6 +29,7 @@ export async function probeBackend(): Promise<ConnectionStatus> {
         .from("roles")
         .select("id")
         .limit(1)
+        .retry(false)
         .abortSignal(controller.signal);
 
       if (status === 0) {
@@ -58,22 +62,50 @@ export function useConnectionStatus(intervalMs: number = 300000) {
   const [status, setStatus] = useState<ConnectionStatus>("online");
   const statusRef = useRef<ConnectionStatus>("online");
   const checkingRef = useRef<boolean>(false);
+  const consecutiveFailuresRef = useRef(0);
+  const retryTimeoutRef = useRef<number | undefined>(undefined);
+  const lastEventCheckAtRef = useRef(Number.NEGATIVE_INFINITY);
+  const checkConnectionRef = useRef<() => Promise<boolean>>(
+    async () => true,
+  );
 
   const checkConnection = useCallback(async (): Promise<boolean> => {
     if (checkingRef.current) {
       return statusRef.current === "online";
     }
 
+    if (retryTimeoutRef.current !== undefined) {
+      window.clearTimeout(retryTimeoutRef.current);
+      retryTimeoutRef.current = undefined;
+    }
+
     checkingRef.current = true;
     try {
       const nextStatus = await probeBackend();
-      statusRef.current = nextStatus;
-      setStatus(nextStatus);
-      return nextStatus === "online";
+      if (nextStatus === "online") {
+        consecutiveFailuresRef.current = 0;
+        statusRef.current = "online";
+        setStatus("online");
+        return true;
+      }
+
+      consecutiveFailuresRef.current += 1;
+      if (consecutiveFailuresRef.current >= 2) {
+        statusRef.current = nextStatus;
+        setStatus(nextStatus);
+        return false;
+      }
+
+      retryTimeoutRef.current = window.setTimeout(() => {
+        retryTimeoutRef.current = undefined;
+        void checkConnectionRef.current();
+      }, FAILED_PROBE_RETRY_MS);
+      return statusRef.current === "online";
     } finally {
       checkingRef.current = false;
     }
   }, []);
+  checkConnectionRef.current = checkConnection;
 
   useEffect(() => {
     void checkConnection();
@@ -82,15 +114,32 @@ export function useConnectionStatus(intervalMs: number = 300000) {
       void checkConnection();
     }, intervalMs);
 
-    const handlePointerDown = () => {
+    const handleConnectionEvent = () => {
+      const now = Date.now();
+      if (now - lastEventCheckAtRef.current < EVENT_CHECK_MIN_INTERVAL_MS) {
+        return;
+      }
+      lastEventCheckAtRef.current = now;
       void checkConnection();
     };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        handleConnectionEvent();
+      }
+    };
 
-    window.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("online", handleConnectionEvent);
+    window.addEventListener("offline", handleConnectionEvent);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       window.clearInterval(intervalId);
-      window.removeEventListener("pointerdown", handlePointerDown);
+      if (retryTimeoutRef.current !== undefined) {
+        window.clearTimeout(retryTimeoutRef.current);
+      }
+      window.removeEventListener("online", handleConnectionEvent);
+      window.removeEventListener("offline", handleConnectionEvent);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [checkConnection, intervalMs]);
 
