@@ -1,3 +1,17 @@
+## 2026-12-06 11:32 WIB — TDD Tahap 4b konversi dan harga (draft)
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/6-master-data-4b @ 6b39f1c (sebelum commit draf)
+- Dikerjakan:
+  - Menambahkan migration `20261206110800_master_data_4a_hardening.sql` untuk validasi presisi min_stock, syarat aktivasi produk, kunci satuan dasar, dan indeks pencarian.
+  - Menambahkan migration `20261206110900_pricing_and_unit_conversions.sql` untuk konversi, harga NORMAL/WHOLESALE, riwayat append-only, pengaturan margin, RPC, RLS, hak akses, dan audit.
+  - Menambahkan `supabase/verify/pricing_verify.sql` dengan fixture transaksional, pemeriksaan role/ACL/RLS, aturan harga, audit, dan ROLLBACK.
+  - Catatan tahap berikut: Tahap 4c mencakup harga khusus pelanggan dan supplier; Tahap 9 mencakup notifikasi perubahan harga.
+  - Keputusan implementasi: saat harga dinonaktifkan, riwayat menyimpan `old_price` dan `new_price` yang sama karena skema riwayat tidak memiliki kolom status aktif. `pricing_settings` memakai satu UUID tetap dan dimulai tanpa batas margin. Validasi juga menolak nilai numerik di luar rentang kolom dan NaN.
+- Bukti verifikasi: `npx tsc --noEmit` exit code 0 tanpa output; `npx vitest run` 11 file dan 74 tes lulus; `npm run build` sukses (86 modul; ada peringatan ukuran chunk >500 kB). Pemeriksaan sintaks SQL tidak tersedia secara lokal.
+- Belum dikerjakan / belum diuji: `point.md` tidak ditemukan; migration dan verifier belum dijalankan atau divalidasi terhadap PostgreSQL; tidak ada akses cloud/Supabase CLI maupun SQL database yang digunakan.
+- Keputusan pemilik yang berlaku: kedua migration adalah draft dan belum diterapkan; commit/push draft diizinkan untuk tugas ini.
+- Langkah berikutnya: review migration/verifier, lalu jalankan verifier hanya setelah migration diterapkan dengan persetujuan pemilik.
+
 ## 2026-12-06 10:21 WIB — Revisi draft master data Tahap 4a
 - Agen: Copilot SDK (model tidak terlihat dalam sesi)
 - Cabang & commit terakhir: agent/5-master-data-4a @ 5d7e161
