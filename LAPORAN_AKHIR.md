@@ -1,3 +1,43 @@
+## 2026-12-06 17:21 WIB — Koreksi katalog indeks verifier harga
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/7-master-data-4c @ 4fbc59c (sebelum commit koreksi)
+- Dikerjakan:
+  - Mengganti pemeriksaan `indexdef` berawalan `extensions.` untuk `idx_products_name_trgm` dan `idx_product_aliases_alias_trgm` pada pemeriksaan 5 di `pricing_verify.sql` dengan pemeriksaan katalog `pg_index`, `pg_class`, `pg_namespace`, `pg_am`, dan `pg_opclass`.
+  - Mempertahankan teks pemeriksaan, hasil yang diharapkan, format hasil aktual, serta pemeriksaan `lower(sku)` dan btree.
+  - Menelusuri empat verifier; tidak ditemukan pemeriksaan `indexdef`/`pg_get_*` lain yang bergantung pada awalan schema.
+- Bukti verifikasi: `git diff --check` tanpa output (exit code 0); `npx tsc --noEmit` exit code 0; `npx vitest run` 11 file dan 74 tes lulus; `npm run build` sukses (86 modul; peringatan chunk >500 kB).
+- Belum dikerjakan / belum diuji: verifier tidak dijalankan; SQL tidak dijalankan sesuai instruksi.
+- Keputusan pemilik yang berlaku: commit dan push koreksi verifier ini saja diizinkan.
+- Langkah berikutnya: commit dan push verifier serta laporan.
+
+## 2026-12-06 16:51 WIB — Koreksi verifier Tahap 4c
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/7-master-data-4c @ 5d60512 (sebelum commit koreksi)
+- Dikerjakan:
+  - Mengambil ID supplier dari respons RPC dan memakai nilai fixture, bukan membaca tabel suppliers saat role authenticated.
+  - Mengelompokkan ekspresi JSON pada pemeriksaan gabungan dan memakai customer fixture khusus untuk urutan catatan.
+  - Memilih riwayat harga berdasarkan reason, memeriksa tiga entri harga dasar, serta menegaskan deactivate menyimpan old_price dan new_price = 1000.
+  - Menambahkan penolakan AUTH2 OWNER untuk set harga khusus dan memastikan pemeriksaan akses customer price dijalankan di bawah role OWNER/CASHIER.
+  - Tidak mengubah migration atau melonggarkan pemeriksaan privilege SELECT.
+- Bukti verifikasi: `git diff --check` tanpa output (exit code 0); `npx tsc --noEmit` exit code 0; `npx vitest run` 11 file dan 74 tes lulus; `npm run build` sukses (86 modul; peringatan chunk >500 kB).
+- Belum dikerjakan / belum diuji: verifier tidak dijalankan; SQL tidak dijalankan sesuai instruksi.
+- Keputusan pemilik yang berlaku: commit dan push koreksi verifier ini saja diizinkan.
+- Langkah berikutnya: commit dan push perubahan verifier serta laporan.
+
+## 2026-12-06 16:38 WIB — TDD Tahap 4c supplier, pelanggan, dan harga khusus (draft)
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/7-master-data-4c @ 7a515e9 (sebelum commit draft)
+- Dikerjakan:
+  - Menambahkan migration `20261206150000_suppliers_and_customers.sql` untuk supplier, customer, catatan append-only, RPC, RLS, dan hak akses.
+  - Menambahkan migration `20261206150100_customer_price_rules.sql` untuk harga khusus per customer, riwayat append-only, RPC, guard konversi, dan warning HPP.
+  - Menambahkan verifier transaksi `supabase/verify/customers_suppliers_verify.sql`; memperbaiki penutup pemeriksaan audit 162, mengoreksi jumlah tabel, dan menambah pengecekan audit role serta riwayat saat deactivate.
+  - Memastikan fixture role yang sudah ada aktif untuk pengujian; tidak mengubah migration atau verifier lama.
+- Bukti verifikasi: `npx tsc --noEmit` exit code 0; `npx vitest run` 11 file dan 74 tes lulus; `npm run build` sukses (86 modul; peringatan chunk sedikit di atas 500 kB).
+- Belum dikerjakan / belum diuji: `point.md` tidak ditemukan; parser sintaks PostgreSQL tidak tersedia lokal. Migration dan verifier tidak dijalankan, tidak memakai Supabase CLI, dan tidak menyentuh database/cloud.
+- Keputusan pemilik yang berlaku: tidak ada keputusan baru.
+- Hal yang diputuskan sendiri: catatan untuk customer nonaktif ditolak MD02; riwayat deactivate menyimpan old_price dan new_price sama karena tabel riwayat tidak menyimpan flag aktif.
+- Langkah berikutnya: review draft; penerapan hanya dengan persetujuan pemilik.
+
 ## 2026-12-06 12:32 WIB — Koreksi perbandingan angka JSON di verifier harga
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
 - Cabang & commit terakhir: agent/6-master-data-4b @ dd8af17 (sebelum commit koreksi)
