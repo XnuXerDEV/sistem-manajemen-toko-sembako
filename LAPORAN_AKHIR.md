@@ -1,3 +1,28 @@
+## 2026-12-06 10:21 WIB — Revisi draft master data Tahap 4a
+- Agen: Copilot SDK (model tidak terlihat dalam sesi)
+- Cabang & commit terakhir: agent/5-master-data-4a @ 5d7e161
+- Dikerjakan:
+  - Memvalidasi kategori dan seluruh satuan produk harus aktif; menolak nonaktif kategori/satuan yang masih direferensikan produk aktif, serta perubahan satuan pecahan yang masih memiliki min_stock pecahan.
+  - Mengubah RPC HPP agar produk tanpa biaya tetap tampil dan mendapat `has_cost`; `master_cost_get` tetap MD03 hanya jika produknya tidak ada.
+  - Menambah skenario verifikasi sukses, penolakan, dan audit DENIED untuk perubahan tersebut.
+  - Catatan Tahap 5: `base_unit_id` produk harus dikunci setelah batch atau mutasi stok terkait terbentuk.
+- Bukti verifikasi: pemeriksaan parser SQL lokal tidak tersedia; sintaks/perilaku SQL belum dapat diverifikasi. Tidak menjalankan Supabase CLI atau SQL.
+- Belum dikerjakan / belum diuji: verifier belum dijalankan; validitas SQL harus dikonfirmasi sebelum migration dipakai.
+- Keputusan pemilik yang berlaku: migration belum diterapkan; tidak menyentuh cloud, tidak commit/push.
+- Langkah berikutnya: review perubahan dan validasi SQL pada lingkungan yang disetujui sebelum penerapan.
+
+## 2026-12-05 22:10 WIB — TDD Tahap 4a master data inti (draft)
+- Agen: Copilot SDK (model tidak terlihat dalam sesi)
+- Cabang & commit terakhir: agent/4-auth-frontend @ 5d7e161
+- Dikerjakan:
+  - Menambahkan draft migration `20261205213700_master_data_core.sql` untuk kategori, satuan, produk, alias, HPP referensi, RPC, RLS, dan audit.
+  - Menambahkan `supabase/verify/master_data_verify.sql` dengan fixture acak, pemeriksaan role/RLS/privilege, mutasi, audit, serta `ROLLBACK`.
+  - Meninjau migration dan memperbaiki verifier agar alias fixture acak, pemeriksaan cashier terbatasi pada fixture, dan ringkasan menghitung hasil NULL sebagai gagal.
+- Bukti verifikasi: `npx tsc --noEmit` exit code 0 (tanpa output); Vitest 11 file/74 tes lulus; `npm run build` selesai sukses (86 modul). Tidak menjalankan Supabase CLI atau SQL.
+- Belum dikerjakan / belum diuji: validitas sintaks dan perilaku SQL belum dapat dibuktikan; migration belum diterapkan; verifier belum dijalankan; migration/verifier memerlukan review sebelum penggunaan.
+- Keputusan pemilik yang berlaku: `product_costs` tidak memberi SELECT langsung kepada role mana pun; pembacaan OWNER/ADMIN melalui RPC.
+- Langkah berikutnya: review migration dan verifier; setelah disetujui pemilik, jalankan verifikasi sesuai alur proyek.
+
 ## 2026-12-05 20:10 WIB — Force Takeover dengan re-auth password
 - Agen: gpt-6-luna
 - Cabang & commit terakhir: agent/4-auth-frontend @ cab3957 (database `d86699d`)
