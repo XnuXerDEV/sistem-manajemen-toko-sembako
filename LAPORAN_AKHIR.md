@@ -1,3 +1,16 @@
+## 2026-12-06 12:09 WIB — Peringatan PRICE_BELOW_COST saat HPP naik
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/6-master-data-4b @ 24d50d5 (sebelum commit koreksi)
+- Dikerjakan:
+  - Menambahkan migration baru `20261206115800_master_cost_price_warning.sql`; `master_cost_set` tetap ADMIN-only dengan signature dan GRANT/REVOKE yang sama, menyimpan HPP, lalu memberi `data.warnings` untuk setiap harga aktif yang di bawah lantai biaya.
+  - Metadata audit sukses mencatat `price_below_cost_count`; verifier mencakup NORMAL, WHOLESALE satuan turunan, harga di atas/tepat lantai, produk tanpa harga, serta penolakan OWNER/CASHIER dan audit DENIED.
+  - Meninjau `master_data_verify.sql`: pemeriksaannya hanya mengandalkan `ok`, nilai HPP dan field yang sudah ada, jadi field `warnings` tambahan tidak memerlukan perubahan.
+  - Catatan Tahap 9: notifikasi internal ketika `PRICE_BELOW_COST` terjadi.
+- Bukti verifikasi: `npx tsc --noEmit` exit code 0 tanpa output; `npx vitest run` 11 file dan 74 tes lulus; `npm run build` sukses (86 modul; peringatan chunk >500 kB).
+- Belum dikerjakan / belum diuji: SQL/verifier tidak dijalankan dan sintaks PostgreSQL tidak diparse; tidak menggunakan Supabase CLI atau menyentuh database.
+- Keputusan pemilik yang berlaku: HPP tetap tersimpan saat ada harga di bawah lantai; respons sukses memberi warning; commit/push diizinkan untuk koreksi ini saja.
+- Langkah berikutnya: review migration baru; jalankan verifier hanya setelah penerapan disetujui pemilik.
+
 ## 2026-12-06 11:32 WIB — TDD Tahap 4b konversi dan harga (draft)
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
 - Cabang & commit terakhir: agent/6-master-data-4b @ 6b39f1c (sebelum commit draf)

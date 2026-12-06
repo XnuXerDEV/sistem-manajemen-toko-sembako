@@ -332,6 +332,42 @@ FROM (SELECT public.master_product_create(
   (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-BASEOFF'),
   0, NULL
 ) AS r) q;
+SELECT pg_temp.catat_rpc(120, 'ADMIN membuat produk uji peringatan HPP NORMAL', 'ok=true', r)
+FROM (SELECT public.master_product_create(
+  (SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningNormal',
+  (SELECT id FROM public.categories WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-Category'),
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'),
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'),
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'),
+  0, NULL
+) AS r) q;
+SELECT pg_temp.catat_rpc(121, 'ADMIN membuat produk uji peringatan HPP WHOLESALE', 'ok=true', r)
+FROM (SELECT public.master_product_create(
+  (SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningWholesale',
+  (SELECT id FROM public.categories WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-Category'),
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'),
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'),
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'),
+  0, NULL
+) AS r) q;
+SELECT pg_temp.catat_rpc(122, 'ADMIN membuat produk uji HPP di atas semua harga', 'ok=true', r)
+FROM (SELECT public.master_product_create(
+  (SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningAbove',
+  (SELECT id FROM public.categories WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-Category'),
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'),
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'),
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'),
+  0, NULL
+) AS r) q;
+SELECT pg_temp.catat_rpc(123, 'ADMIN membuat produk uji tanpa harga', 'ok=true', r)
+FROM (SELECT public.master_product_create(
+  (SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningNoPrice',
+  (SELECT id FROM public.categories WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-Category'),
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'),
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'),
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'),
+  0, NULL
+) AS r) q;
 
 SELECT pg_temp.catat_rpc(25, 'ADMIN menetapkan HPP produk utama', 'ok=true', r)
 FROM (SELECT public.master_cost_set(
@@ -347,6 +383,26 @@ SELECT pg_temp.catat_rpc(27, 'ADMIN menetapkan HPP lock harga', 'ok=true', r)
 FROM (SELECT public.master_cost_set(
   (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-PriceLock'),
   1000, 'Fixture HPP lock harga'
+) AS r) q;
+SELECT pg_temp.catat_rpc(124, 'ADMIN menetapkan HPP awal untuk uji harga NORMAL', 'ok=true', r)
+FROM (SELECT public.master_cost_set(
+  (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningNormal'),
+  1000, 'Fixture HPP awal NORMAL'
+) AS r) q;
+SELECT pg_temp.catat_rpc(125, 'ADMIN menetapkan HPP awal untuk uji harga WHOLESALE', 'ok=true', r)
+FROM (SELECT public.master_cost_set(
+  (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningWholesale'),
+  900, 'Fixture HPP awal WHOLESALE'
+) AS r) q;
+SELECT pg_temp.catat_rpc(126, 'ADMIN menetapkan HPP awal untuk uji harga di atas lantai', 'ok=true', r)
+FROM (SELECT public.master_cost_set(
+  (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningAbove'),
+  1000, 'Fixture HPP awal harga di atas lantai'
+) AS r) q;
+SELECT pg_temp.catat_rpc(127, 'ADMIN menetapkan HPP awal untuk produk tanpa harga', 'ok=true', r)
+FROM (SELECT public.master_cost_set(
+  (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningNoPrice'),
+  100, 'Fixture HPP tanpa harga'
 ) AS r) q;
 
 SELECT pg_temp.catat_rpc(28, 'ADMIN menetapkan margin minimum', 'ok=true', r)
@@ -377,6 +433,12 @@ FROM (SELECT public.master_conversion_set(
   (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-ConversionLock'),
   (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-PACK'),
   3, 'Fixture faktor lock'
+) AS r) q;
+SELECT pg_temp.catat_rpc(128, 'ADMIN membuat konversi untuk uji HPP WHOLESALE', 'ok=true', r)
+FROM (SELECT public.master_conversion_set(
+  (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningWholesale'),
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-KG'),
+  2, 'Fixture faktor HPP WHOLESALE'
 ) AS r) q;
 
 SELECT pg_temp.catat_rpc(34, 'ADMIN memperbarui satuan beli/jual ke box', 'ok=true', r)
@@ -543,6 +605,150 @@ FROM (SELECT public.master_price_deactivate(
      AND is_active),
   'Uji penonaktifan normal tertahan'
 ) AS r) q;
+
+SELECT pg_temp.catat_rpc(129, 'ADMIN menetapkan harga NORMAL untuk uji peringatan HPP', 'ok=true', r)
+FROM (SELECT public.master_price_set(
+  (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningNormal'),
+  'NORMAL',
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'),
+  NULL, 1100, 'Fixture harga normal untuk peringatan HPP'
+) AS r) q;
+SELECT pg_temp.catat_rpc(130, 'ADMIN menetapkan harga NORMAL turunan untuk uji HPP', 'ok=true', r)
+FROM (SELECT public.master_price_set(
+  (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningWholesale'),
+  'NORMAL',
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-KG'),
+  NULL, 2300, 'Fixture harga normal turunan untuk peringatan HPP'
+) AS r) q;
+SELECT pg_temp.catat_rpc(131, 'ADMIN menetapkan harga WHOLESALE turunan untuk uji HPP', 'ok=true', r)
+FROM (SELECT public.master_price_set(
+  (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningWholesale'),
+  'WHOLESALE',
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-KG'),
+  2, 1900, 'Fixture harga wholesale turunan untuk peringatan HPP'
+) AS r) q;
+SELECT pg_temp.catat_rpc(132, 'ADMIN menetapkan harga untuk uji tanpa peringatan', 'ok=true', r)
+FROM (SELECT public.master_price_set(
+  (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningAbove'),
+  'NORMAL',
+  (SELECT id FROM public.units WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'),
+  NULL, 1200, 'Fixture harga tetap di atas HPP'
+) AS r) q;
+
+WITH changed AS MATERIALIZED (
+  SELECT public.master_cost_set(
+    (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningNormal'),
+    1200, 'Naikkan HPP melewati harga NORMAL'
+  ) AS result
+)
+SELECT pg_temp.catat(
+  133, 'HPP di atas NORMAL memberi satu PRICE_BELOW_COST dan tersimpan',
+  'ok=true; reference_cost=1200; satu warning NORMAL floor_price=1200',
+  result::TEXT,
+  result->>'ok' = 'true'
+    AND result #>> '{data,reference_cost}' = '1200'
+    AND jsonb_array_length(result #> '{data,warnings}') = 1
+    AND result #>> '{data,warnings,0,code}' = 'PRICE_BELOW_COST'
+    AND result #>> '{data,warnings,0,price_type}' = 'NORMAL'
+    AND result #>> '{data,warnings,0,unit_id}' = (
+      SELECT id::TEXT FROM public.units
+      WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-EA'
+    )
+    AND result #> '{data,warnings,0,min_quantity}' = 'null'::JSONB
+    AND result #>> '{data,warnings,0,price}' = '1100'
+    AND result #>> '{data,warnings,0,floor_price}' = '1200'
+    AND result #>> '{data,warnings,0,price_id}' IS NOT NULL
+    AND (public.master_cost_get(
+      (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningNormal')
+    ) #>> '{data,reference_cost}') = '1200'
+)
+FROM changed;
+
+WITH changed AS MATERIALIZED (
+  SELECT public.master_cost_set(
+    (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningWholesale'),
+    1000, 'Naikkan HPP hingga melewati harga WHOLESALE'
+  ) AS result
+)
+SELECT pg_temp.catat(
+  134, 'HPP melewati WHOLESALE turunan saja dengan lantai faktor tepat',
+  'ok=true; satu warning WHOLESALE; floor_price=1000 x 2 = 2000',
+  result::TEXT,
+  result->>'ok' = 'true'
+    AND result #>> '{data,reference_cost}' = '1000'
+    AND jsonb_array_length(result #> '{data,warnings}') = 1
+    AND result #>> '{data,warnings,0,code}' = 'PRICE_BELOW_COST'
+    AND result #>> '{data,warnings,0,price_type}' = 'WHOLESALE'
+    AND result #>> '{data,warnings,0,unit_id}' = (
+      SELECT id::TEXT FROM public.units
+      WHERE code=(SELECT value FROM _pricing_values WHERE key='prefix') || '-KG'
+    )
+    AND result #>> '{data,warnings,0,min_quantity}' = '2'
+    AND result #>> '{data,warnings,0,price}' = '1900'
+    AND result #>> '{data,warnings,0,floor_price}' = '2000'
+    AND result #>> '{data,warnings,0,price_id}' IS NOT NULL
+    AND (public.master_cost_get(
+      (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningWholesale')
+    ) #>> '{data,reference_cost}') = '1000'
+)
+FROM changed;
+
+WITH changed AS MATERIALIZED (
+  SELECT public.master_cost_set(
+    (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningAbove'),
+    1050, 'Naikkan HPP dengan harga tetap di atas lantai'
+  ) AS result
+)
+SELECT pg_temp.catat(
+  135, 'HPP naik tetapi semua harga tetap di atas lantai',
+  'ok=true; warnings=[]; reference_cost=1050',
+  result::TEXT,
+  result->>'ok' = 'true'
+    AND result #>> '{data,reference_cost}' = '1050'
+    AND jsonb_typeof(result #> '{data,warnings}') = 'array'
+    AND jsonb_array_length(result #> '{data,warnings}') = 0
+    AND (public.master_cost_get(
+      (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningAbove')
+    ) #>> '{data,reference_cost}') = '1050'
+)
+FROM changed;
+
+WITH changed AS MATERIALIZED (
+  SELECT public.master_cost_set(
+    (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningAbove'),
+    1200, 'Samakan HPP dengan harga NORMAL'
+  ) AS result
+)
+SELECT pg_temp.catat(
+  136, 'Harga persis sama dengan lantai tidak memberi warning',
+  'ok=true; warnings=[]; floor_price=reference_cost=price=1200',
+  result::TEXT,
+  result->>'ok' = 'true'
+    AND result #>> '{data,reference_cost}' = '1200'
+    AND jsonb_typeof(result #> '{data,warnings}') = 'array'
+    AND jsonb_array_length(result #> '{data,warnings}') = 0
+)
+FROM changed;
+
+WITH changed AS MATERIALIZED (
+  SELECT public.master_cost_set(
+    (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningNoPrice'),
+    500, 'Naikkan HPP produk tanpa harga'
+  ) AS result
+)
+SELECT pg_temp.catat(
+  137, 'Produk tanpa harga mengembalikan warnings kosong',
+  'ok=true; warnings=[]; reference_cost=500',
+  result::TEXT,
+  result->>'ok' = 'true'
+    AND result #>> '{data,reference_cost}' = '500'
+    AND jsonb_typeof(result #> '{data,warnings}') = 'array'
+    AND jsonb_array_length(result #> '{data,warnings}') = 0
+    AND (public.master_cost_get(
+      (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningNoPrice')
+    ) #>> '{data,reference_cost}') = '500'
+)
+FROM changed;
 SELECT pg_temp.catat_rpc(115, 'master_conversion_set mewajibkan alasan', '{ok:false, MD02}',
   public.master_conversion_set(
     (SELECT id FROM public.products WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-Main'),
@@ -850,6 +1056,8 @@ SELECT pg_temp.catat_rpc(83, 'OWNER master_price_deactivate -> AUTH2', '{ok:fals
   public.master_price_deactivate(NULL, 'uji owner'), 'AUTH2');
 SELECT pg_temp.catat_rpc(84, 'OWNER master_pricing_margin_set -> AUTH2', '{ok:false, AUTH2}',
   public.master_pricing_margin_set(10, 'uji owner'), 'AUTH2');
+SELECT pg_temp.catat_rpc(138, 'OWNER master_cost_set -> AUTH2', '{ok:false, AUTH2}',
+  public.master_cost_set(NULL, 0, 'uji owner'), 'AUTH2');
 SELECT pg_temp.catat_rpc(85, 'OWNER membaca pengaturan margin', 'ok=true',
   public.master_pricing_settings_get());
 SELECT pg_temp.catat(
@@ -889,6 +1097,8 @@ SELECT pg_temp.catat_rpc(103, 'CASHIER mengulang master_pricing_settings_get -> 
   public.master_pricing_settings_get(), 'AUTH2');
 SELECT pg_temp.catat_rpc(91, 'CASHIER master_pricing_margin_set -> AUTH2', '{ok:false, AUTH2}',
   public.master_pricing_margin_set(10, 'uji cashier'), 'AUTH2');
+SELECT pg_temp.catat_rpc(139, 'CASHIER master_cost_set -> AUTH2', '{ok:false, AUTH2}',
+  public.master_cost_set(NULL, 0, 'uji cashier'), 'AUTH2');
 
 SELECT set_config('request.jwt.claims', '', true);
 SELECT pg_temp.catat_rpc(92, 'Tanpa login master_conversion_set -> AUTH1', '{ok:false, AUTH1}',
@@ -955,9 +1165,9 @@ FROM (
 
 INSERT INTO _verifikasi
 SELECT 112, 'Audit SUCCESS untuk mutasi harga/konversi/settings oleh ADMIN',
-  '5 action mutasi yang berhasil memiliki audit SUCCESS',
+  '6 action mutasi yang berhasil memiliki audit SUCCESS',
   string_agg(action || '=' || n, ', ' ORDER BY action),
-  count(*) = 5 AND bool_and(n >= 1)
+  count(*) = 6 AND bool_and(n >= 1)
 FROM (
   SELECT action, count(*) AS n
   FROM public.audit_logs
@@ -965,10 +1175,62 @@ FROM (
     AND outcome='SUCCESS' AND created_at >= transaction_timestamp()
     AND action IN (
       'master_conversion_set','master_conversion_remove','master_price_set',
-      'master_price_deactivate','master_pricing_margin_set'
+      'master_price_deactivate','master_pricing_margin_set','master_cost_set'
     )
   GROUP BY action
 ) s;
+
+INSERT INTO _verifikasi
+SELECT 140, 'Audit master_cost_set menyimpan jumlah harga di bawah HPP',
+  'warning yang dicatat memiliki metadata price_below_cost_count=1',
+  COALESCE((
+    SELECT metadata->>'price_below_cost_count'
+    FROM public.audit_logs
+    WHERE actor_user_id=(SELECT user_id FROM _pricing_fixture WHERE role_code='ADMIN')
+      AND action='master_cost_set' AND outcome='SUCCESS'
+      AND entity_id=(SELECT id::TEXT FROM public.products
+        WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningNormal')
+      AND metadata->>'price_below_cost_count'='1'
+    ORDER BY created_at DESC
+    LIMIT 1
+  ), 'not found'),
+  EXISTS (
+    SELECT 1 FROM public.audit_logs
+    WHERE actor_user_id=(SELECT user_id FROM _pricing_fixture WHERE role_code='ADMIN')
+      AND action='master_cost_set' AND outcome='SUCCESS'
+      AND entity_id=(SELECT id::TEXT FROM public.products
+        WHERE name=(SELECT value FROM _pricing_values WHERE key='prefix') || '-CostWarningNormal')
+      AND metadata->>'price_below_cost_count'='1'
+  );
+
+INSERT INTO _verifikasi
+SELECT 141, 'OWNER dan CASHIER master_cost_set ditolak dan diaudit AUTH2',
+  'kedua role mendapat DENIED AUTH2',
+  format('owner=%s cashier=%s',
+    EXISTS (
+      SELECT 1 FROM public.audit_logs
+      WHERE actor_user_id=(SELECT user_id FROM _pricing_fixture WHERE role_code='OWNER')
+        AND action='master_cost_set' AND outcome='DENIED'
+        AND metadata->>'error_code'='AUTH2'
+    ),
+    EXISTS (
+      SELECT 1 FROM public.audit_logs
+      WHERE actor_user_id=(SELECT user_id FROM _pricing_fixture WHERE role_code='CASHIER')
+        AND action='master_cost_set' AND outcome='DENIED'
+        AND metadata->>'error_code'='AUTH2'
+    )),
+  EXISTS (
+    SELECT 1 FROM public.audit_logs
+    WHERE actor_user_id=(SELECT user_id FROM _pricing_fixture WHERE role_code='OWNER')
+      AND action='master_cost_set' AND outcome='DENIED'
+      AND metadata->>'error_code'='AUTH2'
+  )
+  AND EXISTS (
+    SELECT 1 FROM public.audit_logs
+    WHERE actor_user_id=(SELECT user_id FROM _pricing_fixture WHERE role_code='CASHIER')
+      AND action='master_cost_set' AND outcome='DENIED'
+      AND metadata->>'error_code'='AUTH2'
+  );
 
 INSERT INTO _verifikasi (urut, pemeriksaan, hasil_diharapkan, hasil_aktual, lulus)
 SELECT 199, 'RINGKASAN', '0 gagal',
