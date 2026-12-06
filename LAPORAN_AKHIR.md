@@ -1,3 +1,17 @@
+## 2026-12-06 16:38 WIB — TDD Tahap 4c supplier, pelanggan, dan harga khusus (draft)
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/7-master-data-4c @ 7a515e9 (sebelum commit draft)
+- Dikerjakan:
+  - Menambahkan migration `20261206150000_suppliers_and_customers.sql` untuk supplier, customer, catatan append-only, RPC, RLS, dan hak akses.
+  - Menambahkan migration `20261206150100_customer_price_rules.sql` untuk harga khusus per customer, riwayat append-only, RPC, guard konversi, dan warning HPP.
+  - Menambahkan verifier transaksi `supabase/verify/customers_suppliers_verify.sql`; memperbaiki penutup pemeriksaan audit 162, mengoreksi jumlah tabel, dan menambah pengecekan audit role serta riwayat saat deactivate.
+  - Memastikan fixture role yang sudah ada aktif untuk pengujian; tidak mengubah migration atau verifier lama.
+- Bukti verifikasi: `npx tsc --noEmit` exit code 0; `npx vitest run` 11 file dan 74 tes lulus; `npm run build` sukses (86 modul; peringatan chunk sedikit di atas 500 kB).
+- Belum dikerjakan / belum diuji: `point.md` tidak ditemukan; parser sintaks PostgreSQL tidak tersedia lokal. Migration dan verifier tidak dijalankan, tidak memakai Supabase CLI, dan tidak menyentuh database/cloud.
+- Keputusan pemilik yang berlaku: tidak ada keputusan baru.
+- Hal yang diputuskan sendiri: catatan untuk customer nonaktif ditolak MD02; riwayat deactivate menyimpan old_price dan new_price sama karena tabel riwayat tidak menyimpan flag aktif.
+- Langkah berikutnya: review draft; penerapan hanya dengan persetujuan pemilik.
+
 ## 2026-12-06 12:32 WIB — Koreksi perbandingan angka JSON di verifier harga
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
 - Cabang & commit terakhir: agent/6-master-data-4b @ dd8af17 (sebelum commit koreksi)
