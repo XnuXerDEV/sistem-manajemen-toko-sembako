@@ -9,7 +9,8 @@
 --   TDD Sistem Manajemen Toko Sembako v1.1
 --     Tahap 3 = migration 20261203193501..03
 --     Tahap 4 = migration 20261203210001..02, 20261204180000, 20261205100000, 20261205110000,
---                20261205120000 (autentikasi ulang Force Takeover)
+--                20261205120000 (autentikasi ulang Force Takeover),
+--                20261210152000 (Force Takeover mengosongkan kursi)
 --
 -- Jalankan SELURUH skrip sekali jalan di SQL Editor sebagai role postgres.
 -- Fixture pengguna dan profil dibuat secara independen di dalam transaksi ini
@@ -521,6 +522,9 @@ DECLARE
   v_now   BIGINT := floor(extract(epoch FROM now()))::BIGINT;
   v_n     INTEGER;
   v_msg   TEXT;
+  v_epoch_before BIGINT;
+  v_guard_session UUID;
+  v_actor_sessions INTEGER;
 BEGIN
   SELECT user_id INTO v_uid
   FROM public.profiles
@@ -567,11 +571,22 @@ BEGIN
   PERFORM set_config('request.jwt.claims',
     jsonb_build_object('sub', v_uid, 'amr', jsonb_build_array(
       jsonb_build_object('method', 'password', 'timestamp', v_now - 30)))::text, true);
+  SELECT current_epoch INTO v_epoch_before
+  FROM public.cashier_session_guard WHERE id = true;
   v_res := public.cashier_session_force_takeover(
     'verifikasi reauth', 'verify-device-reauth', 'Verify', 'ua', 'sql');
-  PERFORM pg_temp.catat(63, 'Force Takeover dengan login password segar berhasil',
-    '{ok:true}', left(v_res::text, 200),
-    v_res->>'ok' = 'true');
+  SELECT active_session_id INTO v_guard_session
+  FROM public.cashier_session_guard WHERE id = true;
+  SELECT count(*) INTO v_actor_sessions
+  FROM public.cashier_sessions
+  WHERE user_id = v_uid AND status = 'ACTIVE';
+  PERFORM pg_temp.catat(63, 'Force Takeover tanpa sesi baru untuk pelaku',
+    '{ok:true, guard=NULL, tidak ada sesi ACTIVE pelaku, epoch naik 1}',
+    v_res::text,
+    v_res->>'ok' = 'true'
+      AND v_res->'data'->>'epoch' = (v_epoch_before + 1)::text
+      AND v_guard_session IS NULL
+      AND v_actor_sessions = 0);
 
   PERFORM set_config('request.jwt.claims', '', true);
 EXCEPTION WHEN OTHERS THEN
@@ -579,6 +594,299 @@ EXCEPTION WHEN OTHERS THEN
   PERFORM pg_temp.catat(60, 'Blok uji autentikasi ulang Force Takeover',
     'tanpa exception', 'EXCEPTION: ' || v_msg, false);
 END $reauth$;
+
+-- ----------------------------------------------------------------------------
+-- 7. Force Takeover mencabut sesi lama dan mengosongkan kursi kasir.
+--    Uji OWNER, ADMIN, CASHIER, alasan wajib, fencing token lama, epoch,
+--    guard, pembukaan ulang oleh CASHIER, dan audit sukses/penolakan.
+-- ----------------------------------------------------------------------------
+DO $takeover_flow$
+DECLARE
+  v_owner UUID;
+  v_admin UUID;
+  v_cashier UUID := gen_random_uuid();
+  v_owner_role UUID;
+  v_admin_role UUID;
+  v_cashier_role UUID;
+  v_now BIGINT := floor(extract(epoch FROM now()))::BIGINT;
+  v_open JSONB;
+  v_res JSONB;
+  v_session_id UUID;
+  v_session_epoch BIGINT;
+  v_takeover_epoch BIGINT;
+  v_epoch_before BIGINT;
+  v_guard_session UUID;
+  v_guard_epoch BIGINT;
+  v_active_count INTEGER;
+  v_actor_active_count INTEGER;
+  v_audit_count INTEGER;
+  v_ended_at TIMESTAMPTZ;
+  v_ended_by UUID;
+  v_state TEXT;
+  v_msg TEXT;
+  v_reason_owner TEXT := 'verify OWNER takeover';
+  v_reason_admin TEXT := 'verify ADMIN takeover';
+  v_device_prefix TEXT := 'verify-takeover-' || substr(gen_random_uuid()::text, 1, 8);
+BEGIN
+  SELECT user_id INTO v_owner
+  FROM public.profiles
+  WHERE role_code = 'OWNER' AND is_active = true
+  LIMIT 1;
+  IF v_owner IS NULL THEN
+    v_owner := gen_random_uuid();
+    INSERT INTO auth.users (id, email, created_at, updated_at)
+    VALUES (v_owner, 'verify-takeover-owner@test.local', now(), now());
+    SELECT id INTO v_owner_role FROM public.roles WHERE code = 'OWNER';
+    INSERT INTO public.profiles (user_id, role_id, role_code, full_name)
+    VALUES (v_owner, v_owner_role, 'OWNER', 'Verify Takeover Owner');
+  END IF;
+
+  SELECT user_id INTO v_admin
+  FROM public.profiles
+  WHERE role_code = 'ADMIN' AND is_active = true
+  LIMIT 1;
+  IF v_admin IS NULL THEN
+    v_admin := gen_random_uuid();
+    INSERT INTO auth.users (id, email, created_at, updated_at)
+    VALUES (v_admin, 'verify-takeover-admin@test.local', now(), now());
+    SELECT id INTO v_admin_role FROM public.roles WHERE code = 'ADMIN';
+    INSERT INTO public.profiles (user_id, role_id, role_code, full_name)
+    VALUES (v_admin, v_admin_role, 'ADMIN', 'Verify Takeover Admin');
+  END IF;
+
+  SELECT id INTO v_cashier_role FROM public.roles WHERE code = 'CASHIER';
+  INSERT INTO auth.users (id, email, created_at, updated_at)
+  VALUES (v_cashier, 'verify-takeover-cashier@test.local', now(), now());
+  INSERT INTO public.profiles (user_id, role_id, role_code, full_name)
+  VALUES (v_cashier, v_cashier_role, 'CASHIER', 'Verify Takeover Cashier');
+
+  PERFORM set_config('request.jwt.claims',
+    jsonb_build_object('sub', v_cashier)::text, true);
+  v_open := public.cashier_session_open(
+    v_device_prefix || '-old', 'Verify old', 'ua', 'sql'
+  );
+  v_session_id := (v_open #>> '{data,session_id}')::UUID;
+  v_session_epoch := (v_open #>> '{data,epoch}')::BIGINT;
+  IF v_open->>'ok' IS DISTINCT FROM 'true' OR v_session_id IS NULL THEN
+    RAISE EXCEPTION 'Fixture pembukaan sesi kasir gagal: %', v_open;
+  END IF;
+
+  SELECT current_epoch INTO v_epoch_before
+  FROM public.cashier_session_guard WHERE id = true;
+  UPDATE public.cashier_session_guard
+  SET active_session_id = NULL
+  WHERE id = true;
+  PERFORM set_config('request.jwt.claims',
+    jsonb_build_object('sub', v_owner, 'amr', jsonb_build_array(
+      jsonb_build_object('method', 'password', 'timestamp', v_now)))::text, true);
+  v_res := public.cashier_session_force_takeover(
+    v_reason_owner, v_device_prefix || '-owner', 'Verify', 'ua', 'sql'
+  );
+  v_takeover_epoch := (v_res #>> '{data,epoch}')::BIGINT;
+
+  SELECT status, ended_at, ended_by, revocation_reason
+  INTO v_state, v_ended_at, v_ended_by, v_msg
+  FROM public.cashier_sessions WHERE id = v_session_id;
+  SELECT active_session_id, current_epoch
+  INTO v_guard_session, v_guard_epoch
+  FROM public.cashier_session_guard WHERE id = true;
+  SELECT count(*) INTO v_active_count
+  FROM public.cashier_sessions WHERE status = 'ACTIVE';
+  SELECT count(*) INTO v_actor_active_count
+  FROM public.cashier_sessions WHERE user_id = v_owner AND status = 'ACTIVE';
+
+  PERFORM pg_temp.catat(64, 'OWNER takeover mencabut sesi ACTIVE walau pointer guard kosong',
+    'ok=true, revoked_session_id=sesi lama, epoch=epoch lama+1',
+    v_res::text,
+    v_res->>'ok' = 'true'
+      AND v_res #>> '{data,revoked_session_id}' = v_session_id::text
+      AND v_takeover_epoch = v_session_epoch + 1);
+  PERFORM pg_temp.catat(65, 'Sesi lama REVOKED dengan pelaku dan alasan',
+    'status=REVOKED, ended_by=OWNER, reason tersimpan',
+    'status=' || COALESCE(v_state, 'NULL')
+      || ', ended_at=' || COALESCE(v_ended_at::text, 'NULL')
+      || ', ended_by=' || COALESCE(v_ended_by::text, 'NULL')
+      || ', reason=' || COALESCE(v_msg, 'NULL'),
+    v_state = 'REVOKED'
+      AND v_ended_at IS NOT NULL
+      AND v_ended_by = v_owner
+      AND v_msg = v_reason_owner);
+  PERFORM pg_temp.catat(66, 'OWNER takeover mengosongkan guard tanpa sesi ACTIVE',
+    'guard.active_session_id=NULL, tidak ada sesi ACTIVE, sesi pelaku tidak dibuat',
+    'guard=' || COALESCE(v_guard_session::text, 'NULL')
+      || ', epoch=' || v_guard_epoch || ', active=' || v_active_count,
+    v_guard_session IS NULL
+      AND v_guard_epoch = v_takeover_epoch
+      AND v_active_count = 0
+      AND v_actor_active_count = 0);
+
+  SELECT count(*) INTO v_audit_count
+  FROM public.audit_logs
+  WHERE action = 'CASHIER_SESSION_TAKEOVER'
+    AND outcome = 'SUCCESS'
+    AND actor_user_id = v_owner
+    AND session_id = v_session_id
+    AND entity_id = v_session_id::text
+    AND reason = v_reason_owner
+    AND metadata->>'epoch_before' = v_epoch_before::text
+    AND metadata->>'epoch_after' = v_takeover_epoch::text
+    AND metadata->>'revoked_session_id' = v_session_id::text;
+  PERFORM pg_temp.catat(67, 'Audit OWNER takeover memuat aktor, alasan, sesi, dan epoch',
+    '>=1 baris audit dengan semua nilai takeover',
+    'jumlah=' || v_audit_count, v_audit_count >= 1);
+
+  PERFORM set_config('request.jwt.claims',
+    jsonb_build_object('sub', v_cashier)::text, true);
+  v_res := public.cashier_session_assert_active(v_session_id, v_session_epoch);
+  PERFORM pg_temp.catat(68, 'Fencing menolak token sesi kasir lama',
+    '{ok:false, code=SES02}', v_res::text,
+    v_res->>'ok' = 'false' AND v_res->>'code' = 'SES02');
+
+  v_open := public.cashier_session_open(
+    v_device_prefix || '-new', 'Verify new', 'ua', 'sql'
+  );
+  v_session_id := (v_open #>> '{data,session_id}')::UUID;
+  v_session_epoch := (v_open #>> '{data,epoch}')::BIGINT;
+  SELECT active_session_id, current_epoch
+  INTO v_guard_session, v_guard_epoch
+  FROM public.cashier_session_guard WHERE id = true;
+  PERFORM pg_temp.catat(69, 'CASHIER dapat membuka sesi setelah takeover',
+    'ok=true, epoch naik lagi, guard menunjuk sesi baru',
+    v_open::text,
+    v_open->>'ok' = 'true'
+      AND v_session_epoch = v_takeover_epoch + 1
+      AND v_guard_session = v_session_id
+      AND v_guard_epoch = v_session_epoch);
+
+  v_epoch_before := v_guard_epoch;
+  PERFORM set_config('request.jwt.claims',
+    jsonb_build_object('sub', v_admin, 'amr', jsonb_build_array(
+      jsonb_build_object('method', 'password', 'timestamp', v_now)))::text, true);
+  v_res := public.cashier_session_force_takeover(
+    v_reason_admin, v_device_prefix || '-admin', 'Verify', 'ua', 'sql'
+  );
+  v_takeover_epoch := (v_res #>> '{data,epoch}')::BIGINT;
+  SELECT status, ended_at, ended_by, revocation_reason
+  INTO v_state, v_ended_at, v_ended_by, v_msg
+  FROM public.cashier_sessions WHERE id = v_session_id;
+  SELECT active_session_id, current_epoch
+  INTO v_guard_session, v_guard_epoch
+  FROM public.cashier_session_guard WHERE id = true;
+  SELECT count(*) INTO v_active_count
+  FROM public.cashier_sessions WHERE status = 'ACTIVE';
+  SELECT count(*) INTO v_actor_active_count
+  FROM public.cashier_sessions WHERE user_id = v_admin AND status = 'ACTIVE';
+  PERFORM pg_temp.catat(70, 'ADMIN takeover berhasil dan mengosongkan kursi',
+    'ok=true, revoked_session_id=sesi kasir, epoch naik, guard=NULL, tanpa sesi ADMIN',
+    v_res::text,
+    v_res->>'ok' = 'true'
+      AND v_res #>> '{data,revoked_session_id}' = v_session_id::text
+      AND v_takeover_epoch = v_session_epoch + 1
+      AND v_state = 'REVOKED'
+      AND v_ended_at IS NOT NULL
+      AND v_ended_by = v_admin
+      AND v_msg = v_reason_admin
+      AND v_guard_session IS NULL
+      AND v_guard_epoch = v_takeover_epoch
+      AND v_active_count = 0
+      AND v_actor_active_count = 0);
+
+  SELECT count(*) INTO v_audit_count
+  FROM public.audit_logs
+  WHERE action = 'CASHIER_SESSION_TAKEOVER'
+    AND outcome = 'SUCCESS'
+    AND actor_user_id = v_admin
+    AND session_id = v_session_id
+    AND entity_id = v_session_id::text
+    AND reason = v_reason_admin
+    AND metadata->>'epoch_before' = v_epoch_before::text
+    AND metadata->>'epoch_after' = v_takeover_epoch::text
+    AND metadata->>'revoked_session_id' = v_session_id::text;
+  PERFORM pg_temp.catat(71, 'Audit ADMIN takeover memuat aktor, alasan, sesi, dan epoch',
+    '>=1 baris audit dengan semua nilai takeover',
+    'jumlah=' || v_audit_count, v_audit_count >= 1);
+
+  PERFORM set_config('request.jwt.claims',
+    jsonb_build_object('sub', v_cashier, 'amr', jsonb_build_array(
+      jsonb_build_object('method', 'password', 'timestamp', v_now)))::text, true);
+  v_res := public.cashier_session_force_takeover(
+    'verify cashier denied', v_device_prefix || '-denied', 'Verify', 'ua', 'sql'
+  );
+  SELECT count(*) INTO v_audit_count
+  FROM public.audit_logs
+  WHERE action = 'CASHIER_SESSION_TAKEOVER'
+    AND outcome = 'DENIED'
+    AND actor_user_id = v_cashier
+    AND reason = 'Hanya OWNER atau ADMIN yang boleh melakukan Force Takeover';
+  PERFORM pg_temp.catat(72, 'CASHIER ditolak AUTH2 dan tercatat DENIED',
+    '{ok:false, code=AUTH2} + audit DENIED',
+    v_res::text || '; audit=' || v_audit_count,
+    v_res->>'ok' = 'false' AND v_res->>'code' = 'AUTH2' AND v_audit_count >= 1);
+
+  PERFORM set_config('request.jwt.claims',
+    jsonb_build_object('sub', v_owner, 'amr', jsonb_build_array(
+      jsonb_build_object('method', 'password', 'timestamp', v_now)))::text, true);
+  BEGIN
+    PERFORM public.cashier_session_force_takeover(
+      NULL, v_device_prefix || '-no-reason', 'Verify', 'ua', 'sql'
+    );
+    PERFORM pg_temp.catat(73, 'Force Takeover tanpa alasan ditolak',
+      'SQLSTATE ARG01', 'Lolos tanpa exception', false);
+  EXCEPTION WHEN SQLSTATE 'ARG01' THEN
+    PERFORM pg_temp.catat(73, 'Force Takeover tanpa alasan ditolak',
+      'SQLSTATE ARG01', 'ARG01: ' || SQLERRM, true);
+  WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
+    PERFORM pg_temp.catat(73, 'Force Takeover tanpa alasan ditolak',
+      'SQLSTATE ARG01', v_state || ': ' || v_msg, false);
+  END;
+
+  SELECT current_epoch INTO v_epoch_before
+  FROM public.cashier_session_guard WHERE id = true;
+  v_res := public.cashier_session_force_takeover(
+    'verify takeover tanpa sesi aktif', v_device_prefix || '-empty', 'Verify', 'ua', 'sql'
+  );
+  v_takeover_epoch := (v_res #>> '{data,epoch}')::BIGINT;
+  SELECT active_session_id, current_epoch
+  INTO v_guard_session, v_guard_epoch
+  FROM public.cashier_session_guard WHERE id = true;
+  SELECT count(*) INTO v_active_count
+  FROM public.cashier_sessions WHERE status = 'ACTIVE';
+  SELECT count(*) INTO v_actor_active_count
+  FROM public.cashier_sessions WHERE user_id = v_owner AND status = 'ACTIVE';
+  PERFORM pg_temp.catat(74, 'Takeover tanpa sesi aktif tidak membuat sesi pelaku',
+    'ok=true, revoked_session_id=NULL, epoch naik 1, guard=NULL, tanpa sesi ACTIVE',
+    v_res::text,
+    v_res->>'ok' = 'true'
+      AND v_res #> '{data,revoked_session_id}' = 'null'::jsonb
+      AND v_takeover_epoch = v_epoch_before + 1
+      AND v_guard_session IS NULL
+      AND v_guard_epoch = v_takeover_epoch
+      AND v_active_count = 0
+      AND v_actor_active_count = 0);
+
+  SELECT count(*) INTO v_audit_count
+  FROM public.audit_logs
+  WHERE action = 'CASHIER_SESSION_TAKEOVER'
+    AND outcome = 'SUCCESS'
+    AND actor_user_id = v_owner
+    AND session_id IS NULL
+    AND entity_id IS NULL
+    AND reason = 'verify takeover tanpa sesi aktif'
+    AND metadata->>'epoch_before' = v_epoch_before::text
+    AND metadata->>'epoch_after' = v_takeover_epoch::text
+    AND metadata->'revoked_session_id' = 'null'::jsonb;
+  PERFORM pg_temp.catat(75, 'Audit takeover tanpa sesi aktif mencatat aktor, alasan, dan epoch',
+    '>=1 baris audit dengan sesi dicabut NULL dan epoch sebelum/sesudah',
+    'jumlah=' || v_audit_count, v_audit_count >= 1);
+
+  PERFORM set_config('request.jwt.claims', '', true);
+EXCEPTION WHEN OTHERS THEN
+  GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
+  PERFORM pg_temp.catat(98, 'Blok uji Force Takeover',
+    'seluruh uji takeover berjalan tanpa exception',
+    v_state || ': ' || v_msg, false);
+END $takeover_flow$;
 
 -- Ringkasan jumlah gagal
 INSERT INTO _verifikasi (urut, pemeriksaan, hasil_diharapkan, hasil_aktual, lulus)
