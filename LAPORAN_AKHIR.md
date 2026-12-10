@@ -1,3 +1,16 @@
+## 2026-12-10 16:27 WIB — Tahap 4d-1a layar produk
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/9-product-screens-4d1a @ 0f2d29f (sebelum commit)
+- Dikerjakan:
+  - Mengganti placeholder `/produk` dengan daftar produk responsif, pencarian nama/alias/SKU debounce 300 ms, filter kategori/status, pagination cursor 50 baris, harga normal, status, dan keadaan muat/kosong/galat. Menambah detail produk `/produk/:productId` dengan tab Satuan dan Konversi; rute tetap OWNER/ADMIN dan lazy-loaded.
+  - Menambahkan service baca RLS dan RPC produk, alias, kategori, satuan, dan konversi; form SKU otomatis/hanya-baca, foto NULL, alias, konfirmasi nonaktif produk, dialog kelola kategori/satuan, dan dialog konversi dengan alasan wajib.
+  - OWNER hanya-baca; aksi tulis hanya terlihat untuk ADMIN. Kategori/satuan nonaktif meminta konfirmasi tanpa kolom alasan, sesuai keputusan pemilik karena RPC tidak menyimpan alasan. Alasan konversi tetap wajib.
+  - Tidak menambah dependensi. Kolom HPP di daftar menampilkan “—”; pencarian dan cursor akurat menggunakan RLS untuk alias, sedangkan RPC daftar HPP tidak mencari alias. HPP menunggu RPC daftar khusus.
+- Bukti verifikasi: `git diff --check` exit code 0 tanpa output; `npx tsc --noEmit` exit code 0 tanpa output; `npx vitest run` 29 file dan 107 tes lulus; `npm run build` berhasil (Vite 8.4.0; entry `index` 262.43 kB, Supabase 217.59 kB, chunk produk 14.21 kB, detail 11.27 kB, form 24.53 kB; tanpa peringatan chunk). Entry + Supabase = 480.02 kB, di bawah 500 kB.
+- Belum dikerjakan / belum diuji: tampilan per peran pada 390px/1280px belum diperiksa manual karena tidak ada akun uji. `npm run dev` terhalang lock dari proses Vite yang sudah berjalan; server tersebut mengalihkan ke login dan probe menghasilkan HTTP 401. Tidak ada skrip lint di `package.json`. Tidak menjalankan SQL/Supabase CLI dan tidak mengubah `supabase/`.
+- Keputusan pemilik yang berlaku: kategori/satuan nonaktif memakai konfirmasi tanpa alasan yang tidak dapat disimpan; alasan wajib untuk konversi dan nantinya harga/HPP. Pencarian RLS nama/alias/SKU dengan pagination cursor akurat lebih diprioritaskan daripada HPP di daftar; HPP ditunda sampai ada RPC daftar yang sesuai.
+- Langkah berikutnya: pemilik meninjau daftar/detail produk; HPP referensi di daftar menunggu RPC pencarian alias yang sesuai.
+
 ## 2026-12-10 15:33 WIB — Force Takeover mengosongkan kursi sesi kasir
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
 - Cabang & commit terakhir: agent/8-ui-foundation-4d0 @ ca96051 (sebelum commit tugas ini)
