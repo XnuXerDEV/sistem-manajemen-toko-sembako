@@ -3,29 +3,41 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { KasirPage } from "./KasirPage";
 import {
   validateCashierSession,
+  openCashierSession,
   CashierSessionError,
 } from "../services/cashierService";
-import { useConnectionStatus } from "../services/statusService";
+import { useConnectionIndicator } from "../components/connectionContext";
 
 vi.mock("../services/cashierService", () => ({
   CashierSessionError: class CashierSessionError extends Error {
-    info = { kind: "unexpected", message: "Kesalahan sesi" };
+    info: { kind: string; message: string };
+    code?: string;
+    constructor(
+      info: { kind: string; message: string },
+      code?: string,
+    ) {
+      super(info.message);
+      this.info = info;
+      this.code = code;
+    }
   },
   validateCashierSession: vi.fn(),
   openCashierSession: vi.fn(),
   releaseCashierSession: vi.fn(),
 }));
 
-vi.mock("../services/statusService", () => ({
-  useConnectionStatus: vi.fn(),
+vi.mock("../components/connectionContext", () => ({
+  useConnectionIndicator: vi.fn(),
 }));
 
 const mockedValidate = vi.mocked(validateCashierSession);
-const mockedUseConnectionStatus = vi.mocked(useConnectionStatus);
+const mockedOpen = vi.mocked(openCashierSession);
+const mockedUseConnectionIndicator = vi.mocked(useConnectionIndicator);
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockedUseConnectionStatus.mockReturnValue({
+  mockedUseConnectionIndicator.mockReturnValue({
+    browserOnline: true,
     status: "online",
     checkConnection: vi.fn().mockResolvedValue(true),
   });
@@ -43,13 +55,14 @@ describe("KasirPage", () => {
     render(<KasirPage />);
 
     expect(
-      await screen.findByText("Buka Sesi Kasir"),
+      await screen.findByText("Buka sesi kasir"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/berhasil disimpan/i)).not.toBeInTheDocument();
   });
 
   it("menonaktifkan tombol sesi saat offline", async () => {
-    mockedUseConnectionStatus.mockReturnValue({
+    mockedUseConnectionIndicator.mockReturnValue({
+      browserOnline: false,
       status: "offline",
       checkConnection: vi.fn().mockResolvedValue(false),
     });
@@ -69,7 +82,8 @@ describe("KasirPage", () => {
   });
 
   it("menonaktifkan tombol buka saat offline", async () => {
-    mockedUseConnectionStatus.mockReturnValue({
+    mockedUseConnectionIndicator.mockReturnValue({
+      browserOnline: false,
       status: "offline",
       checkConnection: vi.fn().mockResolvedValue(false),
     });
@@ -85,5 +99,37 @@ describe("KasirPage", () => {
     expect(
       await screen.findByRole("button", { name: "Buka Sesi Sekarang" }),
     ).toBeDisabled();
+  });
+
+  it("menampilkan kartu konflik khusus saat open ditolak SES04", async () => {
+    mockedValidate.mockRejectedValue(
+      new CashierSessionError({
+        kind: "cashier-session-conflict",
+        message: "Tidak ada sesi kasir aktif untuk pengguna ini.",
+      }),
+    );
+    mockedOpen.mockRejectedValue(
+      new CashierSessionError(
+        {
+          kind: "cashier-session-conflict",
+          message: "Sudah ada sesi kasir aktif milik pengguna lain.",
+        },
+        "SES04",
+      ),
+    );
+
+    render(<KasirPage />);
+    await screen.findByRole("button", { name: "Buka Sesi Sekarang" });
+    screen.getByRole("button", { name: "Buka Sesi Sekarang" }).click();
+
+    expect(
+      await screen.findByRole("heading", { name: "Konflik Sesi Kasir" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Sesi kasir sedang aktif di perangkat lain. Pemilik atau admin harus melakukan Force Takeover sebelum Anda membuka sesi baru.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Gagal membuka sesi kasir.")).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,9 @@
 import { supabase } from "../lib/supabase";
-import { unwrapRpcResult, type AppErrorInfo } from "../utils/supabaseErrors";
+import {
+  describeRpcError,
+  unwrapRpcResult,
+  type AppErrorInfo,
+} from "../utils/supabaseErrors";
 import { ensureOnline } from "./statusService";
 
 export interface CashierSessionInfo {
@@ -12,13 +16,31 @@ export interface CashierSessionInfo {
   device_id?: string;
 }
 
+export interface ForceTakeoverResult {
+  revoked_session_id: string | null;
+  epoch: number;
+}
+
 export class CashierSessionError extends Error {
   readonly info: AppErrorInfo;
-  constructor(info: AppErrorInfo) {
+  readonly code?: string;
+  constructor(info: AppErrorInfo, code?: string) {
     super(info.message);
     this.name = "CashierSessionError";
     this.info = info;
+    this.code = code;
   }
+}
+
+function getRpcResponseCode(response: unknown): string | undefined {
+  if (typeof response !== "object" || response === null) return undefined;
+  const envelope = response as Record<string, unknown>;
+  if (typeof envelope.code === "string") return envelope.code;
+  if (typeof envelope.error !== "object" || envelope.error === null) {
+    return undefined;
+  }
+  const error = envelope.error as Record<string, unknown>;
+  return typeof error.code === "string" ? error.code : undefined;
 }
 
 // Fallback memori bila localStorage tidak bisa diakses
@@ -67,11 +89,15 @@ export async function openCashierSession(): Promise<CashierSessionInfo> {
     p_platform: meta.platform,
   });
 
-  if (error) throw error;
+  if (error) {
+    const info = describeRpcError(error);
+    if (info) throw new CashierSessionError(info, error.code);
+    throw error;
+  }
 
   const result = unwrapRpcResult<CashierSessionInfo>(data);
   if (!result.ok) {
-    throw new CashierSessionError(result.error);
+    throw new CashierSessionError(result.error, getRpcResponseCode(data));
   }
 
   return result.data;
@@ -103,7 +129,7 @@ export async function releaseCashierSession(): Promise<void> {
   }
 }
 
-export async function forceTakeoverSession(reason: string): Promise<CashierSessionInfo> {
+export async function forceTakeoverSession(reason: string): Promise<ForceTakeoverResult> {
   await checkOnlineOrThrow();
   const meta = getDeviceMetadata();
   const { data, error } = await supabase.rpc("cashier_session_force_takeover", {
@@ -116,10 +142,10 @@ export async function forceTakeoverSession(reason: string): Promise<CashierSessi
 
   if (error) throw error;
 
-  const result = unwrapRpcResult<{ session: CashierSessionInfo }>(data);
+  const result = unwrapRpcResult<ForceTakeoverResult>(data);
   if (!result.ok) {
     throw new CashierSessionError(result.error);
   }
 
-  return result.data.session;
+  return result.data;
 }

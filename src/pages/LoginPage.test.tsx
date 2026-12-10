@@ -21,26 +21,15 @@ beforeEach(() => {
 });
 
 describe("LoginPage", () => {
-  it("mode PIN tidak memanggil login dan tidak menulis storage", () => {
-    const setItem = vi.spyOn(Storage.prototype, "setItem");
-    const login = vi.fn();
-    mockedUseAuth.mockReturnValue({
-      status: "unauthenticated",
-      user: null,
-      unauthenticatedReason: null,
-      login,
-      logout: vi.fn(),
-    });
-
+  it("hanya menampilkan form email dan password", () => {
     render(<LoginPage />);
-    fireEvent.click(screen.getByRole("button", { name: "PIN" }));
-    fireEvent.click(screen.getByRole("button", { name: "Masuk" }));
 
-    expect(login).not.toHaveBeenCalled();
-    expect(setItem).not.toHaveBeenCalled();
-    expect(
-      screen.getByText("Login PIN sedang dalam pengembangan (menunggu Edge Function)."),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toHaveAttribute("type", "email");
+    expect(screen.getByLabelText("Password")).toHaveAttribute(
+      "type",
+      "password",
+    );
+    expect(screen.queryByText(/PIN Kasir/i)).not.toBeInTheDocument();
   });
 
   it("login email dan password memanggil loginWithPassword melalui context login", async () => {

@@ -29,19 +29,16 @@ const mockedTakeover = vi.mocked(forceTakeoverSession);
 const mockedEnsureOnline = vi.mocked(ensureOnline);
 const mockedReauthenticate = vi.mocked(reauthenticateWithPassword);
 
-const session = {
-  session_id: "session-new",
+const takeoverResult = {
+  revoked_session_id: "session-old",
   epoch: 2,
-  status: "ACTIVE",
-  started_at: "2026-12-05T00:00:00Z",
-  expires_at: "2026-12-06T00:00:00Z",
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
   mockedEnsureOnline.mockResolvedValue(true);
   mockedReauthenticate.mockResolvedValue(undefined);
-  mockedTakeover.mockResolvedValue(session);
+  mockedTakeover.mockResolvedValue(takeoverResult);
 });
 
 async function openAndFillForm(user: ReturnType<typeof userEvent.setup>) {
@@ -88,6 +85,10 @@ describe("AdminPage Force Takeover", () => {
     await waitFor(() => {
       expect(mockedTakeover).toHaveBeenCalledWith("Kasir tidak melepas sesi");
     });
+    expect(await screen.findByText("Sesi kasir lama telah dicabut.")).toBeInTheDocument();
+    expect(screen.getByText("Epoch baru: 2.")).toBeInTheDocument();
+    expect(screen.getByText("Kasir kini dapat membuka sesi baru.")).toBeInTheDocument();
+    expect(screen.queryByText(/ID sesi baru/)).not.toBeInTheDocument();
     expect(mockedEnsureOnline.mock.invocationCallOrder[0]).toBeLessThan(
       mockedReauthenticate.mock.invocationCallOrder[0],
     );
@@ -97,6 +98,23 @@ describe("AdminPage Force Takeover", () => {
 
     await user.click(screen.getByRole("button", { name: "Mulai Force Takeover" }));
     expect(screen.getByLabelText("Password Anda")).toHaveValue("");
+  });
+
+  it("menerangkan takeover sukses saat tidak ada sesi aktif", async () => {
+    const user = userEvent.setup();
+    mockedTakeover.mockResolvedValue({ revoked_session_id: null, epoch: 4 });
+    render(<AdminPage />);
+    await openAndFillForm(user);
+
+    await user.click(
+      screen.getByRole("button", { name: "Konfirmasi & Ambil Alih" }),
+    );
+
+    expect(
+      await screen.findByText("Tidak ada sesi kasir lama yang aktif."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Epoch baru: 4.")).toBeInTheDocument();
+    expect(screen.getByText("Kasir kini dapat membuka sesi baru.")).toBeInTheDocument();
   });
 
   it("menampilkan pesan AUTH3 dan meminta password kembali", async () => {

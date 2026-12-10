@@ -7,7 +7,11 @@ import {
 } from "../services/cashierService";
 import type { CashierSessionInfo } from "../services/cashierService";
 import { LoadingScreen } from "../components/LoadingScreen";
-import { useConnectionStatus } from "../services/statusService";
+import { useConnectionIndicator } from "../components/connectionContext";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { StatusBadge } from "../components/ui/StatusBadge";
+import { formatDateTimeWIB } from "../utils/formatters";
 
 /**
  * KasirPage: Halaman operasional kasir.
@@ -18,7 +22,8 @@ export function KasirPage() {
   const [session, setSession] = useState<CashierSessionInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { status: connectionStatus } = useConnectionStatus();
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const { status: connectionStatus } = useConnectionIndicator();
 
   useEffect(() => {
     void checkSession();
@@ -27,6 +32,7 @@ export function KasirPage() {
   async function checkSession() {
     setLoading(true);
     setError(null);
+    setErrorCode(null);
     try {
       const activeSession = await validateCashierSession();
       setSession(activeSession);
@@ -51,13 +57,20 @@ export function KasirPage() {
   async function handleOpenSession() {
     setLoading(true);
     setError(null);
+    setErrorCode(null);
     try {
       const newSession = await openCashierSession();
       setSession(newSession);
     } catch (err) {
-      if (err instanceof CashierSessionError) {
+      if (
+        err instanceof CashierSessionError &&
+        err.code &&
+        err.info.kind !== "unexpected"
+      ) {
+        setErrorCode(err.code ?? null);
         setError(err.info.message);
       } else {
+        setErrorCode(null);
         setError("Gagal membuka sesi kasir.");
       }
     } finally {
@@ -90,68 +103,103 @@ export function KasirPage() {
   }
 
   if (!session) {
+    if (errorCode === "SES04") {
+      return (
+        <Card className="mx-auto max-w-xl border-warning/40">
+          <div className="flex flex-col items-center py-6 text-center">
+            <StatusBadge kind="warning" className="mb-4">
+              Konflik sesi
+            </StatusBadge>
+            <h1 className="text-2xl font-semibold text-on-surface">
+              Konflik Sesi Kasir
+            </h1>
+            <p className="mt-3 max-w-md text-sm leading-6 text-on-surface-variant">
+              Sesi kasir sedang aktif di perangkat lain. Pemilik atau admin
+              harus melakukan Force Takeover sebelum Anda membuka sesi baru.
+            </p>
+          </div>
+        </Card>
+      );
+    }
+
     return (
-      <div className="flex flex-col items-center justify-center py-12">
-        <div className="w-full max-w-md rounded-lg border bg-white p-8 shadow-sm text-center">
-          <h2 className="mb-4 text-2xl font-bold">Buka Sesi Kasir</h2>
-          <p className="mb-6 text-gray-600">
+      <Card className="mx-auto max-w-xl">
+        <div className="flex flex-col items-center py-6 text-center">
+          <StatusBadge kind="neutral" className="mb-4">
+            Sesi belum aktif
+          </StatusBadge>
+          <h1 className="text-2xl font-semibold text-on-surface">
+            Buka sesi kasir
+          </h1>
+          <p className="mt-3 max-w-md text-sm leading-6 text-on-surface-variant">
             Anda belum memiliki sesi kasir aktif. Silakan buka sesi baru untuk memulai transaksi.
           </p>
           {error && (
-            <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
+            <div
+              role="alert"
+              className="mt-5 w-full rounded-sm border border-error/30 bg-error-container p-3 text-left text-sm text-on-error-container"
+            >
               {error}
             </div>
           )}
-          <button
+          <Button
             onClick={() => void handleOpenSession()}
             disabled={loading || connectionStatus !== "online"}
-            className="w-full rounded-md bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+            className="mt-6 w-full"
           >
             {loading ? "Membuka Sesi..." : "Buka Sesi Sekarang"}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between rounded-lg bg-blue-50 p-4 border border-blue-100">
-        <div>
-          <h2 className="text-lg font-bold text-blue-900">Sesi Kasir Aktif</h2>
-          <p className="text-sm text-blue-700">
-            ID Sesi: {session.session_id} | Epoch: {session.epoch}
-          </p>
-        </div>
-        <div className="flex items-center space-x-4">
-          <div className="text-right">
-            <p className="text-xs text-blue-600">Berakhir pada:</p>
-            <p className="font-mono text-sm font-bold text-blue-900">
-              {new Date(session.expires_at).toLocaleString("id-ID")}
+    <div className="mx-auto max-w-5xl space-y-6">
+      <Card>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <StatusBadge kind="success">Sesi kasir aktif</StatusBadge>
+            <h1 className="mt-4 text-xl font-semibold text-on-surface">
+              Meja kasir
+            </h1>
+            <p className="mt-2 font-mono text-xs tabular-nums text-on-surface-variant">
+              ID sesi: {session.session_id} · Epoch: {session.epoch}
             </p>
           </div>
-          <button
-            onClick={() => void handleReleaseSession()}
-            disabled={loading || connectionStatus !== "online"}
-            className="rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-          >
-            Tutup Sesi
-          </button>
+          <div className="flex items-center justify-between gap-4 sm:justify-end">
+            <div className="sm:text-right">
+              <p className="text-xs text-on-surface-variant">Berakhir pada</p>
+              <p className="mt-1 font-mono text-sm font-medium tabular-nums text-on-surface">
+                {formatDateTimeWIB(session.expires_at)}
+              </p>
+            </div>
+            <Button
+              variant="danger"
+              onClick={() => void handleReleaseSession()}
+              disabled={loading || connectionStatus !== "online"}
+            >
+              Tutup Sesi
+            </Button>
+          </div>
         </div>
-      </div>
+      </Card>
 
-      {error && (
-        <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+      {error ? (
+        <div
+          role="alert"
+          className="rounded-sm border border-error/30 bg-error-container p-3 text-sm text-on-error-container"
+        >
           {error}
         </div>
-      )}
+      ) : null}
 
-      <div className="rounded-lg border bg-white p-6 shadow-sm">
-        <h3 className="mb-2 text-lg font-bold text-gray-900">Informasi POS</h3>
-        <p className="text-sm text-gray-600">
+      <Card>
+        <h2 className="text-lg font-semibold text-on-surface">Informasi POS</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-on-surface-variant">
           Fitur kasir (POS) akan tersedia setelah modul produk dan stok selesai.
         </p>
-      </div>
+      </Card>
     </div>
   );
 }

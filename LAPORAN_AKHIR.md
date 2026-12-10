@@ -1,3 +1,46 @@
+## 2026-12-10 15:33 WIB — Force Takeover mengosongkan kursi sesi kasir
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/8-ui-foundation-4d0 @ ca96051 (sebelum commit tugas ini)
+- Dikerjakan:
+  - Membuat migration `20261210152000_force_takeover_release_slot.sql`: signature RPC tetap, OWNER/ADMIN dan alasan tetap diwajibkan, re-auth password maksimal 300 detik tetap ditegakkan, sesi ACTIVE (jika ada) direvoke, epoch naik satu, guard dikosongkan, tidak membuat sesi pelaku. Sesi ACTIVE dicari langsung di tabel (dibatasi indeks unik ke satu baris), sehingga tetap direvoke meski pointer guard tidak konsisten. Jika tak ada sesi aktif, hasil sukses mengembalikan `revoked_session_id: null`, epoch tetap naik satu dan guard tetap NULL.
+  - Audit sukses kini mencatat aktor melalui helper audit, alasan, sesi yang dicabut (atau NULL), serta epoch sebelum/sesudah. Tidak mengubah GRANT/REVOKE; `CREATE OR REPLACE` mempertahankan ACL, SECURITY DEFINER dan `search_path` tetap.
+  - Memperbarui `foundation_verify.sql`: pemeriksaan 63 menegaskan sukses tanpa sesi baru untuk pelaku; tambah 64–75 untuk takeover OWNER/ADMIN, penolakan CASHIER/alasan kosong, revoke/aktor/alasan/ended_at, epoch dan guard, fencing token lama, pembukaan baru oleh kasir, serta audit. Pemeriksaan 64 sengaja menguji sesi ACTIVE saat pointer guard NULL. Pemeriksaan 98 untuk exception blok dan ringkasan tetap nomor terbesar, 99.
+  - Mengubah hasil `forceTakeoverSession` dan halaman Admin agar menyebut sesi lama dicabut/tidak ada sesi lama, epoch baru, dan kasir dapat membuka sesi; memperbaiki keterangan tindakan agar tidak mengklaim Admin memegang sesi.
+  - Memetakan kode RPC buka sesi SES01–SES04 lewat helper error yang ada. SES04 menampilkan kartu “Konflik Sesi Kasir” dengan instruksi meminta OWNER/ADMIN melakukan Force Takeover. `git diff main -- src/pages/KasirPage.tsx src/services/cashierService.ts` menunjukkan pemetaan ini belum ada sebelumnya; handler error generik sudah ada di `main`, bukan terhapus oleh restyle 4d-0.
+  - Tes Vitest baru/mutakhir untuk hasil takeover aktif dan tanpa sesi, pemetaan SES01–SES04, serta kartu konflik SES04.
+- Bukti verifikasi: `git diff --check` exit code 0 tanpa output; `npx tsc --noEmit` exit code 0 tanpa output; `npx vitest run` 25 file dan 97 tes lulus; `npm run build` sukses (Vite 8.4.0; entry JS 262.34 kB, chunk Supabase 217.59 kB; tanpa peringatan chunk). Tes terarah: 3 file, 19 tes lulus.
+- Belum dikerjakan / belum diuji: migration dan verifier SQL tidak dijalankan sesuai larangan; belum divalidasi pada PostgreSQL uji. Perlu pengujian pemilik/Claude di database uji sebelum migration diterapkan.
+- Keputusan pemilik yang berlaku: Force Takeover tidak membuat sesi untuk pelaku; jika sesi lama tidak ada, `revoked_session_id` NULL, guard tetap NULL, epoch tetap dinaikkan satu.
+- Hal yang diputuskan sendiri: tidak mengubah GRANT/REVOKE karena `CREATE OR REPLACE` mempertahankan ACL fungsi; pembukaan sesi sesudah takeover memakai RPC buka sesi kasir biasa.
+- Langkah berikutnya: stage eksplisit dalam dua grup, scan rahasia, commit migration/verifier terpisah dari frontend, lalu push biasa ke branch ini.
+
+## 2026-12-06 23:10 WIB — Menambahkan ekspor desain Stitch ke cabang UI
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/8-ui-foundation-4d0 @ 545d039 (sebelum commit catatan ini)
+- Dikerjakan:
+  - Menambahkan 19 file ekspor di `desain/stitch/` dalam commit tersendiri `545d039` (`docs: tambah ekspor desain Stitch`); commit hanya berisi folder tersebut.
+  - Memindai file staged dengan pola rahasia proyek; tidak ditemukan kecocokan.
+  - Mempertahankan riwayat commit yang ada dan mengirim commit desain lewat push biasa; tidak melakukan rebase atau force-push.
+- Bukti verifikasi: `git diff --cached --check` tanpa output; pemindaian rahasia staged tidak menemukan kecocokan; commit berisi 19 file (8.991 baris tambahan); `git push origin agent/8-ui-foundation-4d0` berhasil.
+- Belum dikerjakan / belum diuji: tidak menjalankan tes aplikasi karena hanya menambahkan dokumen/purwarupa desain.
+- Keputusan pemilik yang berlaku: jangan tulis ulang riwayat dan jangan force-push; pertahankan urutan commit saat ini.
+- Langkah berikutnya: pemilik meninjau branch; tidak membuat Pull Request atau merge.
+
+## 2026-12-06 22:56 WIB — Fondasi UI Tahap 4d-0
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/8-ui-foundation-4d0 @ 40f21bb (HEAD sebelum commit tugas ini)
+- Dikerjakan:
+  - Menambahkan Tailwind lokal, token warna/typografi/radius/bayangan, komponen dasar dan tes, formatter Rupiah/kuantitas/tanggal-waktu WIB, shell responsif per peran, menu berbasis konfigurasi, placeholder halaman, serta pemuatan malas rute.
+  - Restyle login email/password dan layar yang sudah ada tanpa mengubah proses auth, sesi kasir, atau Force Takeover. Menambahkan pemblokir koneksi berdasarkan probe backend; status badge juga merespons event koneksi browser.
+  - Memindahkan token jarak dari `--spacing-*` ke `--space-*` setelah uji visual menemukan benturan dengan utility Tailwind seperti `max-w-md`; memecah rute terautentikasi agar total JavaScript yang diunduh pada halaman login berada di bawah 500 kB.
+  - Memperbarui aturan koneksi di `.github/copilot-instructions.md` mengikuti keputusan pemilik terbaru.
+  - Dependensi baru: `tailwindcss` dan `@tailwindcss/vite` 4.3.5 (integrasi resmi kompatibel dengan Vite 8.4.0); `@fontsource-variable/inter` 5.3.1 dan `@fontsource/jetbrains-mono` 5.3.1 (font lokal); `lucide-react` 1.88.0 (ikon SVG lokal).
+- Bukti verifikasi: `git diff --check` tanpa output (exit code 0); `npx tsc --noEmit` exit code 0; `npx vitest run` 25 file dan 91 tes lulus; `npm run build` sukses, entry `index` 262.34 kB dan chunk Supabase 217.59 kB tanpa peringatan chunk. Ukuran entry awal sebelumnya 500.47 kB; browser mengukur 498,165 byte JavaScript terunduh untuk halaman login produksi. Login diperiksa manual di lebar 390px (kartu 358px) dan 1280px (kartu 448px).
+- Belum dikerjakan / belum diuji: layar OWNER/ADMIN/CASHIER belum diuji manual karena tidak memakai akun/kredensial; login dan backend auth nyata tidak diuji. Probe status pada browser menerima HTTP 401 (server merespons; probe menganggap respons 4xx sebagai konektivitas terjangkau). Tidak ada skrip `lint` di `package.json`. Tidak ada perubahan `supabase/`, SQL, atau Supabase CLI.
+- Keputusan pemilik yang berlaku: probe backend yang sudah ada menjadi sumber status, interval 5 menit, event `online`/`offline` dan tab aktif memicu probe dengan batas 15 detik, percobaan ulang 1 detik setelah kegagalan pertama, timeout 4 detik, dan pemblokir setelah dua kegagalan berturut-turut. Tidak lagi melakukan probe pada setiap klik UI.
+- Hal yang diputuskan sendiri: memilih Tailwind 4.3.5 agar sesuai Vite 8.4.0, Lucide sebagai ikon lokal, serta timeout/interval retry di atas; memakai ikon tree-shakeable dan mempertahankan tema terang.
+- Langkah berikutnya: pemilik meninjau branch yang sudah dipush; tidak membuat Pull Request atau merge.
+
 ## 2026-12-06 17:21 WIB — Koreksi katalog indeks verifier harga
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
 - Cabang & commit terakhir: agent/7-master-data-4c @ 4fbc59c (sebelum commit koreksi)

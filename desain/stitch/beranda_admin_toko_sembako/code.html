@@ -1,0 +1,982 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beranda Admin — Toko Sembako</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#00514D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F6B66',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#486461',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CAE9E5',
+        'light-on-secondary-container': '#193533',
+        'light-success': '#146C2E',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#D3F2D8',
+        'light-on-success-container': '#0A3817',
+        'light-warning': '#8C5000',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFE8C2',
+        'light-on-warning-container': '#4A2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#F7FAF8',
+        'light-on-background': '#181C1C',
+        'light-surface': '#F7FAF8',
+        'light-surface-dim': '#D7DBD9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4F3',
+        'light-surface-container': '#EBEEED',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E0E3E2',
+        'light-on-surface': '#181C1C',
+        'light-surface-variant': '#DAE5E3',
+        'light-on-surface-variant': '#3F4947',
+        'light-outline': '#6F7978',
+        'light-outline-variant': '#BEC9C7',
+        'light-inverse-surface': '#2D3131',
+        'light-inverse-on-surface': '#EEF1F0',
+        'light-inverse-primary': '#87D4CE',
+        'dark-primary': '#87D4CE',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#0F6B66',
+        'dark-on-primary-container': '#E0F7F5',
+        'dark-secondary': '#AFCCC9',
+        'dark-on-secondary': '#193533',
+        'dark-secondary-container': '#304C49',
+        'dark-on-secondary-container': '#E0F2F0',
+        'dark-success': '#7CDA8D',
+        'dark-on-success': '#003912',
+        'dark-success-container': '#0F5223',
+        'dark-on-success-container': '#C8F7D0',
+        'dark-warning': '#FFB951',
+        'dark-on-warning': '#462A00',
+        'dark-warning-container': '#653E00',
+        'dark-on-warning-container': '#FFE8C2',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E2',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#181C1C',
+        'dark-surface-container': '#1C2020',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323635',
+        'dark-on-surface': '#E0E3E2',
+        'dark-surface-variant': '#3F4947',
+        'dark-on-surface-variant': '#BEC9C7',
+        'dark-outline': '#889391',
+        'dark-outline-variant': '#3F4947',
+        'dark-inverse-surface': '#E0E3E2',
+        'dark-inverse-on-surface': '#2D3131',
+        'dark-inverse-primary': '#0C6A65',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-secondary-container selection:text-light-on-secondary-container">
+
+  <div class="min-h-[1024px] flex bg-light-surface dark:bg-dark-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Desktop Left Sidebar (lg:flex) -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:shrink-0 lg:min-h-[1024px] bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-r border-light-outline-variant dark:border-dark-outline-variant p-lg justify-between" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <div class="flex flex-col gap-lg">
+        <div class="flex items-center gap-md px-sm">
+          <div class="w-10 h-10 rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Toko Sembako</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Panel Admin</span>
+          </div>
+        </div>
+
+        <nav id="desktop-sidebar-nav" aria-label="Navigasi admin" class="flex flex-col gap-xs">
+          <!-- Populated by JS -->
+        </nav>
+      </div>
+
+      <div class="pt-md border-t border-light-outline-variant dark:border-dark-outline-variant px-sm flex items-center justify-between">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Pemilik Toko</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">06-12-2026</span>
+      </div>
+    </aside>
+
+    <!-- Mobile Sidebar Drawer -->
+    <div id="mobile-drawer" class="lg:hidden hidden fixed inset-0 z-40 flex bg-light-on-surface/50 dark:bg-dark-surface-container-lowest/70">
+      <aside class="w-72 max-w-[85vw] min-h-[1024px] bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-r border-light-outline-variant dark:border-dark-outline-variant p-lg flex flex-col gap-lg overflow-y-auto" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-sm">
+            <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">storefront</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md">Toko Sembako</span>
+          </div>
+          <button type="button" onclick="toggleMobileDrawer()" aria-label="Tutup menu" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+        <nav id="mobile-sidebar-nav" aria-label="Navigasi admin ponsel" class="flex flex-col gap-xs">
+          <!-- Populated by JS -->
+        </nav>
+      </aside>
+      <div class="flex-1" onclick="toggleMobileDrawer()"></div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Bar with Global Search -->
+      <header class="sticky top-0 z-20 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant px-lg py-sm">
+        <div class="flex items-center justify-between gap-md min-h-[48px]">
+          <div class="flex items-center gap-sm flex-1 min-w-0 max-w-xl">
+            <button type="button" onclick="toggleMobileDrawer()" aria-label="Buka menu navigasi" class="lg:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-md hover:bg-light-surface-container dark:hover:bg-dark-surface-container shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+            </button>
+
+            <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" onsubmit="event.preventDefault()" class="relative flex items-center w-full">
+              <span class="material-symbols-outlined absolute left-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-[20px] pointer-events-none" aria-hidden="true">search</span>
+              <input id="global-search" type="search" aria-label="Pencarian global" placeholder="Pencarian global" class="w-full min-h-[44px] pl-[44px] pr-lg py-xs rounded-md bg-light-surface-container-low text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface dark:placeholder:text-dark-on-surface-variant dark:border-dark-outline-variant font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary focus:border-transparent">
+            </form>
+          </div>
+
+          <div class="flex items-center gap-xs shrink-0">
+            <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="hidden sm:inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container font-label text-label-md">
+              <span class="w-2 h-2 rounded-full bg-light-success dark:bg-dark-success" aria-hidden="true"></span>
+              <span data-design-text-token="label-md">Terhubung</span>
+            </span>
+
+            <button type="button" onclick="switchAdminTab(&#39;notifikasi&#39;)" aria-label="Notifikasi" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full text-light-on-surface hover:bg-light-surface-container dark:text-dark-on-surface dark:hover:bg-dark-surface-container">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
+              <span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-light-error dark:bg-dark-error ring-2 ring-light-surface-container-lowest dark:ring-dark-surface-container-low"></span>
+            </button>
+
+            <div class="relative">
+              <button type="button" id="admin-profile-btn" onclick="toggleProfileMenu()" aria-label="Menu profil admin" aria-expanded="false" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg">
+                <span data-design-text-token="label-lg">AD</span>
+              </button>
+
+              <div id="admin-profile-menu" class="hidden absolute right-0 mt-sm w-64 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant shadow-lg p-md z-30">
+                <div class="pb-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+                  <p data-design-text-token="title-md" class="font-title text-title-md">Hendra Wijaya</p>
+                  <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Admin · Pemilik Toko</p>
+                </div>
+                <div class="pt-sm flex flex-col gap-xs">
+                  <button type="button" onclick="toggleTheme()" class="flex items-center justify-between w-full min-h-[44px] px-sm rounded DEFAULT hover:bg-light-surface-container dark:hover:bg-dark-surface-container text-left">
+                    <span class="flex items-center gap-sm">
+                      <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">dark_mode</span>
+                      <span data-design-text-token="body-md" class="font-body text-body-md">Tema Gelap</span>
+                    </span>
+                    <span class="w-10 h-6 rounded-full bg-light-surface-container-highest dark:bg-dark-primary p-xs flex items-center">
+                      <span class="w-4 h-4 rounded-full bg-light-surface-container-lowest dark:bg-dark-on-primary transform translate-x-0 dark:translate-x-4 transition-transform duration-state-change"></span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- VIEW: BERANDA ADMIN -->
+      <main id="view-beranda" class="flex-1 flex flex-col p-lg lg:p-xl gap-xl max-w-7xl w-full mx-auto">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-sm">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Beranda Admin</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Ringkasan operasional · 06-12-2026, 09:45 WIB</p>
+          </div>
+          <div class="flex items-center gap-sm">
+            <button type="button" onclick="switchAdminTab(&#39;laporan&#39;)" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded-md bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bar_chart</span>
+              <span data-design-text-token="label-lg">Buka Laporan</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 8 Operational Dashboard Cards -->
+        <section aria-label="Ringkasan operasional" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-md">
+          <!-- 1. Penjualan hari ini -->
+          <div class="p-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Penjualan hari ini</span>
+              <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">payments</span>
+            </div>
+            <div>
+              <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">Rp2.127.500</p>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-light-success dark:text-dark-success tabular-nums mt-xs">18 transaksi · +12,4% vs kemarin</p>
+            </div>
+          </div>
+
+          <!-- 2. Stok menipis -->
+          <div class="p-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Stok menipis</span>
+              <span class="material-symbols-outlined text-[20px] text-light-warning dark:text-dark-warning" aria-hidden="true">inventory_2</span>
+            </div>
+            <div>
+              <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">4 produk</p>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-light-warning dark:text-dark-warning mt-xs">2 di Toko, 1 habis di Toko</p>
+            </div>
+          </div>
+
+          <!-- 3. Batch hampir kedaluwarsa -->
+          <div class="p-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Batch hampir kedaluwarsa</span>
+              <span class="material-symbols-outlined text-[20px] text-light-warning dark:text-dark-warning" aria-hidden="true">event_busy</span>
+            </div>
+            <div>
+              <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">3 batch</p>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs">Pengingat ≤ 14 hari sebelum ED</p>
+            </div>
+          </div>
+
+          <!-- 4. Permintaan pemindahan stok -->
+          <div class="p-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Permintaan pemindahan stok</span>
+              <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">move_to_inbox</span>
+            </div>
+            <div>
+              <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">2 permintaan</p>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-light-warning dark:text-dark-warning mt-xs">Dari kasir · Perlu tindakan</p>
+            </div>
+          </div>
+
+          <!-- 5. Piutang pelanggan -->
+          <div class="p-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Piutang pelanggan</span>
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">account_balance_wallet</span>
+            </div>
+            <div>
+              <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">Rp485.000</p>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs">5 pelanggan aktif</p>
+            </div>
+          </div>
+
+          <!-- 6. Utang supplier -->
+          <div class="p-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Utang supplier</span>
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">local_shipping</span>
+            </div>
+            <div>
+              <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">Rp3.250.000</p>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums mt-xs">Jatuh tempo 10-12-2026</p>
+            </div>
+          </div>
+
+          <!-- 7. Status kasir -->
+          <div class="p-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Status kasir</span>
+              <span class="inline-flex px-sm py-xs rounded-full bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container font-label text-label-sm">Aktif</span>
+            </div>
+            <div>
+              <p data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Siti Rahma</p>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums mt-xs">Buka shift 07:30 WIB</p>
+            </div>
+          </div>
+
+          <!-- 8. Status backup terakhir -->
+          <div class="p-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col justify-between gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Status backup terakhir</span>
+              <span class="inline-flex px-sm py-xs rounded-full bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container font-label text-label-sm">Berhasil</span>
+            </div>
+            <div>
+              <p data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">06-12-2026</p>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums mt-xs">04:00 WIB · Otomatis</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Main Operational Grid: Perlu Tindakan + Right Column (Harga di bawah modal & Force Takeover) -->
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-lg items-start">
+
+          <!-- Left 2 cols: Perlu Tindakan -->
+          <section class="xl:col-span-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-lg flex flex-col gap-md">
+            <div class="flex items-center justify-between gap-sm">
+              <div>
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg">Perlu Tindakan</h2>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Permintaan persetujuan kasir (wajib PIN admin 6 digit)</p>
+              </div>
+              <span id="pending-count-badge" class="inline-flex items-center px-md py-xs rounded-full bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container font-label text-label-md tabular-nums">4 menunggu</span>
+            </div>
+
+            <div id="approval-list" class="flex flex-col gap-sm">
+              <!-- Populated by JS -->
+            </div>
+          </section>
+
+          <!-- Right 1 col: Harga di bawah modal + Force Takeover Kasir -->
+          <div class="flex flex-col gap-lg">
+
+            <!-- Warning Panel: Harga di bawah modal (Admin-only, shows cost values) -->
+            <section class="rounded-md bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container p-lg flex flex-col gap-md">
+              <div class="flex items-start gap-sm">
+                <span class="material-symbols-outlined text-[22px] shrink-0 mt-0.5" aria-hidden="true">warning</span>
+                <div>
+                  <h2 data-design-text-token="title-lg" class="font-title text-title-lg">Harga di bawah modal</h2>
+                  <p data-design-text-token="body-md" class="font-body text-body-md mt-xs">Harga jual aktif lebih rendah dari HPP setelah kenaikan harga beli.</p>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-sm">
+                <div class="p-md rounded-md bg-light-surface-container-lowest text-light-on-surface dark:bg-dark-surface-container-low dark:text-dark-on-surface flex flex-col gap-xs">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span data-design-text-token="title-md" class="font-title text-title-md">Minyak Goreng Bimoli 2L</span>
+                    <button type="button" onclick="openProductDetail(&#39;minyak-bimoli&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary underline">Lihat</button>
+                  </div>
+                  <div class="flex items-center justify-between text-body-md tabular-nums">
+                    <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">HPP: Rp37.200</span>
+                    <span class="text-light-error dark:text-dark-error font-semibold">Jual: Rp36.500</span>
+                  </div>
+                </div>
+
+                <div class="p-md rounded-md bg-light-surface-container-lowest text-light-on-surface dark:bg-dark-surface-container-low dark:text-dark-on-surface flex flex-col gap-xs">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span data-design-text-token="title-md" class="font-title text-title-md">Telur Ayam Negeri (per kg)</span>
+                    <button type="button" onclick="openProductDetail(&#39;telur-negeri&#39;)" class="font-label text-label-md text-light-primary dark:text-dark-primary underline">Lihat</button>
+                  </div>
+                  <div class="flex items-center justify-between text-body-md tabular-nums">
+                    <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">HPP: Rp28.500</span>
+                    <span class="text-light-error dark:text-dark-error font-semibold">Jual: Rp28.000</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Force Takeover Kasir (Danger Style) -->
+            <section class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-error dark:border-dark-error p-lg flex flex-col gap-md">
+              <div class="flex items-start gap-sm">
+                <span class="material-symbols-outlined text-[22px] text-light-error dark:text-dark-error shrink-0 mt-0.5" aria-hidden="true">admin_panel_settings</span>
+                <div>
+                  <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Sesi Kasir Aktif</h2>
+                  <p id="active-session-info" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs tabular-nums text-balance">
+                    Kasir: Siti Rahma · Perangkat: Samsung Galaxy A15 · Mulai 07:30 WIB
+                  </p>
+                </div>
+              </div>
+
+              <button type="button" onclick="openTakeoverModal()" class="w-full min-h-[44px] px-lg rounded-md bg-light-error text-light-on-error dark:bg-dark-error dark:text-dark-on-error font-label text-label-lg transition-colors duration-state-change hover:opacity-90">
+                Force Takeover Kasir
+              </button>
+            </section>
+
+          </div>
+        </div>
+      </main>
+
+      <!-- VIEW: PRODUK & DETAIL BATCH FIFO -->
+      <main id="view-produk" class="hidden flex-1 flex-col p-lg lg:p-xl gap-lg max-w-7xl w-full mx-auto">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-sm">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg">Produk &amp; Batch FIFO</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Detail satuan konversi, harga bertingkat, HPP, dan urutan batch FIFO</p>
+          </div>
+        </div>
+
+        <div id="admin-product-list" class="flex flex-col gap-md">
+          <!-- Populated by JS -->
+        </div>
+      </main>
+
+      <!-- VIEW: LAPORAN -->
+      <main id="view-laporan" class="hidden flex-1 flex-col p-lg lg:p-xl gap-lg max-w-7xl w-full mx-auto">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg">Laporan Penjualan &amp; Laba</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Perbandingan kinerja terhadap periode sebelumnya</p>
+          </div>
+          <div class="flex items-center gap-sm flex-wrap">
+            <button type="button" onclick="showToast(&#39;Menyiapkan laporan Excel (.xlsx)…&#39;)" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">table_view</span>
+              <span data-design-text-token="label-lg">Ekspor Excel</span>
+            </button>
+            <button type="button" onclick="showToast(&#39;Menyiapkan laporan PDF…&#39;)" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+              <span data-design-text-token="label-lg">Ekspor PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Report Filter Chips -->
+        <div class="flex items-center gap-sm flex-wrap" role="group" aria-label="Rentang waktu laporan">
+          <button type="button" onclick="setReportPeriod(&#39;Hari ini&#39;)" data-period="Hari ini" class="report-chip min-h-[44px] px-lg rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg">Hari ini</button>
+          <button type="button" onclick="setReportPeriod(&#39;Kemarin&#39;)" data-period="Kemarin" class="report-chip min-h-[44px] px-lg rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface-variant dark:border-dark-outline-variant font-label text-label-lg">Kemarin</button>
+          <button type="button" onclick="setReportPeriod(&#39;7 hari terakhir&#39;)" data-period="7 hari terakhir" class="report-chip min-h-[44px] px-lg rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface-variant dark:border-dark-outline-variant font-label text-label-lg">7 hari terakhir</button>
+          <button type="button" onclick="setReportPeriod(&#39;Bulan ini&#39;)" data-period="Bulan ini" class="report-chip min-h-[44px] px-lg rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface-variant dark:border-dark-outline-variant font-label text-label-lg">Bulan ini</button>
+          <button type="button" onclick="setReportPeriod(&#39;Bulan sebelumnya&#39;)" data-period="Bulan sebelumnya" class="report-chip min-h-[44px] px-lg rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface-variant dark:border-dark-outline-variant font-label text-label-lg">Bulan sebelumnya</button>
+          <button type="button" onclick="setReportPeriod(&#39;Tahun ini&#39;)" data-period="Tahun ini" class="report-chip min-h-[44px] px-lg rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface-variant dark:border-dark-outline-variant font-label text-label-lg">Tahun ini</button>
+          <button type="button" onclick="setReportPeriod(&#39;Rentang khusus&#39;)" data-period="Rentang khusus" class="report-chip min-h-[44px] px-lg rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface-variant dark:border-dark-outline-variant font-label text-label-lg">Rentang khusus</button>
+        </div>
+
+        <!-- Period Comparison Summary -->
+        <div id="report-summary-cards" class="grid grid-cols-1 md:grid-cols-3 gap-md">
+          <!-- Populated by JS -->
+        </div>
+      </main>
+
+      <!-- VIEW: PLACEHOLDER FOR OTHER SIDEBAR ITEMS -->
+      <main id="view-generic" class="hidden flex-1 flex-col p-lg lg:p-xl gap-md max-w-5xl w-full mx-auto">
+        <h1 id="generic-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg">Halaman</h1>
+        <div class="p-xl rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <p id="generic-desc" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"></p>
+        </div>
+      </main>
+
+    </div>
+  </div>
+
+  <!-- Admin 6-Digit PIN Modal for Approval -->
+  <dialog id="admin-pin-modal" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="admin-pin-title" class="w-full max-w-sm rounded-lg bg-light-surface-container-lowest text-light-on-surface dark:bg-dark-surface-container-low dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant p-xl shadow-xl backdrop:bg-light-on-surface/50">
+    <header class="flex items-start justify-between gap-md mb-lg">
+      <div>
+        <h2 id="admin-pin-title" data-design-text-token="title-lg" class="font-title text-title-lg">Konfirmasi PIN Admin</h2>
+        <p id="admin-pin-desc" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs">Masukkan 6 digit PIN admin untuk memproses tindakan ini.</p>
+      </div>
+      <button type="button" onclick="closeAdminPinModal()" aria-label="Tutup dialog" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <div class="flex flex-col items-center gap-lg">
+      <div class="flex items-center justify-center gap-md py-sm" aria-label="PIN 6 digit">
+        <span class="admin-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline"></span>
+        <span class="admin-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline"></span>
+        <span class="admin-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline"></span>
+        <span class="admin-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline"></span>
+        <span class="admin-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline"></span>
+        <span class="admin-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline"></span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-sm w-full max-w-[260px]">
+        <button type="button" onclick="pressAdminPin(&#39;1&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-title-md font-title tabular-nums">1</button>
+        <button type="button" onclick="pressAdminPin(&#39;2&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-title-md font-title tabular-nums">2</button>
+        <button type="button" onclick="pressAdminPin(&#39;3&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-title-md font-title tabular-nums">3</button>
+        <button type="button" onclick="pressAdminPin(&#39;4&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-title-md font-title tabular-nums">4</button>
+        <button type="button" onclick="pressAdminPin(&#39;5&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-title-md font-title tabular-nums">5</button>
+        <button type="button" onclick="pressAdminPin(&#39;6&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-title-md font-title tabular-nums">6</button>
+        <button type="button" onclick="pressAdminPin(&#39;7&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-title-md font-title tabular-nums">7</button>
+        <button type="button" onclick="pressAdminPin(&#39;8&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-title-md font-title tabular-nums">8</button>
+        <button type="button" onclick="pressAdminPin(&#39;9&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-title-md font-title tabular-nums">9</button>
+        <button type="button" onclick="clearAdminPin()" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-label-md font-label text-light-on-surface-variant dark:text-dark-on-surface-variant">Hapus</button>
+        <button type="button" onclick="pressAdminPin(&#39;0&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container text-title-md font-title tabular-nums">0</button>
+        <button type="button" onclick="backspaceAdminPin()" aria-label="Hapus satu digit" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">backspace</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Force Takeover Kasir Modal -->
+  <dialog id="takeover-modal" role="alertdialog" data-component-id="modal-alert" data-component-type="modal" data-component-variant="alert" aria-labelledby="takeover-title" class="w-full max-w-md rounded-lg bg-light-surface-container-lowest text-light-on-surface dark:bg-dark-surface-container-low dark:text-dark-on-surface border border-light-error dark:border-dark-error p-xl shadow-xl backdrop:bg-light-on-surface/50">
+    <header class="flex items-start justify-between gap-md mb-md">
+      <div>
+        <h2 id="takeover-title" data-design-text-token="title-lg" class="font-title text-title-lg text-light-error dark:text-dark-error">Force Takeover Kasir</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs">Mengambil alih sesi aktif Siti Rahma (Samsung Galaxy A15).</p>
+      </div>
+      <button type="button" onclick="closeTakeoverModal()" aria-label="Tutup dialog" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <div class="flex flex-col gap-md mb-lg">
+      <div>
+        <label for="takeover-auth" class="block font-label text-label-lg mb-xs">Kata Sandi / PIN Admin (Autentikasi Ulang)</label>
+        <input id="takeover-auth" type="password" placeholder="Masukkan kata sandi atau PIN admin" class="w-full min-h-[44px] px-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md">
+      </div>
+      <div>
+        <label for="takeover-reason" class="block font-label text-label-lg mb-xs">Alasan Pengambilalihan (Wajib)</label>
+        <textarea id="takeover-reason" rows="3" placeholder="Contoh: Perangkat kasir bermasalah dan shift harus segera ditutup" class="w-full p-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-md"></textarea>
+      </div>
+      <p id="takeover-error" class="hidden font-label text-label-md text-light-error dark:text-dark-error"></p>
+    </div>
+
+    <footer class="flex items-center justify-end gap-sm">
+      <button type="button" onclick="closeTakeoverModal()" class="min-h-[44px] px-lg rounded-md bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-lg">Batal</button>
+      <button type="button" onclick="confirmTakeover()" class="min-h-[44px] px-lg rounded-md bg-light-error text-light-on-error dark:bg-dark-error dark:text-dark-on-error font-label text-label-lg">Ambil Alih Sesi</button>
+    </footer>
+  </dialog>
+
+  <!-- Toast Feedback -->
+  <div id="admin-toast" class="hidden fixed bottom-lg right-lg z-50 px-lg py-md rounded-md bg-light-inverse-surface text-light-inverse-on-surface dark:bg-dark-inverse-surface dark:text-dark-inverse-on-surface shadow-lg font-label text-label-lg"></div>
+
+  <script>
+    const NAV_ITEMS = [
+      { id: 'beranda', label: 'Beranda', icon: 'dashboard' },
+      { id: 'produk', label: 'Produk', icon: 'inventory_2' },
+      { id: 'stok', label: 'Stok & Batch', icon: 'layers' },
+      { id: 'pembelian', label: 'Pembelian', icon: 'shopping_cart' },
+      { id: 'supplier', label: 'Supplier', icon: 'local_shipping' },
+      { id: 'pelanggan', label: 'Pelanggan', icon: 'group' },
+      { id: 'utang', label: 'Utang-Piutang', icon: 'account_balance_wallet' },
+      { id: 'pengeluaran', label: 'Pengeluaran & Anggaran', icon: 'receipt_long' },
+      { id: 'laporan', label: 'Laporan', icon: 'bar_chart' },
+      { id: 'notifikasi', label: 'Notifikasi', icon: 'notifications' },
+      { id: 'pengaturan', label: 'Pengaturan', icon: 'settings' }
+    ];
+
+    let APPROVALS = [
+      { id: 'REQ-01', type: 'Diskon', cashier: 'Siti Rahma', amount: 'Rp15.000', reason: 'Pelanggan tetap beli 2 karung beras', status: 'pending' },
+      { id: 'REQ-02', type: 'Retur', cashier: 'Siti Rahma', amount: 'Rp36.500', reason: 'Kemasan minyak bocor saat diterima', status: 'pending' },
+      { id: 'REQ-03', type: 'Pengeluaran', cashier: 'Siti Rahma', amount: 'Rp25.000', reason: 'Beli plastik kresek ukuran besar', status: 'pending' },
+      { id: 'REQ-04', type: 'Pembayaran Piutang', cashier: 'Siti Rahma', amount: 'Rp45.000', reason: 'Pelunasan piutang Ibu Sari via transfer', status: 'pending' }
+    ];
+
+    const ADMIN_PRODUCTS = [
+      {
+        id: 'minyak-bimoli',
+        sku: 'MYK-002',
+        name: 'Minyak Goreng Bimoli 2L',
+        alias: 'minyak sawit goreng',
+        category: 'Minyak & Lemak',
+        baseUnit: 'pouch',
+        salesUnits: '1 pouch (dasar) · 1 dus = 6 pouch',
+        normalPrice: 36500,
+        wholesaleTiers: 'Grosir ≥ 6 pouch: Rp35.500 · ≥ 12 pouch: Rp34.800',
+        hpp: 37200,
+        minStock: 8,
+        tokoStock: 6,
+        gudangStock: 24,
+        batches: [
+          { code: 'BCH-241102', received: '02-11-2026', expiry: '18-12-2026', qty: '6 pouch', status: 'tersedia' },
+          { code: 'BCH-241128', received: '28-11-2026', expiry: '28-05-2027', qty: '24 pouch', status: 'tersedia' },
+          { code: 'BCH-241005', received: '05-10-2026', expiry: '01-12-2026', qty: '1 pouch', status: 'kedaluwarsa' }
+        ]
+      },
+      {
+        id: 'telur-negeri',
+        sku: 'TLR-004',
+        name: 'Telur Ayam Negeri',
+        alias: 'telor ayam ras',
+        category: 'Protein',
+        baseUnit: 'kg',
+        salesUnits: '1 kg (dasar, min 0,5 kg) · 1 peti = 15 kg',
+        normalPrice: 28000,
+        wholesaleTiers: 'Grosir ≥ 15 kg: Rp27.000/kg',
+        hpp: 28500,
+        minStock: 5,
+        tokoStock: 4.5,
+        gudangStock: 15,
+        batches: [
+          { code: 'BCH-241201', received: '01-12-2026', expiry: '15-12-2026', qty: '4,5 kg', status: 'tersedia' },
+          { code: 'BCH-241205', received: '05-12-2026', expiry: '20-12-2026', qty: '15 kg', status: 'tersedia' },
+          { code: 'BCH-241120', received: '20-11-2026', expiry: '04-12-2026', qty: '0,5 kg', status: 'rusak' },
+          { code: 'BCH-241115', received: '15-11-2026', expiry: '29-11-2026', qty: '0 kg', status: 'habis' }
+        ]
+      },
+      {
+        id: 'beras-pandan',
+        sku: 'BRS-001',
+        name: 'Beras Pandan Wangi',
+        alias: 'beras pulen wangi',
+        category: 'Sembako Pokok',
+        baseUnit: 'kg',
+        salesUnits: '1 kg (dasar) · 1 karung = 5 kg',
+        normalPrice: 16500,
+        wholesaleTiers: 'Grosir ≥ 25 kg: Rp15.800/kg',
+        hpp: 14800,
+        minStock: 10,
+        tokoStock: 24,
+        gudangStock: 60,
+        batches: [
+          { code: 'BCH-241118', received: '18-11-2026', expiry: '18-11-2027', qty: '84 kg', status: 'tersedia' },
+          { code: 'BCH-241110', received: '10-11-2026', expiry: '10-11-2027', qty: '5 kg', status: 'dikarantina' }
+        ]
+      }
+    ];
+
+    const REPORT_DATA = {
+      'Hari ini': { sales: 'Rp2.127.500', deltaRp: '+Rp234.500', deltaPct: '+12,4%', profit: 'Rp348.200', tx: '18' },
+      'Kemarin': { sales: 'Rp1.893.000', deltaRp: '-Rp112.000', deltaPct: '-5,6%', profit: 'Rp301.400', tx: '16' },
+      '7 hari terakhir': { sales: 'Rp14.680.000', deltaRp: '+Rp1.420.000', deltaPct: '+10,7%', profit: 'Rp2.390.000', tx: '124' },
+      'Bulan ini': { sales: 'Rp18.950.000', deltaRp: '+Rp2.150.000', deltaPct: '+12,8%', profit: 'Rp3.110.000', tx: '158' },
+      'Bulan sebelumnya': { sales: 'Rp54.200.000', deltaRp: '+Rp3.800.000', deltaPct: '+7,5%', profit: 'Rp8.640.000', tx: '462' },
+      'Tahun ini': { sales: 'Rp612.400.000', deltaRp: '+Rp48.900.000', deltaPct: '+8,7%', profit: 'Rp97.850.000', tx: '5.180' },
+      'Rentang khusus': { sales: 'Rp8.450.000', deltaRp: '+Rp620.000', deltaPct: '+7,9%', profit: 'Rp1.350.000', tx: '72' }
+    };
+
+    let currentTab = 'beranda';
+    let pendingAction = null;
+    let adminPinBuffer = '';
+
+    function formatRp(num) {
+      return 'Rp' + Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function renderSidebar() {
+      const html = NAV_ITEMS.map(item => {
+        const active = item.id === currentTab;
+        return `
+          <button
+            type="button"
+            onclick="switchAdminTab('${item.id}')"
+            class="flex items-center gap-md min-h-[44px] px-md rounded-md font-label text-label-lg text-left transition-colors duration-state-change ${active ? 'bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container' : 'text-light-on-surface-variant hover:bg-light-surface-container dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container'}"
+          >
+            <span class="material-symbols-outlined text-[20px]" style="${active ? "font-variation-settings: 'FILL' 1;" : ''}" aria-hidden="true">${item.icon}</span>
+            <span data-design-text-token="label-lg">${item.label}</span>
+          </button>`;
+      }).join('');
+      document.getElementById('desktop-sidebar-nav').innerHTML = html;
+      document.getElementById('mobile-sidebar-nav').innerHTML = html;
+    }
+
+    function renderApprovals() {
+      const container = document.getElementById('approval-list');
+      const pendingCount = APPROVALS.filter(a => a.status === 'pending').length;
+      document.getElementById('pending-count-badge').textContent = `${pendingCount} menunggu`;
+
+      container.innerHTML = APPROVALS.map(req => {
+        const badge = req.status === 'approved'
+          ? `<span class="inline-flex px-sm py-xs rounded-full bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container font-label text-label-md">Disetujui</span>`
+          : req.status === 'rejected'
+          ? `<span class="inline-flex px-sm py-xs rounded-full bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container font-label text-label-md">Ditolak</span>`
+          : `<div class="flex items-center gap-xs shrink-0">
+              <button type="button" onclick="requestPinForApproval('${req.id}', 'rejected')" class="min-h-[44px] px-md rounded-md bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container font-label text-label-lg">Tolak</button>
+              <button type="button" onclick="requestPinForApproval('${req.id}', 'approved')" class="min-h-[44px] px-md rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg">Setujui</button>
+            </div>`;
+
+        return `
+          <div class="p-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center gap-sm flex-wrap">
+                <span class="inline-flex px-sm py-xs rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm">${req.type}</span>
+                <span class="font-title text-title-md tabular-nums">${req.amount}</span>
+                <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">oleh ${req.cashier}</span>
+              </div>
+              <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">${req.reason}</p>
+            </div>
+            ${badge}
+          </div>`;
+      }).join('');
+    }
+
+    function getBatchBadge(status) {
+      if (status === 'tersedia') return 'bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container';
+      if (status === 'kedaluwarsa' || status === 'rusak') return 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container';
+      if (status === 'dikarantina') return 'bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container';
+      return 'bg-light-surface-container-highest text-light-on-surface-variant dark:bg-dark-surface-container-highest dark:text-dark-on-surface-variant';
+    }
+
+    function renderAdminProducts() {
+      const container = document.getElementById('admin-product-list');
+      container.innerHTML = ADMIN_PRODUCTS.map(p => {
+        const belowCost = p.normalPrice < p.hpp;
+        return `
+          <article id="prod-${p.id}" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-lg flex flex-col gap-md">
+            <div class="flex flex-col md:flex-row md:items-start justify-between gap-md pb-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+              <div class="flex flex-col gap-xs">
+                <div class="flex items-center gap-sm flex-wrap">
+                  <span class="font-mono text-mono-sm px-sm py-xs rounded DEFAULT bg-light-surface-container dark:bg-dark-surface-container">${p.sku}</span>
+                  <h2 class="font-title text-title-lg">${p.name}</h2>
+                  ${belowCost ? `<span class="inline-flex px-sm py-xs rounded-full bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container font-label text-label-md">Harga di bawah modal</span>` : ''}
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Alias: ${p.alias} · Kategori: ${p.category}</p>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Satuan: ${p.salesUnits}</p>
+              </div>
+              <div class="flex flex-col md:items-end gap-xs tabular-nums">
+                <p class="font-title text-title-md">Harga Normal: ${formatRp(p.normalPrice)} / ${p.baseUnit}</p>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">${p.wholesaleTiers}</p>
+                <p class="font-label text-label-lg ${belowCost ? 'text-light-error dark:text-dark-error' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}">HPP (Modal): ${formatRp(p.hpp)} · Min. Stok: ${p.minStock} · Toko: ${p.tokoStock} · Gudang: ${p.gudangStock}</p>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-sm">
+                <h3 class="font-label text-label-lg">Daftar Batch (Konsumsi FIFO berdasarkan tanggal terima)</h3>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <th class="py-sm pr-md font-medium">Kode Batch</th>
+                      <th class="py-sm pr-md font-medium">Tgl Terima</th>
+                      <th class="py-sm pr-md font-medium">Kedaluwarsa</th>
+                      <th class="py-sm pr-md font-medium">Sisa</th>
+                      <th class="py-sm font-medium">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant text-body-md tabular-nums">
+                    ${p.batches.map(b => `
+                      <tr>
+                        <td class="py-sm pr-md font-mono text-mono-sm">${b.code}</td>
+                        <td class="py-sm pr-md">${b.received}</td>
+                        <td class="py-sm pr-md">${b.expiry}</td>
+                        <td class="py-sm pr-md">${b.qty}</td>
+                        <td class="py-sm"><span class="inline-flex px-sm py-xs rounded-full font-label text-label-sm ${getBatchBadge(b.status)}">${b.status}</span></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function setReportPeriod(period) {
+      document.querySelectorAll('.report-chip').forEach(btn => {
+        const active = btn.dataset.period === period;
+        btn.className = active
+          ? 'report-chip min-h-[44px] px-lg rounded-full bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg'
+          : 'report-chip min-h-[44px] px-lg rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface-variant dark:border-dark-outline-variant font-label text-label-lg';
+      });
+      const d = REPORT_DATA[period];
+      const isNeg = d.deltaRp.startsWith('-');
+      const deltaClass = isNeg ? 'text-light-error dark:text-dark-error' : 'text-light-success dark:text-dark-success';
+      document.getElementById('report-summary-cards').innerHTML = `
+        <div class="p-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <p class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Total Penjualan (${period})</p>
+          <p class="font-headline text-headline-lg tabular-nums mt-xs">${d.sales}</p>
+          <p class="font-label text-label-md ${deltaClass} tabular-nums mt-xs">${d.deltaRp} (${d.deltaPct}) vs periode sebelumnya</p>
+        </div>
+        <div class="p-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <p class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Estimasi Laba Kotor</p>
+          <p class="font-headline text-headline-lg text-light-primary dark:text-dark-primary tabular-nums mt-xs">${d.profit}</p>
+          <p class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs">Berdasarkan HPP batch FIFO</p>
+        </div>
+        <div class="p-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <p class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Jumlah Transaksi</p>
+          <p class="font-headline text-headline-lg tabular-nums mt-xs">${d.tx}</p>
+          <p class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs">Semua metode pembayaran</p>
+        </div>
+      `;
+    }
+
+    function switchAdminTab(tabId) {
+      currentTab = tabId;
+      renderSidebar();
+      document.getElementById('mobile-drawer').classList.add('hidden');
+
+      ['view-beranda', 'view-produk', 'view-laporan', 'view-generic'].forEach(v => {
+        const el = document.getElementById(v);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      });
+
+      if (tabId === 'beranda') {
+        document.getElementById('view-beranda').classList.remove('hidden');
+        document.getElementById('view-beranda').classList.add('flex');
+      } else if (tabId === 'produk' || tabId === 'stok') {
+        document.getElementById('view-produk').classList.remove('hidden');
+        document.getElementById('view-produk').classList.add('flex');
+      } else if (tabId === 'laporan') {
+        document.getElementById('view-laporan').classList.remove('hidden');
+        document.getElementById('view-laporan').classList.add('flex');
+      } else {
+        const item = NAV_ITEMS.find(n => n.id === tabId);
+        document.getElementById('generic-title').textContent = item ? item.label : 'Halaman';
+        document.getElementById('generic-desc').textContent = `Daftar dan pengelolaan data ${item ? item.label.toLowerCase() : ''} Toko Sembako.`;
+        document.getElementById('view-generic').classList.remove('hidden');
+        document.getElementById('view-generic').classList.add('flex');
+      }
+    }
+
+    function openProductDetail(prodId) {
+      switchAdminTab('produk');
+      const el = document.getElementById(`prod-${prodId}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function toggleMobileDrawer() {
+      document.getElementById('mobile-drawer').classList.toggle('hidden');
+    }
+
+    function toggleProfileMenu() {
+      const menu = document.getElementById('admin-profile-menu');
+      const btn = document.getElementById('admin-profile-btn');
+      const isHidden = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !isHidden);
+      btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      document.documentElement.classList.toggle('light');
+    }
+
+    // PIN Approval
+    function requestPinForApproval(reqId, decision) {
+      pendingAction = { reqId, decision };
+      adminPinBuffer = '';
+      updateAdminPinDots();
+      document.getElementById('admin-pin-modal').showModal();
+    }
+
+    function closeAdminPinModal() {
+      document.getElementById('admin-pin-modal').close();
+    }
+
+    function pressAdminPin(d) {
+      if (adminPinBuffer.length >= 6) return;
+      adminPinBuffer += d;
+      updateAdminPinDots();
+      if (adminPinBuffer.length === 6 && pendingAction) {
+        setTimeout(() => {
+          const item = APPROVALS.find(a => a.id === pendingAction.reqId);
+          if (item) item.status = pendingAction.decision;
+          closeAdminPinModal();
+          renderApprovals();
+          showToast(pendingAction.decision === 'approved' ? 'Permintaan disetujui' : 'Permintaan ditolak');
+          pendingAction = null;
+        }, 150);
+      }
+    }
+
+    function backspaceAdminPin() {
+      adminPinBuffer = adminPinBuffer.slice(0, -1);
+      updateAdminPinDots();
+    }
+
+    function clearAdminPin() {
+      adminPinBuffer = '';
+      updateAdminPinDots();
+    }
+
+    function updateAdminPinDots() {
+      document.querySelectorAll('.admin-pin-dot').forEach((dot, i) => {
+        if (i < adminPinBuffer.length) {
+          dot.classList.add('bg-light-primary', 'border-light-primary', 'dark:bg-dark-primary', 'dark:border-dark-primary');
+        } else {
+          dot.classList.remove('bg-light-primary', 'border-light-primary', 'dark:bg-dark-primary', 'dark:border-dark-primary');
+        }
+      });
+    }
+
+    // Force Takeover
+    function openTakeoverModal() {
+      document.getElementById('takeover-auth').value = '';
+      document.getElementById('takeover-reason').value = '';
+      document.getElementById('takeover-error').classList.add('hidden');
+      document.getElementById('takeover-modal').showModal();
+    }
+
+    function closeTakeoverModal() {
+      document.getElementById('takeover-modal').close();
+    }
+
+    function confirmTakeover() {
+      const auth = document.getElementById('takeover-auth').value.trim();
+      const reason = document.getElementById('takeover-reason').value.trim();
+      const err = document.getElementById('takeover-error');
+      if (!auth || !reason) {
+        err.textContent = 'Kata sandi/PIN admin dan alasan pengambilalihan wajib diisi.';
+        err.classList.remove('hidden');
+        return;
+      }
+      closeTakeoverModal();
+      document.getElementById('active-session-info').textContent = 'Sesi diambil alih oleh Admin (Hendra Wijaya) · 06-12-2026, 09:46 WIB';
+      showToast('Sesi kasir berhasil diambil alih');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('admin-toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    // Init
+    renderSidebar();
+    renderApprovals();
+    renderAdminProducts();
+    setReportPeriod('Hari ini');
+  </script>
+
+
+</body></html>

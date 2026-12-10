@@ -1,30 +1,58 @@
-import { act, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { supabase } from "../lib/supabase";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import {
-  ensureOnline,
-  probeBackend,
-  useConnectionStatus,
-} from "./statusService";
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
-vi.mock("../lib/supabase", () => ({
-  supabase: {
-    from: vi.fn(),
-  },
-}));
-
-function mockProbe(response: { error: unknown; status: number }) {
-  const abortSignal = vi.fn().mockResolvedValue(response);
-  vi.mocked(supabase.from).mockReturnValue({
-    select: vi.fn().mockReturnValue({
-      limit: vi.fn().mockReturnValue({ abortSignal }),
+const fetchMock = vi.fn(
+  async (_input: RequestInfo | URL, _init?: RequestInit) =>
+    new Response("[]", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
     }),
-  } as never);
-  return abortSignal;
+);
+let service!: typeof import("./statusService");
+
+beforeAll(async () => {
+  vi.stubEnv("VITE_SUPABASE_URL", "https://test.supabase.invalid");
+  vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "public-test-key");
+  vi.stubGlobal("fetch", fetchMock);
+  vi.resetModules();
+  service = await import("./statusService");
+});
+
+function respondWith(...responses: Array<number | "reject" | "pending">) {
+  let responseIndex = 0;
+  fetchMock.mockReset();
+  fetchMock.mockImplementation(async (_input, init) => {
+    const response = responses[Math.min(responseIndex++, responses.length - 1)];
+    if (response === "reject") {
+      throw new TypeError("Failed to fetch");
+    }
+    if (response === "pending") {
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () =>
+          reject(new DOMException("Aborted", "AbortError")),
+        );
+      });
+    }
+    const status = response ?? 200;
+    return new Response(status < 400 ? "[]" : JSON.stringify({ message: "Probe failed" }), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  });
+  return fetchMock;
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  respondWith(200);
 });
 
 afterEach(() => {
@@ -32,148 +60,99 @@ afterEach(() => {
 });
 
 describe("statusService", () => {
-  it("mengembalikan offline untuk respons status 0", async () => {
-    mockProbe({ error: { message: "network failure" }, status: 0 });
-    await expect(probeBackend()).resolves.toBe("offline");
+  it("mengonfirmasi endpoint backend lewat fetch ke tabel roles", async () => {
+    const request = respondWith(403);
+
+    await expect(service.probeBackend()).resolves.toBe("online");
+    expect(request).toHaveBeenCalledOnce();
+    expect(String(request.mock.calls[0][0])).toContain("/rest/v1/roles");
   });
 
-  it("mengembalikan offline untuk error jaringan", async () => {
-    vi.mocked(supabase.from).mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        limit: vi.fn().mockReturnValue({
-          abortSignal: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
-        }),
-      }),
-    } as never);
-    await expect(probeBackend()).resolves.toBe("offline");
-  });
+  it("mengembalikan offline saat fetch gagal atau timeout", async () => {
+    respondWith("reject");
+    await expect(service.probeBackend()).resolves.toBe("offline");
 
-  it("mengembalikan offline saat timeout", async () => {
     vi.useFakeTimers();
-    vi.mocked(supabase.from).mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        limit: vi.fn().mockReturnValue({
-          abortSignal: vi.fn().mockReturnValue(new Promise(() => undefined)),
-        }),
-      }),
-    } as never);
-
-    const resultPromise = probeBackend();
-    await vi.advanceTimersByTimeAsync(8000);
-    await expect(resultPromise).resolves.toBe("offline");
+    const request = respondWith("pending");
+    const result = service.probeBackend();
+    await vi.advanceTimersByTimeAsync(4000);
+    await expect(result).resolves.toBe("offline");
+    expect(request.mock.calls[0][1]?.signal?.aborted).toBe(true);
   });
 
-  it("mengembalikan online untuk 403", async () => {
-    mockProbe({ error: { message: "Forbidden" }, status: 403 });
-    await expect(probeBackend()).resolves.toBe("online");
+  it("mengembalikan server-error untuk respons 5xx", async () => {
+    respondWith(503);
+    await expect(service.probeBackend()).resolves.toBe("server-error");
   });
 
-  it("mengembalikan server-error untuk status 500", async () => {
-    mockProbe({ error: { message: "Server error" }, status: 500 });
-    await expect(probeBackend()).resolves.toBe("server-error");
+  it("meminta server pada setiap tindakan penting", async () => {
+    const request = respondWith(200, 503);
+    await expect(service.ensureOnline()).resolves.toBe(true);
+    await expect(service.ensureOnline()).resolves.toBe(false);
+    expect(request).toHaveBeenCalledTimes(2);
   });
 
-  it("ensureOnline selalu memanggil server dan hanya true saat online", async () => {
-    const abortSignal = mockProbe({ error: null, status: 200 });
-    await expect(ensureOnline()).resolves.toBe(true);
-    expect(abortSignal).toHaveBeenCalledTimes(1);
-
-    mockProbe({ error: { message: "offline" }, status: 0 });
-    await expect(ensureOnline()).resolves.toBe(false);
-  });
-
-  it("klik memicu cek dan cek berjalan menolak cek kedua", async () => {
-    let resolveProbe: ((value: { error: null; status: number }) => void) | undefined;
-    vi.mocked(supabase.from).mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        limit: vi.fn().mockReturnValue({
-          abortSignal: vi.fn().mockReturnValue(
-            new Promise((resolve) => {
-              resolveProbe = resolve;
-            }),
-          ),
-        }),
-      }),
-    } as never);
+  it("baru menandai terputus setelah dua probe gagal dan pulih pada probe sukses", async () => {
+    respondWith(503, 503, 200);
 
     function TestComponent() {
-      const { status } = useConnectionStatus();
-      return <div data-testid="status">{status}</div>;
-    }
-
-    render(<TestComponent />);
-    await act(async () => Promise.resolve());
-    expect(supabase.from).toHaveBeenCalledTimes(1);
-
-    window.dispatchEvent(new PointerEvent("pointerdown"));
-    window.dispatchEvent(new PointerEvent("pointerdown"));
-    expect(supabase.from).toHaveBeenCalledTimes(1);
-
-    resolveProbe?.({ error: null, status: 200 });
-  });
-
-  it("interval 5 menit memicu pemeriksaan", async () => {
-    vi.useFakeTimers();
-    mockProbe({ error: null, status: 200 });
-
-    function TestComponent() {
-      useConnectionStatus();
-      return null;
-    }
-
-    render(<TestComponent />);
-    await act(async () => Promise.resolve());
-    expect(supabase.from).toHaveBeenCalledTimes(1);
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(300000);
-    });
-    expect(supabase.from).toHaveBeenCalledTimes(2);
-  });
-
-  it("listener dan interval dibersihkan saat unmount", async () => {
-    vi.useFakeTimers();
-    mockProbe({ error: null, status: 200 });
-    const removeListener = vi.spyOn(window, "removeEventListener");
-
-    function TestComponent() {
-      useConnectionStatus();
-      return null;
-    }
-
-    const { unmount } = render(<TestComponent />);
-    await act(async () => Promise.resolve());
-    unmount();
-
-    expect(removeListener).toHaveBeenCalledWith(
-      "pointerdown",
-      expect.any(Function),
-    );
-  });
-
-  it("status berubah tidak memasang ulang listener", async () => {
-    mockProbe({ error: null, status: 200 });
-    const addListener = vi.spyOn(window, "addEventListener");
-
-    function TestComponent() {
-      const { status, checkConnection } = useConnectionStatus();
+      const { status, checkConnection } = service.useConnectionStatus();
       return (
-        <button onClick={() => void checkConnection()}>{status}</button>
+        <>
+          <output>{status}</output>
+          <button onClick={() => void checkConnection()}>Cek lagi</button>
+        </>
       );
     }
 
     render(<TestComponent />);
-    await act(async () => Promise.resolve());
-    const callsAfterMount = addListener.mock.calls.filter(
-      ([type]) => type === "pointerdown",
-    ).length;
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(screen.getByText("online")).toBeInTheDocument();
+
+    expect(await screen.findByText("server-error")).toBeInTheDocument();
 
     await act(async () => {
-      screen.getByRole("button").click();
+      screen.getByRole("button", { name: "Cek lagi" }).click();
     });
+    await waitFor(() => expect(screen.getByText("online")).toBeInTheDocument());
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
 
-    expect(
-      addListener.mock.calls.filter(([type]) => type === "pointerdown").length,
-    ).toBe(callsAfterMount);
+  it("memeriksa saat event koneksi, tab aktif, dan interval, bukan setiap klik", async () => {
+    respondWith(200);
+
+    function TestComponent() {
+      service.useConnectionStatus(500);
+      return <button>Aksi</button>;
+    }
+
+    render(<TestComponent />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+      window.dispatchEvent(new PointerEvent("pointerdown"));
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    const now = Date.now();
+    const dateNow = vi.spyOn(Date, "now").mockReturnValue(now);
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
+    await act(async () => {
+      dateNow.mockReturnValue(now + 15000);
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    dateNow.mockRestore();
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
   });
 });

@@ -22,7 +22,7 @@ const ROLE_LABEL: Record<RoleCode, string> = {
 };
 
 interface RoleRouteProps {
-  allow: RoleCode[];
+  allow: readonly RoleCode[];
   children: ReactNode;
 }
 

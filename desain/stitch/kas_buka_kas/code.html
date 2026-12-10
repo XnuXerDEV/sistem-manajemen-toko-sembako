@@ -1,0 +1,326 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buka Kas — Toko Sembako</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#00514D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F6B66',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#486461',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CAE9E5',
+        'light-on-secondary-container': '#193533',
+        'light-success': '#146C2E',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#D3F2D8',
+        'light-on-success-container': '#0A3817',
+        'light-warning': '#8C5000',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFE8C2',
+        'light-on-warning-container': '#4A2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#F7FAF8',
+        'light-on-background': '#181C1C',
+        'light-surface': '#F7FAF8',
+        'light-surface-dim': '#D7DBD9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4F3',
+        'light-surface-container': '#EBEEED',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E0E3E2',
+        'light-on-surface': '#181C1C',
+        'light-surface-variant': '#DAE5E3',
+        'light-on-surface-variant': '#3F4947',
+        'light-outline': '#6F7978',
+        'light-outline-variant': '#BEC9C7',
+        'light-inverse-surface': '#2D3131',
+        'light-inverse-on-surface': '#EEF1F0',
+        'light-inverse-primary': '#87D4CE',
+        'dark-primary': '#87D4CE',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#0F6B66',
+        'dark-on-primary-container': '#E0F7F5',
+        'dark-secondary': '#AFCCC9',
+        'dark-on-secondary': '#193533',
+        'dark-secondary-container': '#304C49',
+        'dark-on-secondary-container': '#E0F2F0',
+        'dark-success': '#7CDA8D',
+        'dark-on-success': '#003912',
+        'dark-success-container': '#0F5223',
+        'dark-on-success-container': '#C8F7D0',
+        'dark-warning': '#FFB951',
+        'dark-on-warning': '#462A00',
+        'dark-warning-container': '#653E00',
+        'dark-on-warning-container': '#FFE8C2',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E2',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#181C1C',
+        'dark-surface-container': '#1C2020',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323635',
+        'dark-on-surface': '#E0E3E2',
+        'dark-surface-variant': '#3F4947',
+        'dark-on-surface-variant': '#BEC9C7',
+        'dark-outline': '#889391',
+        'dark-outline-variant': '#3F4947',
+        'dark-inverse-surface': '#E0E3E2',
+        'dark-inverse-on-surface': '#2D3131',
+        'dark-inverse-primary': '#0C6A65',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col bg-light-surface dark:bg-dark-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant px-lg py-sm">
+      <div class="flex items-center justify-between gap-sm min-h-[44px]">
+        <div class="flex items-center gap-sm min-w-0">
+          <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">storefront</span>
+          </div>
+          <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface truncate">Toko Sembako</h1>
+        </div>
+        <div class="flex items-center gap-xs shrink-0">
+          <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container font-label text-label-md">
+            <span class="w-2 h-2 rounded-full bg-light-success dark:bg-dark-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-md">Terhubung</span>
+          </span>
+          <button type="button" onclick="toggleTheme()" aria-label="Ubah tema" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col p-lg gap-lg pb-24 max-w-md w-full mx-auto">
+      <div>
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md">Buka Kas</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">06-12-2026 · Kasir: Siti Rahma</p>
+      </div>
+
+      <!-- Soft Reminder Banner (not a blocker) -->
+      <div class="p-md rounded-md bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container flex items-center gap-sm">
+        <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">schedule</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">Pengingat buka kas: 03.00 WIB</span>
+      </div>
+
+      <!-- Opening Balance Form -->
+      <section class="p-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-lg">
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Saldo Awal Laci</span>
+          <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">Rp0</p>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="modal-kembalian" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Modal Kas Kembalian (Opsional)</label>
+          <div class="relative flex items-center">
+            <span class="absolute left-md font-title text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Rp</span>
+            <input id="modal-kembalian" type="number" min="0" step="1000" value="0" class="w-full min-h-[48px] pl-[44px] pr-md rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface dark:border-dark-outline-variant font-title text-title-md tabular-nums focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary">
+          </div>
+          <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Bukan omzet atau pendapatan.</p>
+        </div>
+
+        <button type="button" onclick="openPinDialog()" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full min-h-[48px] px-lg rounded-md bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90">
+          <span data-design-text-token="label-lg">Buka Kas</span>
+        </button>
+      </section>
+
+      <!-- Success State (after PIN) -->
+      <div id="open-success" class="hidden p-lg rounded-md bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container flex-col gap-xs">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+          <span class="font-title text-title-md">Sesi Kas Dibuka</span>
+        </div>
+        <p id="open-success-desc" class="font-body text-body-md tabular-nums"></p>
+      </div>
+    </main>
+
+    <!-- Bottom Navigation (Kas active) -->
+    <nav aria-label="Navigasi kasir" class="fixed bottom-0 left-0 right-0 z-20 h-[64px] bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-t border-light-outline-variant dark:border-dark-outline-variant grid grid-cols-5 items-center">
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">point_of_sale</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Penjualan</span>
+      </button>
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">receipt_long</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Riwayat</span>
+      </button>
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">group</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Pelanggan</span>
+      </button>
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-primary dark:text-dark-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">account_balance_wallet</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Kas</span>
+      </button>
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Notifikasi</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- PIN Confirmation Modal -->
+  <dialog id="pin-dialog" class="w-full max-w-sm rounded-lg bg-light-surface-container-lowest text-light-on-surface dark:bg-dark-surface-container-low dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant p-xl shadow-xl backdrop:bg-light-on-surface/50">
+    <header class="flex items-start justify-between gap-md mb-lg">
+      <div>
+        <h2 data-design-text-token="title-lg" class="font-title text-title-lg">Konfirmasi PIN Kasir</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs">Masukkan 6 digit PIN untuk membuka sesi kas.</p>
+      </div>
+      <button type="button" onclick="document.getElementById(&#39;pin-dialog&#39;).close()" aria-label="Tutup dialog" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full hover:bg-light-surface-container dark:hover:bg-dark-surface-container">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <div class="flex flex-col items-center gap-lg">
+      <div class="flex items-center justify-center gap-md">
+        <span class="open-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline"></span>
+        <span class="open-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline"></span>
+        <span class="open-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline"></span>
+        <span class="open-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline"></span>
+        <span class="open-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline"></span>
+        <span class="open-pin-dot w-4 h-4 rounded-full border-2 border-light-outline dark:border-dark-outline"></span>
+      </div>
+      <div class="grid grid-cols-3 gap-sm w-full max-w-[260px]">
+        <button type="button" onclick="pressPin(&#39;1&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container font-title text-title-md tabular-nums">1</button>
+        <button type="button" onclick="pressPin(&#39;2&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container font-title text-title-md tabular-nums">2</button>
+        <button type="button" onclick="pressPin(&#39;3&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container font-title text-title-md tabular-nums">3</button>
+        <button type="button" onclick="pressPin(&#39;4&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container font-title text-title-md tabular-nums">4</button>
+        <button type="button" onclick="pressPin(&#39;5&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container font-title text-title-md tabular-nums">5</button>
+        <button type="button" onclick="pressPin(&#39;6&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container font-title text-title-md tabular-nums">6</button>
+        <button type="button" onclick="pressPin(&#39;7&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container font-title text-title-md tabular-nums">7</button>
+        <button type="button" onclick="pressPin(&#39;8&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container font-title text-title-md tabular-nums">8</button>
+        <button type="button" onclick="pressPin(&#39;9&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container font-title text-title-md tabular-nums">9</button>
+        <button type="button" onclick="clearPin()" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-md">Hapus</button>
+        <button type="button" onclick="pressPin(&#39;0&#39;)" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container font-title text-title-md tabular-nums">0</button>
+        <button type="button" onclick="backspacePin()" aria-label="Hapus satu digit" class="min-h-[48px] rounded-md bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">backspace</span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    let pin = '';
+    function openPinDialog() {
+      pin = '';
+      updateDots();
+      document.getElementById('pin-dialog').showModal();
+    }
+    function pressPin(d) {
+      if (pin.length >= 6) return;
+      pin += d;
+      updateDots();
+      if (pin.length === 6) {
+        setTimeout(() => {
+          document.getElementById('pin-dialog').close();
+          const modalVal = parseInt(document.getElementById('modal-kembalian').value || '0', 10) || 0;
+          const formatted = 'Rp' + modalVal.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+          document.getElementById('open-success-desc').textContent = `Modal kas kembalian: ${formatted} · 06-12-2026, 07:30 WIB`;
+          const el = document.getElementById('open-success');
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        }, 150);
+      }
+    }
+    function backspacePin() { pin = pin.slice(0, -1); updateDots(); }
+    function clearPin() { pin = ''; updateDots(); }
+    function updateDots() {
+      document.querySelectorAll('.open-pin-dot').forEach((dot, i) => {
+        dot.classList.toggle('bg-light-primary', i < pin.length);
+        dot.classList.toggle('border-light-primary', i < pin.length);
+        dot.classList.toggle('dark:bg-dark-primary', i < pin.length);
+        dot.classList.toggle('dark:border-dark-primary', i < pin.length);
+      });
+    }
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      document.documentElement.classList.toggle('light');
+    }
+  </script>
+
+
+</body></html>
