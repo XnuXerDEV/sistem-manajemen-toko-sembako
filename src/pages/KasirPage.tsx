@@ -22,6 +22,7 @@ export function KasirPage() {
   const [session, setSession] = useState<CashierSessionInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const { status: connectionStatus } = useConnectionIndicator();
 
   useEffect(() => {
@@ -31,6 +32,7 @@ export function KasirPage() {
   async function checkSession() {
     setLoading(true);
     setError(null);
+    setErrorCode(null);
     try {
       const activeSession = await validateCashierSession();
       setSession(activeSession);
@@ -55,13 +57,20 @@ export function KasirPage() {
   async function handleOpenSession() {
     setLoading(true);
     setError(null);
+    setErrorCode(null);
     try {
       const newSession = await openCashierSession();
       setSession(newSession);
     } catch (err) {
-      if (err instanceof CashierSessionError) {
+      if (
+        err instanceof CashierSessionError &&
+        err.code &&
+        err.info.kind !== "unexpected"
+      ) {
+        setErrorCode(err.code ?? null);
         setError(err.info.message);
       } else {
+        setErrorCode(null);
         setError("Gagal membuka sesi kasir.");
       }
     } finally {
@@ -94,6 +103,25 @@ export function KasirPage() {
   }
 
   if (!session) {
+    if (errorCode === "SES04") {
+      return (
+        <Card className="mx-auto max-w-xl border-warning/40">
+          <div className="flex flex-col items-center py-6 text-center">
+            <StatusBadge kind="warning" className="mb-4">
+              Konflik sesi
+            </StatusBadge>
+            <h1 className="text-2xl font-semibold text-on-surface">
+              Konflik Sesi Kasir
+            </h1>
+            <p className="mt-3 max-w-md text-sm leading-6 text-on-surface-variant">
+              Sesi kasir sedang aktif di perangkat lain. Pemilik atau admin
+              harus melakukan Force Takeover sebelum Anda membuka sesi baru.
+            </p>
+          </div>
+        </Card>
+      );
+    }
+
     return (
       <Card className="mx-auto max-w-xl">
         <div className="flex flex-col items-center py-6 text-center">

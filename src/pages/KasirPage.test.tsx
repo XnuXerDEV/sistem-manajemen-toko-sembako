@@ -3,13 +3,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { KasirPage } from "./KasirPage";
 import {
   validateCashierSession,
+  openCashierSession,
   CashierSessionError,
 } from "../services/cashierService";
 import { useConnectionIndicator } from "../components/connectionContext";
 
 vi.mock("../services/cashierService", () => ({
   CashierSessionError: class CashierSessionError extends Error {
-    info = { kind: "unexpected", message: "Kesalahan sesi" };
+    info: { kind: string; message: string };
+    code?: string;
+    constructor(
+      info: { kind: string; message: string },
+      code?: string,
+    ) {
+      super(info.message);
+      this.info = info;
+      this.code = code;
+    }
   },
   validateCashierSession: vi.fn(),
   openCashierSession: vi.fn(),
@@ -21,6 +31,7 @@ vi.mock("../components/connectionContext", () => ({
 }));
 
 const mockedValidate = vi.mocked(validateCashierSession);
+const mockedOpen = vi.mocked(openCashierSession);
 const mockedUseConnectionIndicator = vi.mocked(useConnectionIndicator);
 
 beforeEach(() => {
@@ -88,5 +99,37 @@ describe("KasirPage", () => {
     expect(
       await screen.findByRole("button", { name: "Buka Sesi Sekarang" }),
     ).toBeDisabled();
+  });
+
+  it("menampilkan kartu konflik khusus saat open ditolak SES04", async () => {
+    mockedValidate.mockRejectedValue(
+      new CashierSessionError({
+        kind: "cashier-session-conflict",
+        message: "Tidak ada sesi kasir aktif untuk pengguna ini.",
+      }),
+    );
+    mockedOpen.mockRejectedValue(
+      new CashierSessionError(
+        {
+          kind: "cashier-session-conflict",
+          message: "Sudah ada sesi kasir aktif milik pengguna lain.",
+        },
+        "SES04",
+      ),
+    );
+
+    render(<KasirPage />);
+    await screen.findByRole("button", { name: "Buka Sesi Sekarang" });
+    screen.getByRole("button", { name: "Buka Sesi Sekarang" }).click();
+
+    expect(
+      await screen.findByRole("heading", { name: "Konflik Sesi Kasir" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Sesi kasir sedang aktif di perangkat lain. Pemilik atau admin harus melakukan Force Takeover sebelum Anda membuka sesi baru.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Gagal membuka sesi kasir.")).not.toBeInTheDocument();
   });
 });

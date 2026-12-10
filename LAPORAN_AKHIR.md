@@ -1,3 +1,19 @@
+## 2026-12-10 15:33 WIB — Force Takeover mengosongkan kursi sesi kasir
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/8-ui-foundation-4d0 @ ca96051 (sebelum commit tugas ini)
+- Dikerjakan:
+  - Membuat migration `20261210152000_force_takeover_release_slot.sql`: signature RPC tetap, OWNER/ADMIN dan alasan tetap diwajibkan, re-auth password maksimal 300 detik tetap ditegakkan, sesi ACTIVE (jika ada) direvoke, epoch naik satu, guard dikosongkan, tidak membuat sesi pelaku. Sesi ACTIVE dicari langsung di tabel (dibatasi indeks unik ke satu baris), sehingga tetap direvoke meski pointer guard tidak konsisten. Jika tak ada sesi aktif, hasil sukses mengembalikan `revoked_session_id: null`, epoch tetap naik satu dan guard tetap NULL.
+  - Audit sukses kini mencatat aktor melalui helper audit, alasan, sesi yang dicabut (atau NULL), serta epoch sebelum/sesudah. Tidak mengubah GRANT/REVOKE; `CREATE OR REPLACE` mempertahankan ACL, SECURITY DEFINER dan `search_path` tetap.
+  - Memperbarui `foundation_verify.sql`: pemeriksaan 63 menegaskan sukses tanpa sesi baru untuk pelaku; tambah 64–75 untuk takeover OWNER/ADMIN, penolakan CASHIER/alasan kosong, revoke/aktor/alasan/ended_at, epoch dan guard, fencing token lama, pembukaan baru oleh kasir, serta audit. Pemeriksaan 64 sengaja menguji sesi ACTIVE saat pointer guard NULL. Pemeriksaan 98 untuk exception blok dan ringkasan tetap nomor terbesar, 99.
+  - Mengubah hasil `forceTakeoverSession` dan halaman Admin agar menyebut sesi lama dicabut/tidak ada sesi lama, epoch baru, dan kasir dapat membuka sesi; memperbaiki keterangan tindakan agar tidak mengklaim Admin memegang sesi.
+  - Memetakan kode RPC buka sesi SES01–SES04 lewat helper error yang ada. SES04 menampilkan kartu “Konflik Sesi Kasir” dengan instruksi meminta OWNER/ADMIN melakukan Force Takeover. `git diff main -- src/pages/KasirPage.tsx src/services/cashierService.ts` menunjukkan pemetaan ini belum ada sebelumnya; handler error generik sudah ada di `main`, bukan terhapus oleh restyle 4d-0.
+  - Tes Vitest baru/mutakhir untuk hasil takeover aktif dan tanpa sesi, pemetaan SES01–SES04, serta kartu konflik SES04.
+- Bukti verifikasi: `git diff --check` exit code 0 tanpa output; `npx tsc --noEmit` exit code 0 tanpa output; `npx vitest run` 25 file dan 97 tes lulus; `npm run build` sukses (Vite 8.4.0; entry JS 262.34 kB, chunk Supabase 217.59 kB; tanpa peringatan chunk). Tes terarah: 3 file, 19 tes lulus.
+- Belum dikerjakan / belum diuji: migration dan verifier SQL tidak dijalankan sesuai larangan; belum divalidasi pada PostgreSQL uji. Perlu pengujian pemilik/Claude di database uji sebelum migration diterapkan.
+- Keputusan pemilik yang berlaku: Force Takeover tidak membuat sesi untuk pelaku; jika sesi lama tidak ada, `revoked_session_id` NULL, guard tetap NULL, epoch tetap dinaikkan satu.
+- Hal yang diputuskan sendiri: tidak mengubah GRANT/REVOKE karena `CREATE OR REPLACE` mempertahankan ACL fungsi; pembukaan sesi sesudah takeover memakai RPC buka sesi kasir biasa.
+- Langkah berikutnya: stage eksplisit dalam dua grup, scan rahasia, commit migration/verifier terpisah dari frontend, lalu push biasa ke branch ini.
+
 ## 2026-12-06 23:10 WIB — Menambahkan ekspor desain Stitch ke cabang UI
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
 - Cabang & commit terakhir: agent/8-ui-foundation-4d0 @ 545d039 (sebelum commit catatan ini)

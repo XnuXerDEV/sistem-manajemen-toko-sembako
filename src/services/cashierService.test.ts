@@ -62,6 +62,23 @@ describe("cashierService", () => {
     );
   });
 
+  it.each([
+    ["SES01", "Tidak ada sesi kasir aktif untuk pengguna ini."],
+    ["SES02", "Sesi kasir tidak lagi menjadi sesi aktif (fencing gagal)."],
+    ["SES03", "Sesi kasir telah kedaluwarsa."],
+    ["SES04", "Sudah ada sesi kasir aktif milik pengguna lain."],
+  ])("open memetakan kode %s ke pesan sesi yang spesifik", async (code, message) => {
+    mockedRpc.mockResolvedValue({
+      data: null,
+      error: { code, message: "RPC error" },
+    } as never);
+
+    await expect(openCashierSession()).rejects.toMatchObject({
+      code,
+      info: { message },
+    });
+  });
+
   it("validate memanggil RPC validate tanpa parameter", async () => {
     mockedRpc.mockResolvedValue({
       data: {
@@ -96,19 +113,17 @@ describe("cashierService", () => {
       data: {
         ok: true,
         data: {
-          session: {
-            session_id: "s-takeover",
-            epoch: 3,
-            status: "ACTIVE",
-            started_at: "2026-12-05T00:00:00Z",
-            expires_at: "2026-12-06T00:00:00Z",
-          },
+          revoked_session_id: "s-old",
+          epoch: 3,
         },
       },
       error: null,
     } as never);
 
-    await forceTakeoverSession("Kasir tidak melepas sesi");
+    await expect(forceTakeoverSession("Kasir tidak melepas sesi")).resolves.toEqual({
+      revoked_session_id: "s-old",
+      epoch: 3,
+    });
     expect(mockedRpc).toHaveBeenCalledWith(
       "cashier_session_force_takeover",
       expect.objectContaining({

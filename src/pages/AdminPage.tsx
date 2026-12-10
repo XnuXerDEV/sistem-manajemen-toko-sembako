@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { forceTakeoverSession, CashierSessionError } from "../services/cashierService";
-import type { CashierSessionInfo } from "../services/cashierService";
+import type { ForceTakeoverResult } from "../services/cashierService";
 import { reauthenticateWithPassword } from "../services/authService";
 import { ensureOnline } from "../services/statusService";
 import { Button } from "../components/ui/Button";
@@ -13,7 +13,7 @@ export function AdminPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<CashierSessionInfo | null>(null);
+  const [success, setSuccess] = useState<ForceTakeoverResult | null>(null);
   const [showConfirm, setShowConfirm] = useState(false);
 
   const handleTakeover = async (e: React.FormEvent) => {
@@ -36,8 +36,8 @@ export function AdminPage() {
         throw new Error("Tidak terhubung ke server. Periksa internet lalu coba lagi.");
       }
       await reauthenticateWithPassword(password);
-      const newSession = await forceTakeoverSession(reason.trim());
-      setSuccess(newSession);
+      const takeoverResult = await forceTakeoverSession(reason.trim());
+      setSuccess(takeoverResult);
       setReason("");
       setShowConfirm(false);
     } catch (err) {
@@ -75,8 +75,9 @@ export function AdminPage() {
             </h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-on-surface-variant">
               Gunakan saat sesi kasir terblokir atau perangkat mengalami
-              masalah. Tindakan ini mencabut sesi lama dan membuka sesi baru
-              atas nama Anda.
+              masalah. Tindakan ini mencabut sesi aktif (jika ada) dan
+              mengosongkan kursi agar kasir dapat membuka sesi baru. Anda tidak
+              ikut memegang sesi kasir.
             </p>
           </div>
           <StatusBadge kind="warning">Tindakan tercatat</StatusBadge>
@@ -97,9 +98,13 @@ export function AdminPage() {
             className="mb-4 rounded-sm border border-success/30 bg-success-container p-3 text-sm text-on-success-container"
           >
             <p className="font-semibold">Force Takeover berhasil.</p>
-            <p className="mt-1 font-mono text-xs tabular-nums">
-              ID sesi baru: {success.session_id} · Epoch: {success.epoch}
+            <p className="mt-1">
+              {success.revoked_session_id
+                ? "Sesi kasir lama telah dicabut."
+                : "Tidak ada sesi kasir lama yang aktif."}
             </p>
+            <p>Epoch baru: {success.epoch}.</p>
+            <p>Kasir kini dapat membuka sesi baru.</p>
           </div>
         )}
 
