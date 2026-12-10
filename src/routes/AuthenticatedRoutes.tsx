@@ -25,6 +25,12 @@ const NotFoundPage = lazy(async () => ({
 const ComingSoonPage = lazy(async () => ({
   default: (await import("../pages/ComingSoonPage")).ComingSoonPage,
 }));
+const ProductsPage = lazy(async () => ({
+  default: (await import("../pages/ProductsPage")).ProductsPage,
+}));
+const ProductDetailPage = lazy(async () => ({
+  default: (await import("../pages/ProductDetailPage")).ProductDetailPage,
+}));
 
 export function AuthenticatedRoutes() {
   return (
@@ -59,10 +65,15 @@ export function AuthenticatedRoutes() {
             path="/produk"
             element={
               <RoleRoute allow={getMenuItem("products").roles}>
-                <ComingSoonPage
-                  title="Produk"
-                  description="Pengelolaan kategori, satuan, produk, dan harga akan tersedia di tahap berikutnya."
-                />
+                <ProductsPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/produk/:productId"
+            element={
+              <RoleRoute allow={getMenuItem("products").roles}>
+                <ProductDetailPage />
               </RoleRoute>
             }
           />
