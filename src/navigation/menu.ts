@@ -66,19 +66,19 @@ export const APP_MENU: readonly AppMenuItem[] = [
     available: true,
   },
   {
-    id: "customers",
-    label: "Pelanggan",
-    path: "/pelanggan",
-    icon: "customers",
-    roles: MANAGEMENT_ROLES,
-    available: true,
-  },
-  {
     id: "cashier",
     label: "Kasir",
     path: "/kasir",
     icon: "cashier",
     roles: ["CASHIER"],
+    available: true,
+  },
+  {
+    id: "customers",
+    label: "Pelanggan",
+    path: "/pelanggan",
+    icon: "customers",
+    roles: ALL_ROLES,
     available: true,
   },
   {

@@ -46,6 +46,7 @@ describe("AppShell", () => {
     expect(screen.getByRole("navigation", { name: "Navigasi kasir" })).toBeVisible();
     expect(screen.queryByRole("link", { name: "Produk" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Supplier" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Pelanggan" })).toHaveLength(2);
     expect(
       screen.queryByRole("link", { name: "Harga Khusus" }),
     ).not.toBeInTheDocument();

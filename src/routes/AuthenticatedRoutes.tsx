@@ -31,6 +31,15 @@ const ProductsPage = lazy(async () => ({
 const ProductDetailPage = lazy(async () => ({
   default: (await import("../pages/ProductDetailPage")).ProductDetailPage,
 }));
+const SuppliersPage = lazy(async () => ({
+  default: (await import("../pages/SuppliersPage")).SuppliersPage,
+}));
+const SupplierDetailPage = lazy(async () => ({
+  default: (await import("../pages/SuppliersPage")).SupplierDetailPage,
+}));
+const CustomersPage = lazy(async () => ({
+  default: (await import("../pages/CustomersPage")).CustomersPage,
+}));
 
 export function AuthenticatedRoutes() {
   return (
@@ -81,10 +90,15 @@ export function AuthenticatedRoutes() {
             path="/supplier"
             element={
               <RoleRoute allow={getMenuItem("suppliers").roles}>
-                <ComingSoonPage
-                  title="Supplier"
-                  description="Pengelolaan supplier akan tersedia di tahap berikutnya."
-                />
+                <SuppliersPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/supplier/:supplierId"
+            element={
+              <RoleRoute allow={getMenuItem("suppliers").roles}>
+                <SupplierDetailPage />
               </RoleRoute>
             }
           />
@@ -92,10 +106,15 @@ export function AuthenticatedRoutes() {
             path="/pelanggan"
             element={
               <RoleRoute allow={getMenuItem("customers").roles}>
-                <ComingSoonPage
-                  title="Pelanggan"
-                  description="Pengelolaan pelanggan akan tersedia di tahap berikutnya."
-                />
+                <CustomersPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/pelanggan/:customerId"
+            element={
+              <RoleRoute allow={getMenuItem("customers").roles}>
+                <CustomersPage />
               </RoleRoute>
             }
           />
