@@ -50,13 +50,32 @@ function respondWith(...responses: Array<number | "reject" | "pending">) {
   return fetchMock;
 }
 
+function setBrowserOnline(online: boolean) {
+  Object.defineProperty(navigator, "onLine", {
+    configurable: true,
+    value: online,
+  });
+}
+
+function StatusHarness() {
+  const { status, checkConnection } = service.useConnectionStatus();
+  return (
+    <>
+      <output>{status}</output>
+      <button onClick={() => void checkConnection()}>Coba Lagi</button>
+    </>
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   respondWith(200);
+  setBrowserOnline(true);
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  setBrowserOnline(true);
 });
 
 describe("statusService", () => {
@@ -154,5 +173,204 @@ describe("statusService", () => {
     dateNow.mockRestore();
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+  });
+
+  it("menandai terputus setelah event offline memicu dua penolakan jaringan", async () => {
+    vi.useFakeTimers();
+    const request = respondWith(200, "reject", "reject");
+    render(<StatusHarness />);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      window.dispatchEvent(new Event("offline"));
+      await Promise.resolve();
+    });
+    expect(screen.getByText("online")).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.getByText("offline")).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(3);
+  });
+
+  it("menghitung navigator offline sebagai kegagalan tanpa menunggu fetch", async () => {
+    vi.useFakeTimers();
+    const request = respondWith(200);
+    render(<StatusHarness />);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    setBrowserOnline(false);
+    await act(async () => {
+      window.dispatchEvent(new Event("offline"));
+      await Promise.resolve();
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("online")).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.getByText("offline")).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it("menandai terputus dalam sembilan detik saat event offline diikuti probe yang menggantung", async () => {
+    vi.useFakeTimers();
+    const request = respondWith(200, "pending", "pending");
+    render(<StatusHarness />);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      window.dispatchEvent(new Event("offline"));
+      await Promise.resolve();
+    });
+    expect(request).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(9000);
+    });
+
+    expect(screen.getByText("offline")).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(request.mock.calls[1][1]?.signal?.aborted).toBe(true);
+    expect(request.mock.calls[2][1]?.signal?.aborted).toBe(true);
+  });
+
+  it("menjalankan satu cek susulan bila event offline tiba saat probe aktif", async () => {
+    vi.useFakeTimers();
+    let resolveFirst!: (response: Response) => void;
+    const request = fetchMock;
+    request.mockReset();
+    request.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+    render(<StatusHarness />);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+
+    setBrowserOnline(false);
+    await act(async () => {
+      window.dispatchEvent(new Event("offline"));
+      await Promise.resolve();
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveFirst(
+        new Response("[]", {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+
+    expect(screen.getByText("offline")).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it("menyelesaikan timeout keras meski fetch mengabaikan AbortSignal", async () => {
+    vi.useFakeTimers();
+    const request = respondWith(200);
+    render(<StatusHarness />);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+    request.mockImplementation(
+      async () => new Promise<Response>(() => {}),
+    );
+
+    await act(async () => {
+      window.dispatchEvent(new Event("offline"));
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(9000);
+    });
+
+    expect(screen.getByText("offline")).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(request.mock.calls[1][1]?.signal?.aborted).toBe(true);
+    expect(request.mock.calls[2][1]?.signal?.aborted).toBe(true);
+  });
+
+  it("menerapkan batas lima belas detik pada event saat masih online", async () => {
+    vi.useFakeTimers();
+    const request = respondWith(200);
+    render(<StatusHarness />);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      window.dispatchEvent(new Event("offline"));
+      await Promise.resolve();
+      window.dispatchEvent(new Event("online"));
+      await Promise.resolve();
+    });
+
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("memeriksa segera saat event online setelah status terputus", async () => {
+    vi.useFakeTimers();
+    const request = respondWith(200, 200);
+    render(<StatusHarness />);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    setBrowserOnline(false);
+    await act(async () => {
+      window.dispatchEvent(new Event("offline"));
+      await Promise.resolve();
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.getByText("offline")).toBeInTheDocument();
+
+    setBrowserOnline(true);
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByText("online")).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(2);
   });
 });

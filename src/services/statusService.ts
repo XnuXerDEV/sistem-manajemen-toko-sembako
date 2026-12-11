@@ -13,6 +13,10 @@ const FAILED_PROBE_RETRY_MS = 1000;
 const EVENT_CHECK_MIN_INTERVAL_MS = 15000;
 
 export async function probeBackend(): Promise<ConnectionStatus> {
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    return "offline";
+  }
+
   const controller = new AbortController();
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
@@ -62,6 +66,7 @@ export function useConnectionStatus(intervalMs: number = 300000) {
   const [status, setStatus] = useState<ConnectionStatus>("online");
   const statusRef = useRef<ConnectionStatus>("online");
   const checkingRef = useRef<boolean>(false);
+  const pendingCheckRef = useRef(false);
   const consecutiveFailuresRef = useRef(0);
   const retryTimeoutRef = useRef<number | undefined>(undefined);
   const lastEventCheckAtRef = useRef(Number.NEGATIVE_INFINITY);
@@ -71,6 +76,7 @@ export function useConnectionStatus(intervalMs: number = 300000) {
 
   const checkConnection = useCallback(async (): Promise<boolean> => {
     if (checkingRef.current) {
+      pendingCheckRef.current = true;
       return statusRef.current === "online";
     }
 
@@ -103,6 +109,12 @@ export function useConnectionStatus(intervalMs: number = 300000) {
       return statusRef.current === "online";
     } finally {
       checkingRef.current = false;
+      if (pendingCheckRef.current) {
+        pendingCheckRef.current = false;
+        if (retryTimeoutRef.current === undefined) {
+          void checkConnectionRef.current();
+        }
+      }
     }
   }, []);
   checkConnectionRef.current = checkConnection;
@@ -114,7 +126,13 @@ export function useConnectionStatus(intervalMs: number = 300000) {
       void checkConnection();
     }, intervalMs);
 
-    const handleConnectionEvent = () => {
+    const handleConnectionEvent = (bypassLimit = false) => {
+      if (bypassLimit) {
+        lastEventCheckAtRef.current = Date.now();
+        void checkConnection();
+        return;
+      }
+
       const now = Date.now();
       if (now - lastEventCheckAtRef.current < EVENT_CHECK_MIN_INTERVAL_MS) {
         return;
@@ -124,12 +142,16 @@ export function useConnectionStatus(intervalMs: number = 300000) {
     };
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
-        handleConnectionEvent();
+        handleConnectionEvent(statusRef.current !== "online");
       }
     };
 
-    window.addEventListener("online", handleConnectionEvent);
-    window.addEventListener("offline", handleConnectionEvent);
+    const handleOnline = () =>
+      handleConnectionEvent(statusRef.current !== "online");
+    const handleOffline = () => handleConnectionEvent();
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
@@ -137,8 +159,8 @@ export function useConnectionStatus(intervalMs: number = 300000) {
       if (retryTimeoutRef.current !== undefined) {
         window.clearTimeout(retryTimeoutRef.current);
       }
-      window.removeEventListener("online", handleConnectionEvent);
-      window.removeEventListener("offline", handleConnectionEvent);
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [checkConnection, intervalMs]);
