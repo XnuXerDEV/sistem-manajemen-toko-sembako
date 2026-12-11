@@ -1,3 +1,16 @@
+## 2026-12-11 08:57 WIB — Tahap 4d-1b harga dan HPP referensi
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/10-product-pricing-4d1b @ 537750c (sebelum commit)
+- Dikerjakan:
+  - Mengaktifkan tab Harga, HPP Referensi, dan Riwayat Harga; Harga Khusus tetap nonaktif/"Segera hadir".
+  - Menambahkan `pricingService` untuk pembacaan harga/riwayat/profil dan RPC harga, HPP, serta batas margin global. Harga BIGINT dari tabel dibaca sebagai teks; alasan wajib dan galat server dipertahankan.
+  - Membangun daftar harga per satuan, sakelar harga nonaktif, edit yang mengunci kombinasi, petunjuk HPP/margin, lencana harga di bawah modal, kartu HPP dan margin global, peringatan `MARGIN_LOW`/`PRICE_BELOW_COST`, serta riwayat 50 baris dengan cursor.
+  - Menambahkan tes layanan, tab, dan panel harga. Tidak mengubah `supabase/`, autentikasi, sesi kasir, atau koneksi; tidak menambah dependensi.
+- Bukti verifikasi: `git diff --check` berhasil tanpa keluaran; `npx tsc --noEmit` berhasil tanpa keluaran; tes terarah 3 file/22 tes lulus; `npx vitest run` keseluruhan 31 file, 30 lulus dan 1 gagal (127 lulus/128; `AuthProvider.test.tsx` gagal pada assertion mount di baris 217, juga gagal saat dijalankan sendiri); `npm run build` berhasil, entry JS 262.43 kB + Supabase 217.59 kB = 480.02 kB, chunk detail produk 47.99 kB, tanpa peringatan chunk. Tidak ada skrip lint di package.json.
+- Belum dikerjakan / belum diuji: tidak dapat menguji tab produk secara visual di 390px/1280px atau melakukan uji peran karena tidak ada sesi akun uji. Server Vite lokal memberi HTTP 200 dan mengarahkan ke login; browser mencatat respons 401 untuk permintaan backend. HPP `master_cost_get` mengirim nilai di JSONB; nilai integer di atas batas aman JavaScript ditolak agar tidak ditampilkan membulat, sehingga nominal BIGINT ekstrem belum dapat dipakai dari UI tanpa kontrak backend lossless. Riwayat hanya mencakup harga; tidak ada riwayat HPP. Baris penonaktifan menyimpan `old_price = new_price`, sehingga tidak selalu dapat dibedakan dari simpan harga yang sama.
+- Keputusan pemilik yang berlaku: saat mengubah harga, jenis, satuan, dan jumlah minimum dikunci; untuk mengganti kombinasi, nonaktifkan harga lama dengan alasan lalu tambahkan harga baru.
+- Langkah berikutnya: tinjau perubahan dan kegagalan tes autentikasi yang terpisah; uji tampilan dan RPC memakai akun uji sebelum merge.
+
 ## 2026-12-10 16:27 WIB — Tahap 4d-1a layar produk
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
 - Cabang & commit terakhir: agent/9-product-screens-4d1a @ 0f2d29f (sebelum commit)

@@ -35,6 +35,12 @@ vi.mock("../services/productService", () => ({
   updateProduct: vi.fn(),
 }));
 
+vi.mock("./ProductPricingPanels", () => ({
+  ProductPricesPanel: () => <div>Panel Harga aktif</div>,
+  ProductCostPanel: () => <div>Panel HPP aktif</div>,
+  ProductPriceHistoryPanel: () => <div>Panel Riwayat aktif</div>,
+}));
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.useAuth.mockReturnValue({ user: { role: "ADMIN" } });
@@ -73,6 +79,21 @@ function renderDetail() {
 }
 
 describe("ProductDetailPage", () => {
+  it("mengaktifkan tab Harga, HPP, dan Riwayat; Harga Khusus tetap nonaktif", async () => {
+    const user = userEvent.setup();
+    renderDetail();
+
+    await user.click(await screen.findByRole("tab", { name: "Harga" }));
+    expect(await screen.findByText("Panel Harga aktif")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "HPP Referensi" }));
+    expect(await screen.findByText("Panel HPP aktif")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Riwayat" }));
+    expect(await screen.findByText("Panel Riwayat aktif")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Harga Khusus/ })).toBeDisabled();
+  });
+
   it("mewajibkan alasan sebelum menyimpan konversi", async () => {
     const user = userEvent.setup();
     renderDetail();

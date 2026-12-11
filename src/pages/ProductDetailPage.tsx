@@ -28,6 +28,11 @@ import {
   UnitManagerDialog,
 } from "./CatalogManagerDialogs";
 import { ProductFormDialog } from "./ProductFormDialog";
+import {
+  ProductCostPanel,
+  ProductPriceHistoryPanel,
+  ProductPricesPanel,
+} from "./ProductPricingPanels";
 
 type DetailTab = "units" | "prices" | "cost" | "special" | "history";
 type ManagerKind = "categories" | "units" | null;
@@ -327,21 +332,24 @@ export function ProductDetailPage() {
         >
           Satuan dan Konversi
         </button>
-        {[
-          ["prices", "Harga"],
-          ["cost", "HPP Referensi"],
-          ["special", "Harga Khusus"],
-          ["history", "Riwayat"],
-        ].map(([value, label]) => (
+        {([
+          ["prices", "Harga", false],
+          ["cost", "HPP Referensi", false],
+          ["special", "Harga Khusus", true],
+          ["history", "Riwayat", false],
+        ] as const).map(([value, label, disabled]) => (
           <button
             key={value}
             type="button"
             role="tab"
-            aria-selected={false}
-            disabled
-            className="min-h-11 shrink-0 border-b-2 border-transparent px-3 text-sm text-on-surface-variant opacity-60"
+            aria-selected={tab === value}
+            disabled={disabled}
+            onClick={() => {
+              if (!disabled) setTab(value);
+            }}
+            className={`min-h-11 shrink-0 border-b-2 px-3 text-sm ${disabled ? "cursor-not-allowed border-transparent text-on-surface-variant opacity-60" : tab === value ? "border-primary font-semibold text-primary" : "border-transparent text-on-surface-variant"}`}
           >
-            {label} · Segera hadir
+            {label}{disabled ? " · Segera hadir" : ""}
           </button>
         ))}
       </div>
@@ -457,6 +465,38 @@ export function ProductDetailPage() {
               />
             ) : null}
           </Card>
+        </section>
+      ) : null}
+      {tab === "prices" ? (
+        <section role="tabpanel" aria-label="Harga">
+          <ProductPricesPanel
+            product={product}
+            units={units}
+            conversions={conversions}
+            canWrite={canWrite}
+            onGoCost={() => setTab("cost")}
+          />
+        </section>
+      ) : null}
+      {tab === "cost" ? (
+        <section role="tabpanel" aria-label="HPP Referensi">
+          <ProductCostPanel
+            product={product}
+            units={units}
+            conversions={conversions}
+            canWrite={canWrite}
+            onGoPrices={() => setTab("prices")}
+          />
+        </section>
+      ) : null}
+      {tab === "history" ? (
+        <section role="tabpanel" aria-label="Riwayat Harga">
+          <ProductPriceHistoryPanel
+            product={product}
+            units={units}
+            conversions={conversions}
+            canWrite={canWrite}
+          />
         </section>
       ) : null}
 
