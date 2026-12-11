@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import { APP_MENU, getMenuItem, getMenuItemsForRole } from "./menu";
 
 describe("menu berbasis peran", () => {
-  it("tidak menampilkan produk, supplier, atau harga khusus kepada kasir", () => {
+  it("menampilkan pelanggan untuk kasir tanpa memberi akses ke modul manajemen", () => {
     const cashierMenu = getMenuItemsForRole("CASHIER");
 
-    expect(cashierMenu.map(({ id }) => id)).toEqual(["home", "cashier"]);
+    expect(cashierMenu.map(({ id }) => id)).toEqual([
+      "home",
+      "cashier",
+      "customers",
+    ]);
     expect(cashierMenu.some(({ id }) => id === "special-prices")).toBe(false);
     for (const id of ["products", "suppliers", "special-prices"] as const) {
       expect(getMenuItem(id).roles).not.toContain("CASHIER");
@@ -22,5 +26,6 @@ describe("menu berbasis peran", () => {
 
     expect(getMenuItemsForRole("ADMIN").map(({ id }) => id)).toContain("products");
     expect(getMenuItemsForRole("ADMIN").map(({ id }) => id)).toContain("suppliers");
+    expect(getMenuItem("customers").roles).toContain("CASHIER");
   });
 });

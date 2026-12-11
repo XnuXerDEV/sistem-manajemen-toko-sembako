@@ -1,3 +1,16 @@
+## 2026-12-11 10:12 WIB — Tahap 4d-2a supplier dan pelanggan
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/11-suppliers-customers-4d2a @ 6e4a4c8 (sebelum penyerahan)
+- Dikerjakan:
+  - Mengganti placeholder supplier dan pelanggan dengan halaman daftar/detail responsif, dimuat malas, pencarian debounce, filter kategori/status yang tersedia, dan pagination server 50 baris.
+  - Menambahkan layanan RPC supplier/pelanggan; Supplier tetap RPC-only. OWNER hanya baca, ADMIN dapat mengelola, dan CASHIER dapat membuka pelanggan serta menambah catatan pelanggan aktif. Supplier tetap terlarang bagi CASHIER.
+  - Menambahkan form edit status dengan konfirmasi nonaktif. Sebelum upsert, data terbaru dimuat dan field yang tidak diedit dipertahankan agar perubahan server tidak tertimpa.
+  - Riwayat Harga Khusus dan Harga Khusus pelanggan tetap "Segera hadir". Tidak mengubah `supabase/`, autentikasi, sesi kasir, atau koneksi; tidak menambah dependensi.
+- Bukti verifikasi: `git diff --check` exit code 0 tanpa keluaran; `npx tsc --noEmit` exit code 0 tanpa keluaran; `npx vitest run` 35 file dan 154 tes lulus; `npm run build` berhasil. Login entry 262.43 kB + Supabase 217.59 kB = 480.02 kB (<500 kB); chunk Supplier 15.76 kB dan Pelanggan 20.15 kB. Tidak ada skrip lint di `package.json`.
+- Belum dikerjakan / belum diuji: pemeriksaan manual halaman supplier/pelanggan pada 390px/1280px tidak dilakukan karena tidak tersedia akun uji. Server Vite memberi HTTP 200; aplikasi mengalihkan ke login dan permintaan backend mendapat HTTP 401. RPC tidak menyediakan filter hanya-nonaktif; sesuai keputusan pemilik, UI menyediakan filter Aktif/Semua dan server pagination tidak disiasati dengan memuat semua data. Penonaktifan tidak meminta alasan karena RPC upsert tidak memiliki parameter alasan.
+- Keputusan pemilik yang berlaku: filter status supplier/pelanggan hanya Aktif/Semua sampai kontrak RPC menyediakan filter nonaktif saja.
+- Langkah berikutnya: tinjau perubahan, lalu uji peran dan tampilan dengan akun uji; putuskan apakah perlu menambah parameter RPC untuk filter hanya-nonaktif.
+
 ## 2026-12-11 09:38 WIB — Perbaikan gulir dialog layar pendek
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
 - Cabang & commit terakhir: agent/10-product-pricing-4d1b @ 15faeff (sebelum commit)
