@@ -99,6 +99,11 @@ describe("ProductDetailPage", () => {
     renderDetail();
 
     await user.click(await screen.findByRole("button", { name: "Tambah Satuan" }));
+    expect(
+      await screen.findByText(
+        "Isi berapa kg dalam 1 karung. Contoh: bila 1 karung = 0,001 kg, isi 0,001.",
+      ),
+    ).toBeInTheDocument();
     await user.type(screen.getByLabelText("Faktor ke kg"), "2");
     const reason = screen.getByLabelText("Alasan perubahan (wajib)");
     expect(reason).toBeRequired();

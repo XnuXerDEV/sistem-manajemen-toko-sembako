@@ -281,7 +281,7 @@ function PriceFormDialog({
           : "Harga master harus memenuhi batas HPP dan aturan harga bertingkat."
       }
     >
-      <form onSubmit={save} className="space-y-4">
+      <form onSubmit={save} className="space-y-3">
         {error ? (
           <p role="alert" className="rounded-sm bg-error-container p-3 text-sm text-on-error-container">
             {error}
@@ -342,15 +342,15 @@ function PriceFormDialog({
           onChange={(event) => setPrice(event.target.value)}
         />
         {floor !== null ? (
-          <div className="rounded-sm bg-surface-container-low p-3 text-sm text-on-surface-variant">
+          <div className="rounded-sm bg-surface-container-low p-2.5 text-xs leading-5 text-on-surface-variant">
             <p>
               Batas bawah: HPP {formatRupiah(referenceCost)} × faktor satuan{" "}
               {factor} = {formatRupiah(floor)}
             </p>
-            <p className="mt-1">
+            <p className="mt-0.5">
               Perkiraan margin: {estimatedMargin ?? "Masukkan harga bulat positif."}
             </p>
-            <p className="mt-1 text-xs">
+            <p className="mt-0.5">
               Petunjuk ini tidak menggantikan validasi server.
             </p>
           </div>
@@ -359,6 +359,7 @@ function PriceFormDialog({
           label="Alasan perubahan (wajib)"
           value={reason}
           required
+          rows={3}
           onChange={(event) => setReason(event.target.value)}
         />
         <div className="flex justify-end gap-3">

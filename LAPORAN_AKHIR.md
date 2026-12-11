@@ -1,3 +1,15 @@
+## 2026-12-11 09:38 WIB — Perbaikan gulir dialog layar pendek
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/10-product-pricing-4d1b @ 15faeff (sebelum commit)
+- Dikerjakan:
+  - Membatasi tinggi modal standard/warning ke viewport dan menambahkan gulir internal serta overscroll containment; drawer memakai tinggi viewport dan gulir internal. Padding/jarak header dirapatkan di layar kecil tanpa mengubah fokus, Escape, klik luar, atau atribut aksesibilitas.
+  - Memadatkan form harga, membuat alasan eksplisit tiga baris, serta menambahkan petunjuk faktor konversi yang memakai nama satuan terpilih dan satuan dasar.
+  - Menambahkan tes kelas scroll/tinggi untuk standard, warning, drawer, dan teks bantu faktor dinamis.
+- Bukti verifikasi: `git diff --check` exit code 0 tanpa keluaran; `npx tsc --noEmit` exit code 0 tanpa keluaran; `npx vitest run` 31 file dan 131 tes lulus; `npm run build` berhasil, entry JS 262.43 kB + Supabase 217.59 kB = 480.02 kB (<500 kB), chunk modal 2.45 kB dan detail produk 48.15 kB. Tidak ada skrip lint di package.json.
+- Belum dikerjakan / belum diuji: pemeriksaan visual dialog pada tinggi 600px dan lebar 390px tidak dilakukan. Port 5173 sudah digunakan proses `node`, tidak dihentikan atau diganggu; uji manual juga memerlukan akun yang dapat membuka halaman produk.
+- Keputusan pemilik yang berlaku: tidak ada keputusan baru.
+- Langkah berikutnya: pemilik meninjau perubahan; uji visual dialog dengan akun produk pada layar pendek dan ponsel.
+
 ## 2026-12-11 08:57 WIB — Tahap 4d-1b harga dan HPP referensi
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
 - Cabang & commit terakhir: agent/10-product-pricing-4d1b @ 537750c (sebelum commit)

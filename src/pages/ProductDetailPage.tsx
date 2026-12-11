@@ -124,6 +124,7 @@ export function ProductDetailPage() {
     () => new Map(units.map((unit) => [unit.id, unit])),
     [units],
   );
+  const conversionUnit = unitById.get(conversionUnitId);
   const availableUnits = units.filter(
     (unit) =>
       unit.is_active &&
@@ -568,7 +569,7 @@ export function ProductDetailPage() {
             inputMode="decimal"
             value={factor}
             onChange={(event) => setFactor(event.target.value)}
-            helperText="Gunakan angka positif, maksimal 8 angka desimal."
+            helperText={`Isi berapa ${baseUnit?.name ?? "satuan dasar"} dalam 1 ${conversionUnit?.name ?? "satuan yang dipilih"}. Contoh: bila 1 ${conversionUnit?.name ?? "satuan yang dipilih"} = 0,001 ${baseUnit?.name ?? "satuan dasar"}, isi 0,001.`}
           />
           <TextareaField
             label="Alasan perubahan (wajib)"
