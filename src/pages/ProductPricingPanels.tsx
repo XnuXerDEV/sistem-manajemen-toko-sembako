@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AlertTriangle, ArrowRight, Plus, Pencil, Eye, EyeOff } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -37,6 +38,16 @@ import {
   formatQuantity,
   formatRupiah,
 } from "../utils/formatters";
+import {
+  belowCost,
+  ceilDecimalToRupiah,
+  decimalToScaled,
+  estimatedMarginPercent,
+  factorForUnit,
+  floorRupiah,
+  formatPercent,
+  unitTitle,
+} from "../utils/pricingMath";
 
 interface PricingPanelProps {
   product: Product;
@@ -45,106 +56,8 @@ interface PricingPanelProps {
   canWrite: boolean;
 }
 
-function expandDecimalNotation(value: string): string {
-  const match = /^(\d+)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(value);
-  if (!match) throw new RangeError("Format angka desimal tidak valid.");
-  const integer = match[1];
-  const fraction = match[2] ?? "";
-  const digits = `${integer}${fraction}`;
-  const position = integer.length + Number(match[3] ?? 0);
-  if (!Number.isSafeInteger(position) || Math.abs(position) > 100) {
-    throw new RangeError("Angka desimal di luar rentang tampilan.");
-  }
-  if (position <= 0) return `0.${"0".repeat(-position)}${digits}`;
-  if (position >= digits.length) {
-    return `${digits}${"0".repeat(position - digits.length)}`;
-  }
-  return `${digits.slice(0, position)}.${digits.slice(position)}`;
-}
-
 function errorText(error: unknown, fallback: string): string {
   return error instanceof PricingServiceError ? error.message : fallback;
-}
-
-function decimalToScaled(value: string, places: number): bigint {
-  const plain = expandDecimalNotation(value.trim());
-  const match = /^(\d+)(?:\.(\d*))?$/.exec(plain);
-  if (!match) throw new RangeError("Format angka desimal tidak valid.");
-  const fraction = match[2] ?? "";
-  if (fraction.length > places) {
-    throw new RangeError("Angka desimal melebihi presisi yang didukung.");
-  }
-  return BigInt(`${match[1]}${fraction.padEnd(places, "0")}`);
-}
-
-function ceilDecimalToRupiah(value: string): string {
-  const match = /^(\d+)(?:\.(\d*))?$/.exec(expandDecimalNotation(value.trim()));
-  if (!match) throw new RangeError("Format batas HPP tidak valid.");
-  const whole = BigInt(match[1]);
-  const fraction = match[2] ?? "";
-  return String(whole + (/[^0]/.test(fraction) ? 1n : 0n));
-}
-
-function formatPercent(value: string): string {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) {
-    throw new RangeError("Format persentase tidak valid.");
-  }
-  return `${new Intl.NumberFormat("id-ID", {
-    maximumFractionDigits: 2,
-  }).format(parsed)}%`;
-}
-
-function unitTitle(unit: Unit | undefined): string {
-  return unit ? `${unit.name} (${unit.code})` : "Satuan tidak ditemukan";
-}
-
-function factorForUnit(
-  unitId: string,
-  product: Product,
-  conversions: ProductConversion[],
-): string | null {
-  if (unitId === product.base_unit_id) return "1";
-  const conversion = conversions.find((item) => item.unit_id === unitId);
-  return conversion ? String(conversion.factor_to_base) : null;
-}
-
-function belowCost(
-  price: string,
-  referenceCost: string | null,
-  factor: string | null,
-): boolean {
-  if (referenceCost === null || factor === null) return false;
-  const unitFactor = decimalToScaled(factor, 8);
-  // Gunakan skala desimal eksak untuk lencana; server tetap penentu harga.
-  return BigInt(price) * 100_000_000n < BigInt(referenceCost) * unitFactor;
-}
-
-function floorRupiah(referenceCost: string, factor: string): string {
-  const scaled = BigInt(referenceCost) * decimalToScaled(factor, 8);
-  const divisor = 100_000_000n;
-  return String((scaled + divisor - 1n) / divisor);
-}
-
-function estimatedMarginPercent(
-  price: string,
-  referenceCost: string,
-  factor: string,
-): string | null {
-  if (!/^\d+$/.test(price) || BigInt(price) <= 0n) return null;
-  const scale = 100_000_000n;
-  const priceScaled = BigInt(price) * scale;
-  const marginHundredths =
-    ((priceScaled - BigInt(referenceCost) * decimalToScaled(factor, 8)) *
-      10_000n) /
-    priceScaled;
-  const negative = marginHundredths < 0n;
-  const absolute = negative ? -marginHundredths : marginHundredths;
-  const whole = (absolute / 100n)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  const fraction = String(absolute % 100n).padStart(2, "0");
-  return `${negative ? "-" : ""}${whole},${fraction}%`;
 }
 
 function orderPriceRows(rows: ProductPrice[]): ProductPrice[] {
@@ -1067,6 +980,17 @@ export function ProductCostPanel({
                     : ""}
                   {" · "}{warningPrice ? formatRupiah(warningPrice) : "Nominal tidak tersedia"}
                   {floor !== null ? ` · batas bawah ${formatRupiah(floor)}` : ""}
+                  {warning.price_source === "CUSTOMER" && warning.customer_id ? (
+                    <>
+                      {" · "}
+                      <Link
+                        to={`/pelanggan/${warning.customer_id}`}
+                        className="min-h-11 font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      >
+                        Lihat pelanggan
+                      </Link>
+                    </>
+                  ) : null}
                 </li>
               );
             })}

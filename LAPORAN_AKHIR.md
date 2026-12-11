@@ -1,3 +1,18 @@
+## 2026-12-11 12:59 WIB — Tahap 4d-2b harga khusus pelanggan
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/12-customer-special-prices-4d2b @ 666582f (sebelum commit tugas)
+- Dikerjakan:
+  - Mengaktifkan tab Harga Khusus dan Riwayat Harga Khusus pada detail pelanggan untuk OWNER/ADMIN; kasir tetap hanya melihat catatan pelanggan.
+  - Menambahkan service RPC set/deactivate/list dan query RLS harga khusus serta riwayat; riwayat tersortir waktu/id terbaru, 50 baris per halaman, nama pengubah dari `profiles`.
+  - Menambahkan daftar harga responsif, tambah/ubah dan penonaktifan beralasan khusus ADMIN, filter nonaktif, rute ke edit saat kombinasi aktif sudah ada, petunjuk batas bawah/margin, warning `MARGIN_LOW`, dan lencana harga aktif di bawah modal. Validasi server tetap berwenang menolak harga di bawah HPP.
+  - Mengaktifkan tab Harga Khusus hanya-baca pada detail produk, dengan filter status, batas bawah dan tautan ke detail pelanggan. Peringatan HPP yang berasal dari harga pelanggan kini memiliki tautan langsung ke pelanggan.
+  - Memindahkan perhitungan batas bawah, perbandingan BigInt, estimasi margin, faktor satuan, dan format margin ke util bersama tanpa mengubah perilaku tab harga yang ada. Tab khusus dimuat malas.
+  - Tidak mengubah `supabase/`, autentikasi, sesi kasir, koneksi, menu `/harga-khusus`, atau menambah dependensi.
+- Bukti verifikasi: `git diff --check` exit code 0; `npx tsc --noEmit` exit code 0; `npx vitest run` 38 file dan 174 tes lulus; `npm run build` berhasil. Login entry 262.43 kB + Supabase 217.59 kB = 480.02 kB (<500 kB); chunk panel harga khusus 31.66 kB dan util harga 10.52 kB. Tidak ada skrip lint di `package.json`.
+- Belum dikerjakan / belum diuji: pemeriksaan visual pada 390px/1280px serta pengujian RPC dengan akun tidak dilakukan karena tidak ada akun uji; port 5173 sudah dipakai proses Node sehingga server lain tidak dijalankan. Harga NORMAL tidak ditambahkan sebagai informasi opsional pada form. Riwayat perubahan HPP tidak ditampilkan. Riwayat penonaktifan tidak dapat dibedakan sempurna dari simpan ulang harga yang sama karena migration mencatat `old_price = new_price`.
+- Keputusan pemilik yang berlaku: tidak ada keputusan baru.
+- Langkah berikutnya: tinjau perubahan dan uji peran/tampilan dengan akun uji; bila audit perlu membedakan penonaktifan, pertimbangkan kolom aksi pada migration baru di tahap tersendiri.
+
 ## 2026-12-11 10:12 WIB — Tahap 4d-2a supplier dan pelanggan
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
 - Cabang & commit terakhir: agent/11-suppliers-customers-4d2a @ 6e4a4c8 (sebelum penyerahan)

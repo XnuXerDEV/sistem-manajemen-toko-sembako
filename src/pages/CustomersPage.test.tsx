@@ -261,6 +261,16 @@ describe("CustomersPage", () => {
     expect(screen.queryByLabelText("Tambah Catatan")).not.toBeInTheDocument();
   });
 
+  it("menyembunyikan tab harga khusus dan riwayat dari kasir", async () => {
+    renderDetail("CASHIER");
+
+    expect(await screen.findByRole("heading", { name: "Catatan" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Harga Khusus" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("tab", { name: "Riwayat Harga Khusus" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("menonaktifkan tombol catatan ketika jumlah karakter melebihi 1000", async () => {
     renderDetail("CASHIER");
     const textarea = await screen.findByLabelText("Tambah Catatan");

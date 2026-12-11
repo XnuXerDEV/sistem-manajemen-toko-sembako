@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "../auth/useAuth";
@@ -36,6 +36,10 @@ import {
 
 type DetailTab = "units" | "prices" | "cost" | "special" | "history";
 type ManagerKind = "categories" | "units" | null;
+const ProductCustomerPricesPanel = lazy(async () => ({
+  default: (await import("./CustomerSpecialPricePanels"))
+    .ProductCustomerPricesPanel,
+}));
 
 function message(error: unknown, fallback: string): string {
   return error instanceof ProductServiceError ? error.message : fallback;
@@ -336,7 +340,7 @@ export function ProductDetailPage() {
         {([
           ["prices", "Harga", false],
           ["cost", "HPP Referensi", false],
-          ["special", "Harga Khusus", true],
+          ["special", "Harga Khusus", false],
           ["history", "Riwayat", false],
         ] as const).map(([value, label, disabled]) => (
           <button
@@ -488,6 +492,16 @@ export function ProductDetailPage() {
             canWrite={canWrite}
             onGoPrices={() => setTab("prices")}
           />
+        </section>
+      ) : null}
+      {tab === "special" ? (
+        <section role="tabpanel" aria-label="Harga Khusus">
+          <Suspense fallback={<div role="status" aria-label="Memuat harga khusus" className="space-y-3"><Skeleton className="h-14 w-full" /><Skeleton className="h-28 w-full" /></div>}>
+            <ProductCustomerPricesPanel
+              product={product}
+              conversions={conversions}
+            />
+          </Suspense>
         </section>
       ) : null}
       {tab === "history" ? (

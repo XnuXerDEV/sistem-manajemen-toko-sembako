@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Eye, Pencil, Plus } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
@@ -25,6 +25,10 @@ import { formatDateTimeWIB } from "../utils/formatters";
 
 const PAGE_SIZE = 50;
 const CATEGORIES: CustomerCategory[] = ["UMUM", "LANGGANAN", "GROSIR"];
+const CustomerSpecialPricingPanel = lazy(async () => ({
+  default: (await import("./CustomerSpecialPricePanels"))
+    .CustomerSpecialPricingPanel,
+}));
 
 function isCustomerCategory(value: string): value is CustomerCategory {
   return CATEGORIES.some((category) => category === value);
@@ -662,6 +666,7 @@ function CustomerDetailPage({ customerId }: { customerId: string }) {
   const { user } = useAuth();
   const canWrite = user?.role === "ADMIN";
   const canAddNote = user?.role === "ADMIN" || user?.role === "CASHIER";
+  const canSeeSpecialPrices = user?.role === "OWNER" || user?.role === "ADMIN";
   const [customer, setCustomer] = useState<CustomerDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -672,6 +677,7 @@ function CustomerDetailPage({ customerId }: { customerId: string }) {
   const [noteError, setNoteError] = useState<string | null>(null);
   const [noteNotice, setNoteNotice] = useState<string | null>(null);
   const [savingNote, setSavingNote] = useState(false);
+  const [detailTab, setDetailTab] = useState<"notes" | "prices" | "history">("notes");
   const noteLength = Array.from(note).length;
 
   useEffect(() => {
@@ -799,6 +805,32 @@ function CustomerDetailPage({ customerId }: { customerId: string }) {
         </dl>
       </Card>
 
+      {canSeeSpecialPrices ? (
+        <div
+          role="tablist"
+          aria-label="Detail pelanggan"
+          className="flex gap-2 overflow-x-auto border-b border-outline-variant"
+        >
+          {([
+            ["notes", "Catatan"],
+            ["prices", "Harga Khusus"],
+            ["history", "Riwayat Harga Khusus"],
+          ] as const).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={detailTab === value}
+              onClick={() => setDetailTab(value)}
+              className={`min-h-11 shrink-0 border-b-2 px-3 text-sm font-semibold ${detailTab === value ? "border-primary text-primary" : "border-transparent text-on-surface-variant"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {detailTab === "notes" ? (
       <section className="space-y-3" aria-labelledby="customer-notes-title">
         <h2 id="customer-notes-title" className="text-lg font-semibold text-on-surface">
           Catatan
@@ -873,17 +905,23 @@ function CustomerDetailPage({ customerId }: { customerId: string }) {
           </div>
         )}
       </section>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Card className="flex items-center justify-between gap-3 p-4">
-          <h2 className="font-semibold text-on-surface">Harga Khusus</h2>
-          <StatusBadge kind="neutral">Segera hadir</StatusBadge>
-        </Card>
-        <Card className="flex items-center justify-between gap-3 p-4">
-          <h2 className="font-semibold text-on-surface">Riwayat Harga Khusus</h2>
-          <StatusBadge kind="neutral">Segera hadir</StatusBadge>
-        </Card>
-      </div>
+      ) : null}
+      {canSeeSpecialPrices &&
+      (detailTab === "prices" || detailTab === "history") ? (
+        <section
+          role="tabpanel"
+          aria-label={detailTab === "prices" ? "Harga Khusus" : "Riwayat Harga Khusus"}
+        >
+          <Suspense fallback={<div role="status" aria-label="Memuat harga khusus" className="space-y-3"><Skeleton className="h-14 w-full" /><Skeleton className="h-28 w-full" /></div>}>
+            <CustomerSpecialPricingPanel
+              customerId={customer.id}
+              customerActive={customer.is_active}
+              canWrite={canWrite}
+              activeTab={detailTab}
+            />
+          </Suspense>
+        </section>
+      ) : null}
 
       <CustomerEditor
         open={editorOpen}
