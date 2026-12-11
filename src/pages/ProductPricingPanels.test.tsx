@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ProductCostPanel,
@@ -298,6 +299,16 @@ describe("ProductCostPanel", () => {
         price: "1200",
         floor_price: "1200.012",
       },
+      {
+        code: "PRICE_BELOW_COST",
+        price_id: "customer-rule-1",
+        price_type: null,
+        unit_id: "unit-1",
+        price: "900",
+        floor_price: "1200",
+        price_source: "CUSTOMER",
+        customer_id: "customer-1",
+      },
     ]);
     mocks.getProductCost
       .mockResolvedValueOnce({
@@ -317,20 +328,22 @@ describe("ProductCostPanel", () => {
         name: product.name,
       });
     render(
-      <ProductCostPanel
-        product={product}
-        units={units}
-        conversions={[
-          {
-            id: "conversion-1",
-            product_id: product.id,
-            unit_id: "unit-2",
-            factor_to_base: "1.00001",
-          },
-        ]}
-        canWrite
-        onGoPrices={onGoPrices}
-      />,
+      <MemoryRouter>
+        <ProductCostPanel
+          product={product}
+          units={units}
+          conversions={[
+            {
+              id: "conversion-1",
+              product_id: product.id,
+              unit_id: "unit-2",
+              factor_to_base: "1.00001",
+            },
+          ]}
+          canWrite
+          onGoPrices={onGoPrices}
+        />
+      </MemoryRouter>,
     );
 
     await user.click(await screen.findByRole("button", { name: "Ubah HPP" }));
@@ -344,6 +357,10 @@ describe("ProductCostPanel", () => {
 
     expect(await screen.findByText(/Harga di bawah modal setelah HPP diperbarui/)).toBeInTheDocument();
     expect(screen.getByText(/batas bawah Rp1.201/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Lihat pelanggan" })).toHaveAttribute(
+      "href",
+      "/pelanggan/customer-1",
+    );
     await user.click(screen.getByRole("button", { name: "Buka tab Harga" }));
     expect(onGoPrices).toHaveBeenCalledOnce();
   });

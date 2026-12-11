@@ -40,6 +40,9 @@ vi.mock("./ProductPricingPanels", () => ({
   ProductCostPanel: () => <div>Panel HPP aktif</div>,
   ProductPriceHistoryPanel: () => <div>Panel Riwayat aktif</div>,
 }));
+vi.mock("./CustomerSpecialPricePanels", () => ({
+  ProductCustomerPricesPanel: () => <div>Panel Harga Khusus pelanggan</div>,
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -79,7 +82,7 @@ function renderDetail() {
 }
 
 describe("ProductDetailPage", () => {
-  it("mengaktifkan tab Harga, HPP, dan Riwayat; Harga Khusus tetap nonaktif", async () => {
+  it("mengaktifkan tab Harga, HPP, Riwayat, dan Harga Khusus", async () => {
     const user = userEvent.setup();
     renderDetail();
 
@@ -91,7 +94,9 @@ describe("ProductDetailPage", () => {
 
     await user.click(screen.getByRole("tab", { name: "Riwayat" }));
     expect(await screen.findByText("Panel Riwayat aktif")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Harga Khusus/ })).toBeDisabled();
+    await user.click(screen.getByRole("tab", { name: "Harga Khusus" }));
+    expect(await screen.findByText("Panel Harga Khusus pelanggan")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Harga Khusus" })).toBeEnabled();
   });
 
   it("mewajibkan alasan sebelum menyimpan konversi", async () => {
