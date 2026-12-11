@@ -94,27 +94,27 @@ export function Modal({
         aria-describedby={description ? `${id}-description` : undefined}
         tabIndex={-1}
         className={[
-          "relative w-full border border-outline-variant bg-surface-container-lowest p-6 outline-none shadow-modal",
+          "relative w-full border border-outline-variant bg-surface-container-lowest outline-none shadow-modal",
           variant === "drawer"
-            ? "min-h-full max-w-sm overflow-y-auto rounded-r-md"
-            : "max-w-lg rounded-lg",
+            ? "h-[100dvh] max-h-[100dvh] min-h-0 max-w-sm overflow-y-auto overscroll-contain rounded-r-md p-4 sm:p-6"
+            : "max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-lg p-4 sm:p-6",
           variant === "warning" ? "border-error/40" : "",
         ]
           .filter(Boolean)
           .join(" ")}
       >
-        <div className="mb-5 flex items-start justify-between gap-4">
+        <div className="mb-4 flex items-start justify-between gap-4 sm:mb-5">
           <div>
             <h2
               id={`${id}-title`}
-              className="text-xl font-semibold text-on-surface"
+              className="text-lg font-semibold text-on-surface sm:text-xl"
             >
               {title}
             </h2>
             {description ? (
               <p
                 id={`${id}-description`}
-                className="mt-2 text-sm leading-6 text-on-surface-variant"
+                className="mt-1 text-sm leading-5 text-on-surface-variant sm:mt-2 sm:leading-6"
               >
                 {description}
               </p>
