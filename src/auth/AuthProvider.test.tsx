@@ -214,15 +214,17 @@ describe("AuthProvider", () => {
     );
 
     await screen.findByText("Halaman admin tetap aktif");
-    expect(mount).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
 
-    act(() => {
+    await act(async () => {
       emitAuthEvent("SIGNED_IN", session);
     });
 
-    expect(screen.getByText("Halaman admin tetap aktif")).toBeInTheDocument();
-    expect(mount).toHaveBeenCalledTimes(1);
-    expect(maybeSingle).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(screen.getByText("Halaman admin tetap aktif")).toBeInTheDocument();
+      expect(mount).toHaveBeenCalledTimes(1);
+      expect(maybeSingle).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("mengakhiri sesi dengan alasan profile-unavailable saat profil gagal diverifikasi", async () => {

@@ -1,3 +1,17 @@
+<<<<<<< HEAD
+## 2026-12-11 13:36 WIB — Perbaikan koneksi otomatis dan stabilitas tes autentikasi
+- Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
+- Cabang & commit terakhir: agent/13-connection-and-test-fix @ 9bdbfbc (sebelum commit tugas)
+- Dikerjakan:
+  - Mereproduksi jalur event koneksi dengan fake timers. Sebelum perbaikan, penolakan fetch langsung dan probe menggantung yang merespons abort mencapai status terputus sesuai dua kegagalan dalam 1 dan 9 detik; timeout keras probe yang fetch-nya mengabaikan abort juga sudah mengembalikan offline secara langsung. Tes pascaperbaikan memastikan timeout ganda tetap membawa status ke Terputus dalam 9 detik meski fetch mengabaikan abort. Tiga kegagalan yang terbukti: `navigator.onLine === false` tetap memanggil fetch dan dapat tetap online, event yang tiba saat probe aktif terbuang, dan event `online` untuk pemulihan saat terputus terkena pembatas.
+  - Probe langsung mengembalikan offline bila browser melaporkan offline; antre satu pemeriksaan susulan saat pemeriksaan lain aktif; event `online`/tab aktif saat terputus memintas pembatas 15 detik. Interval periodik 5 menit, retry 1 detik, dan ambang dua kegagalan tetap.
+  - Menunggu efek mount dan pemeriksaan profil pada tes `SIGNED_IN` untuk pengguna sama dengan `waitFor`, tanpa melonggarkan assertion bahwa halaman tidak di-remount.
+  - Memperbarui ringkasan aturan koneksi di `.github/copilot-instructions.md`.
+- Bukti verifikasi: matriks koneksi 13/13 tes lulus; `AuthProvider.test.tsx` dijalankan 5 kali berturut-turut, masing-masing 10/10 tes lulus; `npx tsc --noEmit` berhasil; `npx vitest run` 38 file dan 181 tes lulus; `npm run build` berhasil, entry JS 262.43 kB + Supabase 217.59 kB = 480.02 kB (<500 kB); `git diff --check` berhasil. Tidak ada skrip lint di `package.json`.
+- Belum dikerjakan / belum diuji: pemutusan WiFi sungguhan dan pemulihan pada browser/perangkat fisik belum diuji; verifikasi perilaku dilakukan dengan fake timers dan mock fetch.
+- Keputusan pemilik yang berlaku: probe saat `navigator.onLine === false` langsung dihitung gagal; event pemulihan saat status Terputus segera memicu probe tanpa batas 15 detik. Keputusan dan batas koneksi lainnya tidak berubah.
+- Langkah berikutnya: pemilik meninjau perubahan; uji manual dengan memutus dan memulihkan koneksi WiFi sebelum merge.
+=======
 ## 2026-12-12 10:52 WIB — Tahap 4e filter status daftar dan daftar produk dengan HPP
 - Agen: DeepSeek V4.1 Flash Free via OpenCode
 - Cabang & commit terakhir: agent/14-list-rpc-filters @ 9bdbfbc (sebelum commit tugas)
@@ -11,6 +25,7 @@
 - Belum dikerjakan / belum diuji: agen ini tidak menjalankan migration maupun verifier ke database (tanpa Supabase CLI/`db push`). Claude sudah menjalankan migration dan verifier di PostgreSQL 16 uji: migration lulus; verifier lulus setelah perbaikan overload `pg_temp.catat`. `db push` belum dilakukan. Pemeriksaan visual 390px/1280px dan uji peran dengan akun nyata belum dilakukan karena tidak ada akun uji.
 - Keputusan pemilik yang berlaku: filter status daftar kini tiga pilihan (Aktif/Nonaktif/Semua); KASIR tidak mendapat akses supplier maupun daftar produk/HPP.
 - Langkah berikutnya: tinjau hasil 64 baris verifier di PostgreSQL uji, lalu `db push` setelah pemilik menyetujui; uji tampilan ponsel/desktop dengan akun OWNER, ADMIN, dan CASHIER.
+>>>>>>> origin/main
 
 ## 2026-12-11 12:59 WIB — Tahap 4d-2b harga khusus pelanggan
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
