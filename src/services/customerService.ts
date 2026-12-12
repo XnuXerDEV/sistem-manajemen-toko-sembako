@@ -23,6 +23,8 @@ export interface CustomerDetail extends Customer {
   notes: CustomerNote[];
 }
 
+export type CustomerStatus = "ACTIVE" | "INACTIVE" | "ALL";
+
 export interface CustomerPage {
   items: Customer[];
   total: number;
@@ -152,14 +154,14 @@ export function customerPhoneError(phone: string): string | null {
 export async function listCustomers(input: {
   search: string;
   category: CustomerCategory | null;
-  includeInactive: boolean;
+  status: CustomerStatus;
   limit: number;
   offset: number;
 }): Promise<CustomerPage> {
   const { data, error } = await supabase.rpc("master_customer_list", {
     p_search: input.search || null,
     p_category: input.category,
-    p_include_inactive: input.includeInactive,
+    p_status: input.status,
     p_limit: input.limit,
     p_offset: input.offset,
   });

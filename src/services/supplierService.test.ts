@@ -28,35 +28,42 @@ beforeEach(() => {
 });
 
 describe("supplierService", () => {
-  it("mengirim pencarian dan offset ke RPC serta mem-parsing hasil halaman", async () => {
-    mocks.rpc.mockResolvedValue({
-      data: {
-        ok: true,
-        data: { items: [supplier], total: 51, limit: 50, offset: 50 },
-      },
-      error: null,
-    });
+  it.each([
+    ["ACTIVE", "ACTIVE"],
+    ["INACTIVE", "INACTIVE"],
+    ["ALL", "ALL"],
+  ] as const)(
+    "meneruskan filter status %s ke RPC daftar supplier",
+    async (status, expected) => {
+      mocks.rpc.mockResolvedValue({
+        data: {
+          ok: true,
+          data: { items: [supplier], total: 51, limit: 50, offset: 50 },
+        },
+        error: null,
+      });
 
-    await expect(
-      listSuppliers({
-        search: "pangan",
-        includeInactive: true,
+      await expect(
+        listSuppliers({
+          search: "pangan",
+          status,
+          limit: 50,
+          offset: 50,
+        }),
+      ).resolves.toEqual({
+        items: [supplier],
+        total: 51,
         limit: 50,
         offset: 50,
-      }),
-    ).resolves.toEqual({
-      items: [supplier],
-      total: 51,
-      limit: 50,
-      offset: 50,
-    });
-    expect(mocks.rpc).toHaveBeenCalledWith("master_supplier_list", {
-      p_search: "pangan",
-      p_include_inactive: true,
-      p_limit: 50,
-      p_offset: 50,
-    });
-  });
+      });
+      expect(mocks.rpc).toHaveBeenCalledWith("master_supplier_list", {
+        p_search: "pangan",
+        p_status: expected,
+        p_limit: 50,
+        p_offset: 50,
+      });
+    },
+  );
 
   it("memanggil detail dan upsert dengan nama parameter RPC yang benar", async () => {
     await getSupplier("supplier-1");

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ## 2026-12-11 13:36 WIB — Perbaikan koneksi otomatis dan stabilitas tes autentikasi
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
 - Cabang & commit terakhir: agent/13-connection-and-test-fix @ 9bdbfbc (sebelum commit tugas)
@@ -10,6 +11,21 @@
 - Belum dikerjakan / belum diuji: pemutusan WiFi sungguhan dan pemulihan pada browser/perangkat fisik belum diuji; verifikasi perilaku dilakukan dengan fake timers dan mock fetch.
 - Keputusan pemilik yang berlaku: probe saat `navigator.onLine === false` langsung dihitung gagal; event pemulihan saat status Terputus segera memicu probe tanpa batas 15 detik. Keputusan dan batas koneksi lainnya tidak berubah.
 - Langkah berikutnya: pemilik meninjau perubahan; uji manual dengan memutus dan memulihkan koneksi WiFi sebelum merge.
+=======
+## 2026-12-12 10:52 WIB — Tahap 4e filter status daftar dan daftar produk dengan HPP
+- Agen: DeepSeek V4.1 Flash Free via OpenCode
+- Cabang & commit terakhir: agent/14-list-rpc-filters @ 9bdbfbc (sebelum commit tugas)
+- Dikerjakan:
+  - Migration baru `20261211140000_list_filters_and_product_list.sql`: `master_supplier_list` dan `master_customer_list` memakai `p_status` (`ACTIVE|INACTIVE|ALL`), signature lama di-`DROP`; KASIR pelanggan tetap dipaksa hanya aktif; RPC baru `master_product_list` untuk OWNER/ADMIN dengan pencarian nama/SKU/alias aktif, escape `%`/`_`, urutan SKU, paginasi limit/offset, `normal_price`, `reference_cost`, dan `price_below_cost` memakai faktor satuan serta aritmetika NUMERIC. Tidak mengubah tabel, RLS, atau GRANT tabel; tidak mengubah `master_cost_list`.
+  - Verifier baru `supabase/verify/list_filters_verify.sql` mencakup signature, ACL, himpunan status dan total, MD02, kasir dipaksa aktif/AUTH2, pencarian nama/SKU/alias, escape literal, urutan, paginasi, filter kategori, HPP kosong/terisi, `price_below_cost` benar/salah termasuk satuan non-dasar setelah HPP dinaikkan, serta audit DENIED. Verifier lama `customers_suppliers_verify.sql` disesuaikan ke signature baru.
+  - Layanan supplier/pelanggan mengirim `p_status`; halaman supplier/pelanggan menyediakan pilihan Aktif/Nonaktif/Semua untuk OWNER/ADMIN, kasir pelanggan tanpa filter status. Daftar produk memakai `master_product_list` dengan paginasi offset dan total, pencarian/filter server-side, kolom HPP `formatRupiah` atau `-`, dan lencana “Harga di bawah modal” pada tabel serta kartu ponsel. `listProducts` lama dipertahankan untuk pemakai lain.
+  - Tes layanan dan halaman diperbarui untuk tiga filter status, HPP terisi/kosong, lencana hanya saat `price_below_cost`, paginasi offset, dan pencarian server-side.
+  - Perbaikan pascapenyerahan: menambahkan overload `pg_temp.catat(INTEGER, TEXT, TEXT, BOOLEAN, BOOLEAN)` pada verifier agar pemanggilan dengan argumen boolean tidak gagal; hasil verifier menjadi 64 baris (63 pemeriksaan + 1 ringkasan). Verifier diperbaiki; belum dijalankan ke database oleh agen; sudah dijalankan Claude di PostgreSQL uji: lulus.
+- Bukti verifikasi: `git diff --check` exit code 0 (hanya peringatan LF akan diganti CRLF); `npx tsc --noEmit` exit code 0 tanpa keluaran; `npx vitest run` 38 file dan 184 tes lulus; `npm run build` berhasil. Entry JS 262,43 kB + Supabase 217,59 kB = 480,02 kB (<500 kB); chunk ProductsPage 14,17 kB, SuppliersPage 15,78 kB, CustomersPage 21,53 kB, productService 7,43 kB.
+- Belum dikerjakan / belum diuji: agen ini tidak menjalankan migration maupun verifier ke database (tanpa Supabase CLI/`db push`). Claude sudah menjalankan migration dan verifier di PostgreSQL 16 uji: migration lulus; verifier lulus setelah perbaikan overload `pg_temp.catat`. `db push` belum dilakukan. Pemeriksaan visual 390px/1280px dan uji peran dengan akun nyata belum dilakukan karena tidak ada akun uji.
+- Keputusan pemilik yang berlaku: filter status daftar kini tiga pilihan (Aktif/Nonaktif/Semua); KASIR tidak mendapat akses supplier maupun daftar produk/HPP.
+- Langkah berikutnya: tinjau hasil 64 baris verifier di PostgreSQL uji, lalu `db push` setelah pemilik menyetujui; uji tampilan ponsel/desktop dengan akun OWNER, ADMIN, dan CASHIER.
+>>>>>>> origin/main
 
 ## 2026-12-11 12:59 WIB — Tahap 4d-2b harga khusus pelanggan
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
