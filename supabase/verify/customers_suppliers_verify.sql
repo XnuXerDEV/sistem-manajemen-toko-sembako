@@ -286,9 +286,9 @@ FROM created CROSS JOIN saved;
 SELECT pg_temp.catat_rpc(29, 'Supplier id acak menghasilkan MD03', '{ok:false, MD03}', r, 'MD03')
 FROM (SELECT public.master_supplier_get(gen_random_uuid()) AS r) q;
 SELECT pg_temp.catat_rpc(30, 'Supplier limit 0 menghasilkan MD02', '{ok:false, MD02}', r, 'MD02')
-FROM (SELECT public.master_supplier_list(NULL, false, 0, 0) AS r) q;
+FROM (SELECT public.master_supplier_list(NULL, 'ACTIVE', 0, 0) AS r) q;
 SELECT pg_temp.catat_rpc(31, 'Supplier limit 201 menghasilkan MD02', '{ok:false, MD02}', r, 'MD02')
-FROM (SELECT public.master_supplier_list(NULL, false, 201, 0) AS r) q;
+FROM (SELECT public.master_supplier_list(NULL, 'ACTIVE', 201, 0) AS r) q;
 SELECT pg_temp.catat(
   32, 'Pencarian supplier % diperlakukan literal',
   'hanya supplier fixture dengan karakter persen yang ditemukan',
@@ -296,7 +296,7 @@ SELECT pg_temp.catat(
   r->>'ok' = 'true' AND r #>> '{data,total}' = '1'
 )
 FROM (SELECT public.master_supplier_list(
-  (SELECT value FROM _c4_values WHERE key='prefix') || ' %', false, 50, 0
+  (SELECT value FROM _c4_values WHERE key='prefix') || ' %', 'ACTIVE', 50, 0
 ) AS r) q;
 
 SELECT pg_temp.catat_rpc(33, 'ADMIN menonaktifkan supplier', 'ok=true', r)
@@ -310,26 +310,26 @@ SELECT pg_temp.catat(
   'total=0',
   (SELECT r #>> '{data,total}' FROM (
     SELECT public.master_supplier_list(
-      (SELECT value FROM _c4_values WHERE key='prefix') || ' supplier biasa', false, 50, 0
+      (SELECT value FROM _c4_values WHERE key='prefix') || ' supplier biasa', 'ACTIVE', 50, 0
     ) AS r
   ) q),
   (SELECT r->>'ok' = 'true' AND r #>> '{data,total}' = '0' FROM (
     SELECT public.master_supplier_list(
-      (SELECT value FROM _c4_values WHERE key='prefix') || ' supplier biasa', false, 50, 0
+      (SELECT value FROM _c4_values WHERE key='prefix') || ' supplier biasa', 'ACTIVE', 50, 0
     ) AS r
   ) q)
 );
 SELECT pg_temp.catat(
-  35, 'Supplier nonaktif muncul dengan include_inactive',
+  35, 'Supplier nonaktif muncul dengan status ALL',
   'total=1',
   (SELECT r #>> '{data,total}' FROM (
     SELECT public.master_supplier_list(
-      (SELECT value FROM _c4_values WHERE key='prefix') || ' supplier biasa', true, 50, 0
+      (SELECT value FROM _c4_values WHERE key='prefix') || ' supplier biasa', 'ALL', 50, 0
     ) AS r
   ) q),
   (SELECT r->>'ok' = 'true' AND r #>> '{data,total}' = '1' FROM (
     SELECT public.master_supplier_list(
-      (SELECT value FROM _c4_values WHERE key='prefix') || ' supplier biasa', true, 50, 0
+      (SELECT value FROM _c4_values WHERE key='prefix') || ' supplier biasa', 'ALL', 50, 0
     ) AS r
   ) q)
 );
@@ -338,13 +338,13 @@ SELECT pg_temp.catat(
   36, 'ADMIN membaca supplier list dan get',
   'kedua RPC sukses',
   format('list=%s get=%s',
-    (public.master_supplier_list((SELECT value FROM _c4_values WHERE key='prefix') || ' %', false, 50, 0)->>'ok'),
+    (public.master_supplier_list((SELECT value FROM _c4_values WHERE key='prefix') || ' %', 'ACTIVE', 50, 0)->>'ok'),
     (public.master_supplier_get((SELECT value::UUID FROM _c4_values WHERE key='supplier_percent_id'))->>'ok')),
-  (public.master_supplier_list((SELECT value FROM _c4_values WHERE key='prefix') || ' %', false, 50, 0)->>'ok') = 'true'
+  (public.master_supplier_list((SELECT value FROM _c4_values WHERE key='prefix') || ' %', 'ACTIVE', 50, 0)->>'ok') = 'true'
   AND (public.master_supplier_get((SELECT value::UUID FROM _c4_values WHERE key='supplier_percent_id'))->>'ok') = 'true'
 );
 SELECT pg_temp.catat_rpc(49, 'ADMIN membaca customer list', 'ok=true',
-  public.master_customer_list((SELECT value FROM _c4_values WHERE key='prefix'), NULL, true, 50, 0));
+  public.master_customer_list((SELECT value FROM _c4_values WHERE key='prefix'), NULL, 'ALL', 50, 0));
 SELECT pg_temp.catat_rpc(57, 'ADMIN membaca customer get', 'ok=true',
   public.master_customer_get((SELECT id FROM public.customers
     WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')));
@@ -354,7 +354,7 @@ SELECT pg_temp.catat(
   r #>> '{data,total}',
   r->>'ok' = 'true' AND r #>> '{data,total}' = '1'
 )
-FROM (SELECT public.master_customer_list('6281234567890', NULL, false, 50, 0) AS r) q;
+FROM (SELECT public.master_customer_list('6281234567890', NULL, 'ACTIVE', 50, 0) AS r) q;
 
 SELECT pg_temp.catat_rpc(37, 'ADMIN membuat kategori produk fixture', 'ok=true', r)
 FROM (SELECT public.master_category_upsert(
@@ -437,7 +437,7 @@ FROM (SELECT public.master_customer_price_set(
 SELECT set_config('request.jwt.claims',
   jsonb_build_object('sub', (SELECT user_id FROM _c4_fixture WHERE role_code='OWNER'))::TEXT, true);
 SELECT pg_temp.catat_rpc(50, 'OWNER membaca supplier list', 'ok=true',
-  public.master_supplier_list((SELECT value FROM _c4_values WHERE key='prefix') || ' %', false, 50, 0));
+  public.master_supplier_list((SELECT value FROM _c4_values WHERE key='prefix') || ' %', 'ACTIVE', 50, 0));
 SELECT pg_temp.catat_rpc(51, 'OWNER membaca supplier get', 'ok=true',
   public.master_supplier_get((SELECT value::UUID FROM _c4_values WHERE key='supplier_percent_id')));
 SELECT pg_temp.catat_rpc(52, 'OWNER menulis supplier ditolak AUTH2', '{ok:false, AUTH2}', r, 'AUTH2')
@@ -445,7 +445,7 @@ FROM (SELECT public.master_supplier_upsert(
   'owner forbidden supplier', 'x', NULL, NULL, NULL, true
 ) AS r) q;
 SELECT pg_temp.catat_rpc(53, 'OWNER membaca customer list', 'ok=true',
-  public.master_customer_list((SELECT value FROM _c4_values WHERE key='prefix'), NULL, true, 50, 0));
+  public.master_customer_list((SELECT value FROM _c4_values WHERE key='prefix'), NULL, 'ALL', 50, 0));
 SELECT pg_temp.catat_rpc(54, 'OWNER membaca customer get', 'ok=true',
   public.master_customer_get((SELECT id FROM public.customers
     WHERE name=(SELECT value FROM _c4_values WHERE key='prefix') || ' Customer')));
@@ -471,9 +471,9 @@ FROM (SELECT public.master_customer_price_set(
 -- CASHIER can read active customers and add notes, but not suppliers or prices.
 SELECT set_config('request.jwt.claims',
   jsonb_build_object('sub', (SELECT user_id FROM _c4_fixture WHERE role_code='CASHIER'))::TEXT, true);
-SELECT pg_temp.catat_rpc(60, 'CASHIER membaca customer list termasuk parameter inactive', 'ok=true', r)
+SELECT pg_temp.catat_rpc(60, 'CASHIER membaca customer list dengan status ALL', 'ok=true', r)
 FROM (SELECT public.master_customer_list(
-  (SELECT value FROM _c4_values WHERE key='prefix'), NULL, true, 50, 0
+  (SELECT value FROM _c4_values WHERE key='prefix'), NULL, 'ALL', 50, 0
 ) AS r) q;
 SELECT pg_temp.catat_rpc(59, 'CASHIER membaca customer aktif', 'ok=true',
   public.master_customer_get((SELECT id FROM public.customers
@@ -483,12 +483,12 @@ SELECT pg_temp.catat(
   'dua customer aktif terlihat; customer nonaktif tersembunyi',
   (SELECT r #>> '{data,total}' FROM (
     SELECT public.master_customer_list(
-      (SELECT value FROM _c4_values WHERE key='prefix'), NULL, true, 50, 0
+      (SELECT value FROM _c4_values WHERE key='prefix'), NULL, 'ALL', 50, 0
     ) AS r
   ) q),
   (SELECT r->>'ok' = 'true' AND r #>> '{data,total}' = '2' FROM (
     SELECT public.master_customer_list(
-      (SELECT value FROM _c4_values WHERE key='prefix'), NULL, true, 50, 0
+      (SELECT value FROM _c4_values WHERE key='prefix'), NULL, 'ALL', 50, 0
     ) AS r
   ) q)
 );
@@ -506,7 +506,7 @@ FROM (SELECT public.master_customer_upsert(
   'cashier forbidden customer', '081234567895', NULL, 'UMUM', true
 ) AS r) q;
 SELECT pg_temp.catat_rpc(65, 'CASHIER supplier list ditolak AUTH2', '{ok:false, AUTH2}', r, 'AUTH2')
-FROM (SELECT public.master_supplier_list(NULL, false, 50, 0) AS r) q;
+FROM (SELECT public.master_supplier_list(NULL, 'ACTIVE', 50, 0) AS r) q;
 SELECT pg_temp.catat_rpc(66, 'CASHIER supplier get ditolak AUTH2', '{ok:false, AUTH2}', r, 'AUTH2')
 FROM (SELECT public.master_supplier_get(gen_random_uuid()) AS r) q;
 SELECT pg_temp.catat_rpc(67, 'CASHIER supplier upsert ditolak AUTH2', '{ok:false, AUTH2}', r, 'AUTH2')
@@ -534,11 +534,11 @@ SELECT pg_temp.catat(
   (SELECT count(*) = 0 FROM public.customer_price_histories)
 );
 SELECT pg_temp.catat_rpc(72, 'CASHIER customer list dengan sesi aktif', 'ok=true', r)
-FROM (SELECT public.master_customer_list(NULL, NULL, false, 50, 0) AS r) q;
+FROM (SELECT public.master_customer_list(NULL, NULL, 'ACTIVE', 50, 0) AS r) q;
 
 SELECT set_config('request.jwt.claims', '', true);
 SELECT pg_temp.catat_rpc(73, 'Tanpa login master_customer_list -> AUTH1', '{ok:false, AUTH1}',
-  public.master_customer_list(NULL, NULL, false, 50, 0), 'AUTH1');
+  public.master_customer_list(NULL, NULL, 'ACTIVE', 50, 0), 'AUTH1');
 SELECT pg_temp.catat_rpc(74, 'Tanpa login master_customer_note_add -> AUTH1', '{ok:false, AUTH1}',
   public.master_customer_note_add(NULL, 'tanpa login'), 'AUTH1');
 SELECT pg_temp.catat_rpc(75, 'Tanpa login harga khusus set -> AUTH1', '{ok:false, AUTH1}',

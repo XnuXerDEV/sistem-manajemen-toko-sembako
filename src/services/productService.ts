@@ -50,6 +50,21 @@ export interface ProductPage {
   hasMore: boolean;
 }
 
+export type ProductListStatus = "ACTIVE" | "INACTIVE" | "ALL";
+
+export interface ProductMasterItem extends Product {
+  normal_price: string | null;
+  reference_cost: string | null;
+  price_below_cost: boolean;
+}
+
+export interface ProductMasterPage {
+  items: ProductMasterItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export class ProductServiceError extends Error {
   readonly code?: string;
 
@@ -277,6 +292,80 @@ export async function listProducts(options: {
     })),
     hasMore,
   };
+}
+
+function moneyText(value: unknown, field: string): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "number" && typeof value !== "string") {
+    throw new ProductServiceError(`Format ${field} dari server tidak valid.`);
+  }
+  const text = String(value);
+  if (!/^\d+$/.test(text)) {
+    throw new ProductServiceError(`Format ${field} dari server tidak valid.`);
+  }
+  return text;
+}
+
+function safeCount(value: unknown, field: string): number {
+  if (
+    typeof value !== "number" ||
+    !Number.isSafeInteger(value) ||
+    value < 0
+  ) {
+    throw new ProductServiceError(`Format ${field} dari server tidak valid.`);
+  }
+  return value;
+}
+
+function parseMasterItem(value: unknown): ProductMasterItem {
+  if (!isProduct(value)) {
+    throw new ProductServiceError("Format data produk dari server tidak valid.");
+  }
+  const record = value as unknown as Record<string, unknown>;
+  if (typeof record.price_below_cost !== "boolean") {
+    throw new ProductServiceError("Format data produk dari server tidak valid.");
+  }
+  return {
+    ...value,
+    normal_price: moneyText(record.normal_price, "harga normal produk"),
+    reference_cost: moneyText(record.reference_cost, "HPP referensi"),
+    price_below_cost: record.price_below_cost,
+  };
+}
+
+function parseMasterPage(value: unknown): ProductMasterPage {
+  if (!isRecord(value) || !Array.isArray(value.items)) {
+    throw new ProductServiceError("Format daftar produk dari server tidak valid.");
+  }
+  return {
+    items: value.items.map(parseMasterItem),
+    total: safeCount(value.total, "jumlah produk"),
+    limit: safeCount(value.limit, "batas halaman"),
+    offset: safeCount(value.offset, "offset halaman"),
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+export async function listProductMaster(options: {
+  search: string;
+  categoryId: string | null;
+  status: ProductListStatus;
+  limit?: number;
+  offset?: number;
+}): Promise<ProductMasterPage> {
+  const { data, error } = await supabase.rpc("master_product_list", {
+    p_search: options.search.trim() || null,
+    p_category_id: options.categoryId,
+    p_status: options.status,
+    p_limit: options.limit ?? PAGE_SIZE,
+    p_offset: options.offset ?? 0,
+  });
+  return parseMasterPage(
+    unwrap(data, error, "Gagal memuat daftar produk."),
+  );
 }
 
 export async function getProductLookups(): Promise<{

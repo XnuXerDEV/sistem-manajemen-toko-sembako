@@ -113,7 +113,7 @@ describe("CustomersPage", () => {
     expect(mocks.listCustomers).toHaveBeenCalledWith({
       search: "",
       category: null,
-      includeInactive: false,
+      status: "ACTIVE",
       limit: 50,
       offset: 0,
     });
@@ -135,7 +135,7 @@ describe("CustomersPage", () => {
       expect(mocks.listCustomers).toHaveBeenLastCalledWith({
         search: "warung",
         category: null,
-        includeInactive: false,
+        status: "ACTIVE",
         limit: 50,
         offset: 0,
       });
@@ -146,7 +146,7 @@ describe("CustomersPage", () => {
       expect(mocks.listCustomers).toHaveBeenLastCalledWith({
         search: "warung",
         category: "LANGGANAN",
-        includeInactive: false,
+        status: "ACTIVE",
         limit: 50,
         offset: 0,
       });
@@ -156,9 +156,45 @@ describe("CustomersPage", () => {
       expect(mocks.listCustomers).toHaveBeenLastCalledWith({
         search: "warung",
         category: "LANGGANAN",
-        includeInactive: false,
+        status: "ACTIVE",
         limit: 50,
         offset: 50,
+      });
+    });
+  });
+
+  it("meneruskan tiga filter status untuk OWNER dan ADMIN", async () => {
+    const user = userEvent.setup();
+    mocks.listCustomers.mockResolvedValue({
+      items: [customer],
+      total: 1,
+      limit: 50,
+      offset: 0,
+    });
+    renderList();
+
+    await screen.findAllByText("Warung Sari");
+    const statusSelect = screen.getByLabelText("Status");
+
+    await user.selectOptions(statusSelect, "INACTIVE");
+    await waitFor(() => {
+      expect(mocks.listCustomers).toHaveBeenLastCalledWith({
+        search: "",
+        category: null,
+        status: "INACTIVE",
+        limit: 50,
+        offset: 0,
+      });
+    });
+
+    await user.selectOptions(statusSelect, "ALL");
+    await waitFor(() => {
+      expect(mocks.listCustomers).toHaveBeenLastCalledWith({
+        search: "",
+        category: null,
+        status: "ALL",
+        limit: 50,
+        offset: 0,
       });
     });
   });

@@ -12,6 +12,8 @@ export interface Supplier {
   is_active: boolean;
 }
 
+export type SupplierStatus = "ACTIVE" | "INACTIVE" | "ALL";
+
 export interface SupplierPage {
   items: Supplier[];
   total: number;
@@ -119,13 +121,13 @@ function parsePage(value: unknown): SupplierPage {
 
 export async function listSuppliers(input: {
   search: string;
-  includeInactive: boolean;
+  status: SupplierStatus;
   limit: number;
   offset: number;
 }): Promise<SupplierPage> {
   const { data, error } = await supabase.rpc("master_supplier_list", {
     p_search: input.search || null,
-    p_include_inactive: input.includeInactive,
+    p_status: input.status,
     p_limit: input.limit,
     p_offset: input.offset,
   });

@@ -33,37 +33,44 @@ beforeEach(() => {
 });
 
 describe("customerService", () => {
-  it("mengirim filter dan pagination ke RPC daftar", async () => {
-    mocks.rpc.mockResolvedValue({
-      data: {
-        ok: true,
-        data: { items: [customer], total: 101, limit: 50, offset: 50 },
-      },
-      error: null,
-    });
+  it.each([
+    ["ACTIVE", "ACTIVE"],
+    ["INACTIVE", "INACTIVE"],
+    ["ALL", "ALL"],
+  ] as const)(
+    "meneruskan filter status %s ke RPC daftar pelanggan",
+    async (status, expected) => {
+      mocks.rpc.mockResolvedValue({
+        data: {
+          ok: true,
+          data: { items: [customer], total: 101, limit: 50, offset: 50 },
+        },
+        error: null,
+      });
 
-    await expect(
-      listCustomers({
-        search: "+62 812",
-        category: "GROSIR",
-        includeInactive: true,
+      await expect(
+        listCustomers({
+          search: "+62 812",
+          category: "GROSIR",
+          status,
+          limit: 50,
+          offset: 50,
+        }),
+      ).resolves.toEqual({
+        items: [customer],
+        total: 101,
         limit: 50,
         offset: 50,
-      }),
-    ).resolves.toEqual({
-      items: [customer],
-      total: 101,
-      limit: 50,
-      offset: 50,
-    });
-    expect(mocks.rpc).toHaveBeenCalledWith("master_customer_list", {
-      p_search: "+62 812",
-      p_category: "GROSIR",
-      p_include_inactive: true,
-      p_limit: 50,
-      p_offset: 50,
-    });
-  });
+      });
+      expect(mocks.rpc).toHaveBeenCalledWith("master_customer_list", {
+        p_search: "+62 812",
+        p_category: "GROSIR",
+        p_status: expected,
+        p_limit: 50,
+        p_offset: 50,
+      });
+    },
+  );
 
   it("mengirim telepon sesuai input tanpa menormalisasinya di klien", async () => {
     await upsertCustomer({
@@ -164,7 +171,7 @@ describe("customerService", () => {
       listCustomers({
         search: "",
         category: null,
-        includeInactive: false,
+        status: "ACTIVE",
         limit: 50,
         offset: 0,
       }),

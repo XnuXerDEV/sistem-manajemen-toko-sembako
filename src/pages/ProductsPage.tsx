@@ -14,12 +14,13 @@ import { Skeleton } from "../components/ui/Skeleton";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import {
   getProductLookups,
-  listProducts,
+  listProductMaster,
   ProductServiceError,
   setProductActive,
   type Category,
   type Product,
-  type ProductListItem,
+  type ProductListStatus,
+  type ProductMasterItem,
   type Unit,
 } from "../services/productService";
 import { formatRupiah } from "../utils/formatters";
@@ -32,12 +33,12 @@ import { ProductFormDialog } from "./ProductFormDialog";
 type ManagerKind = "categories" | "units" | null;
 type ProductStatus = "active" | "inactive" | "all";
 
-interface Pagination {
-  key: string | null;
-  cursor: string | null;
-  previous: Array<string | null>;
-  page: number;
-}
+const STATUS_TO_RPC: Record<ProductStatus, ProductListStatus> = {
+  active: "ACTIVE",
+  inactive: "INACTIVE",
+  all: "ALL",
+};
+const PAGE_SIZE = 50;
 
 function message(error: unknown, fallback: string): string {
   return error instanceof ProductServiceError ? error.message : fallback;
@@ -51,7 +52,7 @@ function ProductCard({
   onEdit,
   onSetActive,
 }: {
-  product: ProductListItem;
+  product: ProductMasterItem;
   categoryName: string;
   unitName: string;
   canWrite: boolean;
@@ -85,9 +86,16 @@ function ProductCard({
         </div>
         <div>
           <dt className="text-xs text-on-surface-variant">HPP referensi</dt>
-          <dd className="mt-1 font-semibold tabular-nums">—</dd>
+          <dd className="mt-1 font-semibold tabular-nums">
+            {product.reference_cost !== null
+              ? formatRupiah(product.reference_cost)
+              : "-"}
+          </dd>
         </div>
       </dl>
+      {product.price_below_cost ? (
+        <StatusBadge kind="warning">Harga di bawah modal</StatusBadge>
+      ) : null}
       <div className="flex flex-wrap gap-2 border-t border-outline-variant pt-2">
         <Link
           to={`/produk/${product.id}`}
@@ -129,26 +137,24 @@ export function ProductsPage() {
   const [lookupLoading, setLookupLoading] = useState(true);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [lookupReload, setLookupReload] = useState(0);
-  const [products, setProducts] = useState<ProductListItem[]>([]);
-  const [hasMore, setHasMore] = useState(false);
+  const [products, setProducts] = useState<ProductMasterItem[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [status, setStatus] = useState<ProductStatus>("all");
-  const [pagination, setPagination] = useState<Pagination>({
-    key: null,
-    cursor: null,
-    previous: [],
-    page: 1,
+  const [page, setPage] = useState<{ key: string; offset: number }>({
+    key: "",
+    offset: 0,
   });
   const [reloadList, setReloadList] = useState(0);
   const [formOpen, setFormOpen] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [manager, setManager] = useState<ManagerKind>(null);
   const [resumeForm, setResumeForm] = useState(false);
-  const [deactivating, setDeactivating] = useState<ProductListItem | null>(null);
+  const [deactivating, setDeactivating] = useState<ProductMasterItem | null>(null);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
   const [deactivateLoading, setDeactivateLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -159,11 +165,9 @@ export function ProductsPage() {
     categoryId,
     status,
   ]);
-  const cursor = pagination.key === filterKey ? pagination.cursor : null;
-  const pageNumber = pagination.key === filterKey ? pagination.page : 1;
-  const hasPrevious =
-    pagination.key === filterKey && pagination.previous.length > 0;
-  const canGoNext = pagination.key === filterKey && hasMore;
+  const pageOffset = page.key === filterKey ? page.offset : 0;
+  const hasPrevious = pageOffset > 0;
+  const canGoNext = pageOffset + products.length < total;
 
   useEffect(() => {
     const timer = window.setTimeout(
@@ -195,32 +199,19 @@ export function ProductsPage() {
   }, [lookupReload]);
 
   useEffect(() => {
-    if (pagination.key !== filterKey) {
-      setHasMore(false);
-      setPagination({
-        key: filterKey,
-        cursor: null,
-        previous: [],
-        page: 1,
-      });
-      return;
-    }
-
     let active = true;
     setLoading(true);
     setListError(null);
-    const selectedStatus =
-      status === "all" ? null : status === "active";
-    void listProducts({
+    void listProductMaster({
       search: debouncedSearch,
       categoryId,
-      isActive: selectedStatus,
-      cursor,
+      status: STATUS_TO_RPC[status],
+      offset: pageOffset,
     })
-      .then((page) => {
+      .then((result) => {
         if (active) {
-          setProducts(page.items);
-          setHasMore(page.hasMore);
+          setProducts(result.items);
+          setTotal(result.total);
         }
       })
       .catch((error: unknown) => {
@@ -235,10 +226,9 @@ export function ProductsPage() {
     };
   }, [
     categoryId,
-    cursor,
     debouncedSearch,
     filterKey,
-    pagination.key,
+    pageOffset,
     reloadList,
     status,
   ]);
@@ -254,12 +244,7 @@ export function ProductsPage() {
 
   const reload = () => setReloadList((current) => current + 1);
   const reloadFromFirstPage = () => {
-    setPagination({
-      key: filterKey,
-      cursor: null,
-      previous: [],
-      page: 1,
-    });
+    setPage({ key: filterKey, offset: 0 });
     reload();
   };
   const openNewProduct = () => {
@@ -311,7 +296,7 @@ export function ProductsPage() {
     }
   };
 
-  const activateProduct = async (product: ProductListItem) => {
+  const activateProduct = async (product: ProductMasterItem) => {
     setActiveError(null);
     try {
       await setProductActive(product.id, true);
@@ -323,36 +308,20 @@ export function ProductsPage() {
   };
 
   const nextPage = () => {
-    if (!products.length) return;
-    const lastSku = products[products.length - 1].sku;
-    setPagination((current) => {
-      if (current.key !== filterKey) return current;
-      return {
-        key: filterKey,
-        cursor: lastSku,
-        previous: [...current.previous, current.cursor],
-        page: current.page + 1,
-      };
-    });
+    if (pageOffset + products.length >= total) return;
+    setPage({ key: filterKey, offset: pageOffset + PAGE_SIZE });
   };
 
   const previousPage = () => {
-    setPagination((current) => {
-      if (current.key !== filterKey || current.previous.length === 0) {
-        return current;
-      }
-      const previous = current.previous[current.previous.length - 1];
-      return {
-        key: filterKey,
-        cursor: previous,
-        previous: current.previous.slice(0, -1),
-        page: Math.max(1, current.page - 1),
-      };
+    setPage({
+      key: filterKey,
+      offset: Math.max(0, pageOffset - PAGE_SIZE),
     });
   };
 
   const handleStatusChange = (value: string) => {
     setStatus(value as ProductStatus);
+    setPage({ key: "", offset: 0 });
   };
 
   const reloadLookups = async () => {
@@ -431,7 +400,10 @@ export function ProductsPage() {
         <div className="grid gap-3 sm:grid-cols-[minmax(16rem,1fr)_12rem]">
           <SearchBar
             value={search}
-            onChange={setSearch}
+            onChange={(value) => {
+              setSearch(value);
+              setPage({ key: "", offset: 0 });
+            }}
             label="Cari produk berdasarkan nama, alias, atau SKU"
             placeholder="Cari nama, alias, atau SKU"
           />
@@ -452,7 +424,10 @@ export function ProductsPage() {
         >
           <Chip
             selected={categoryId === null}
-            onClick={() => setCategoryId(null)}
+            onClick={() => {
+              setCategoryId(null);
+              setPage({ key: "", offset: 0 });
+            }}
           >
             Semua kategori
           </Chip>
@@ -460,11 +435,12 @@ export function ProductsPage() {
             <Chip
               key={category.id}
               selected={categoryId === category.id}
-              onClick={() =>
+              onClick={() => {
                 setCategoryId((current) =>
                   current === category.id ? null : category.id,
-                )
-              }
+                );
+                setPage({ key: "", offset: 0 });
+              }}
               className="shrink-0"
             >
               {category.name}
@@ -543,7 +519,20 @@ export function ProductsPage() {
                         ? formatRupiah(product.normal_price)
                         : "—"}
                     </td>
-                    <td className="px-4 py-3 tabular-nums">—</td>
+                    <td className="px-4 py-3 tabular-nums">
+                      <div className="space-y-1">
+                        <span>
+                          {product.reference_cost !== null
+                            ? formatRupiah(product.reference_cost)
+                            : "-"}
+                        </span>
+                        {product.price_below_cost ? (
+                          <StatusBadge kind="warning">
+                            Harga di bawah modal
+                          </StatusBadge>
+                        ) : null}
+                      </div>
+                    </td>
                     <td className="px-4 py-3">
                       <StatusBadge kind={product.is_active ? "success" : "neutral"}>
                         {product.is_active ? "Aktif" : "Nonaktif"}
@@ -612,7 +601,8 @@ export function ProductsPage() {
 
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-on-surface-variant">
-              Halaman {pageNumber} · maksimal 50 produk
+              Menampilkan {total === 0 ? 0 : pageOffset + 1}–
+              {pageOffset + products.length} dari {total} produk
             </p>
             <div className="flex gap-2">
               <Button
