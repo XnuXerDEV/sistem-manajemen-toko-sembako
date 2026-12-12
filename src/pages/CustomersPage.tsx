@@ -20,6 +20,7 @@ import {
   type Customer,
   type CustomerCategory,
   type CustomerDetail,
+  type CustomerStatus,
 } from "../services/customerService";
 import { formatDateTimeWIB } from "../utils/formatters";
 
@@ -369,7 +370,7 @@ function CustomerListPage() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [category, setCategory] = useState<CustomerCategory | null>(null);
-  const [includeInactive, setIncludeInactive] = useState(false);
+  const [status, setStatus] = useState<CustomerStatus>("ACTIVE");
   const [offset, setOffset] = useState(0);
   const [reload, setReload] = useState(0);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -393,7 +394,7 @@ function CustomerListPage() {
     void listCustomers({
       search: debouncedSearch,
       category,
-      includeInactive: canSeeInactive && includeInactive,
+      status: canSeeInactive ? status : "ACTIVE",
       limit: PAGE_SIZE,
       offset,
     })
@@ -413,7 +414,7 @@ function CustomerListPage() {
     return () => {
       active = false;
     };
-  }, [canSeeInactive, category, debouncedSearch, includeInactive, offset, reload]);
+  }, [canSeeInactive, category, debouncedSearch, offset, reload, status]);
 
   const openNew = () => {
     setEditing(null);
@@ -508,15 +509,16 @@ function CustomerListPage() {
       {canSeeInactive ? (
         <SelectField
           label="Status"
-          value={includeInactive ? "all" : "active"}
+          value={status}
           className="sm:max-w-52"
           onChange={(event) => {
-            setIncludeInactive(event.target.value === "all");
+            setStatus(event.target.value as CustomerStatus);
             setOffset(0);
           }}
         >
-          <option value="active">Aktif</option>
-          <option value="all">Semua status</option>
+          <option value="ACTIVE">Aktif</option>
+          <option value="INACTIVE">Nonaktif</option>
+          <option value="ALL">Semua status</option>
         </SelectField>
       ) : null}
 

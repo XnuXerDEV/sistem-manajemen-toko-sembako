@@ -20,6 +20,7 @@ import {
   SupplierServiceError,
   upsertSupplier,
   type Supplier,
+  type SupplierStatus,
 } from "../services/supplierService";
 
 const PAGE_SIZE = 50;
@@ -337,7 +338,7 @@ export function SuppliersPage() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [includeInactive, setIncludeInactive] = useState(false);
+  const [status, setStatus] = useState<SupplierStatus>("ACTIVE");
   const [offset, setOffset] = useState(0);
   const [reload, setReload] = useState(0);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -364,7 +365,7 @@ export function SuppliersPage() {
     setError(null);
     void listSuppliers({
       search: debouncedSearch,
-      includeInactive,
+      status,
       limit: PAGE_SIZE,
       offset,
     })
@@ -384,7 +385,7 @@ export function SuppliersPage() {
     return () => {
       active = false;
     };
-  }, [canRead, debouncedSearch, includeInactive, offset, reload]);
+  }, [canRead, debouncedSearch, offset, reload, status]);
 
   const openNew = () => {
     setEditing(null);
@@ -464,15 +465,16 @@ export function SuppliersPage() {
         />
         <SelectField
           label="Status"
-          value={includeInactive ? "all" : "active"}
+          value={status}
           className="sm:max-w-52"
           onChange={(event) => {
-            setIncludeInactive(event.target.value === "all");
+            setStatus(event.target.value as SupplierStatus);
             setOffset(0);
           }}
         >
-          <option value="active">Aktif</option>
-          <option value="all">Semua status</option>
+          <option value="ACTIVE">Aktif</option>
+          <option value="INACTIVE">Nonaktif</option>
+          <option value="ALL">Semua status</option>
         </SelectField>
       </div>
 

@@ -76,7 +76,7 @@ describe("SuppliersPage", () => {
     expect(screen.queryByRole("button", { name: "Nonaktifkan" })).not.toBeInTheDocument();
   });
 
-  it("mendebounce pencarian, mengirim filter Aktif/Semua, dan memakai offset 50", async () => {
+  it("mendebounce pencarian, mengirim tiga filter status, dan memakai offset 50", async () => {
     const user = userEvent.setup();
     mocks.listSuppliers
       .mockResolvedValueOnce({ items: [supplier], total: 51, limit: 50, offset: 0 })
@@ -89,17 +89,27 @@ describe("SuppliersPage", () => {
     await waitFor(() => {
       expect(mocks.listSuppliers).toHaveBeenLastCalledWith({
         search: "pangan",
-        includeInactive: false,
+        status: "ACTIVE",
         limit: 50,
         offset: 0,
       });
     });
 
-    await user.selectOptions(screen.getByLabelText("Status"), "all");
+    await user.selectOptions(screen.getByLabelText("Status"), "INACTIVE");
     await waitFor(() => {
       expect(mocks.listSuppliers).toHaveBeenLastCalledWith({
         search: "pangan",
-        includeInactive: true,
+        status: "INACTIVE",
+        limit: 50,
+        offset: 0,
+      });
+    });
+
+    await user.selectOptions(screen.getByLabelText("Status"), "ALL");
+    await waitFor(() => {
+      expect(mocks.listSuppliers).toHaveBeenLastCalledWith({
+        search: "pangan",
+        status: "ALL",
         limit: 50,
         offset: 0,
       });
@@ -108,7 +118,7 @@ describe("SuppliersPage", () => {
     await waitFor(() => {
       expect(mocks.listSuppliers).toHaveBeenLastCalledWith({
         search: "pangan",
-        includeInactive: true,
+        status: "ALL",
         limit: 50,
         offset: 50,
       });
