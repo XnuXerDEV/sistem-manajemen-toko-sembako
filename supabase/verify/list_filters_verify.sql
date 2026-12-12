@@ -3,6 +3,7 @@
 -- Tahap 4e: filter status daftar supplier/pelanggan dan master_product_list.
 -- Jalankan seluruh file sekali sebagai postgres; semua fixture ROLLBACK.
 -- Hasil akhir: satu tabel pemeriksaan | hasil_diharapkan | hasil_aktual | lulus.
+-- Jumlah baris hasil: 63 pemeriksaan bernomor + 1 RINGKASAN = 64 baris.
 -- ============================================================================
 
 BEGIN;
@@ -56,6 +57,12 @@ BEGIN
 END;
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.catat(INTEGER, TEXT, TEXT, TEXT, BOOLEAN) TO authenticated;
+CREATE OR REPLACE FUNCTION pg_temp.catat(
+  p_urut INTEGER, p_nama TEXT, p_harap TEXT, p_aktual BOOLEAN, p_lulus BOOLEAN
+) RETURNS VOID LANGUAGE sql AS $$
+  SELECT pg_temp.catat(p_urut, p_nama, p_harap, p_aktual::TEXT, p_lulus);
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.catat(INTEGER, TEXT, TEXT, BOOLEAN, BOOLEAN) TO authenticated;
 GRANT EXECUTE ON FUNCTION pg_temp.catat_rpc(INTEGER, TEXT, TEXT, JSONB, TEXT) TO authenticated;
 
 -- 1. Tanda tangan lama hilang dan tepat satu fungsi per nama.
