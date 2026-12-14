@@ -125,13 +125,14 @@ FROM (
 
 -- Seed lokasi Gudang dan Toko.
 SELECT pg_temp.catat(3, 'Seed lokasi WAREHOUSE/Gudang dan STORE/Toko',
-  'STORE=Toko, WAREHOUSE=Gudang; tepat 2',
+  'STORE=Toko dan WAREHOUSE=Gudang ada',
   q.aktual, q.ok)
 FROM (
-  SELECT string_agg(code || '=' || name, ', ' ORDER BY code) AS aktual,
-    count(*) = 2
-    AND bool_and((code='WAREHOUSE' AND name='Gudang') OR (code='STORE' AND name='Toko')) AS ok
+  SELECT COALESCE(string_agg(code || '=' || name, ', ' ORDER BY code), 'tidak ada') AS aktual,
+    count(*) FILTER (WHERE code='WAREHOUSE' AND name='Gudang') = 1
+    AND count(*) FILTER (WHERE code='STORE' AND name='Toko') = 1 AS ok
   FROM public.stock_locations
+  WHERE code IN ('WAREHOUSE', 'STORE')
 ) q;
 
 -- Sequence kode batch ada dan tidak dapat dipakai role klien.
@@ -327,6 +328,18 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
   jsonb_build_object('sub', (SELECT user_id FROM _sf_fixture WHERE role_code='ADMIN'))::TEXT, true);
 
+-- Baseline hitungan global SEBELUM produk fixture dibuat. Database pemilik sudah
+-- berisi produk lain, sehingga counts harus dibandingkan sebagai selisih.
+INSERT INTO _sf_values (key, value)
+SELECT v.k, v.v
+FROM (SELECT public.stock_summary_list(NULL, 'ALL', 1, 0) AS r) x
+CROSS JOIN LATERAL (VALUES
+  ('base_all', x.r #>> '{data,counts,all}'),
+  ('base_low', x.r #>> '{data,counts,low}'),
+  ('base_expiring', x.r #>> '{data,counts,expiring}'),
+  ('base_out', x.r #>> '{data,counts,out}')
+) v(k, v);
+
 -- ADMIN membuat satuan kg (pecahan) dan pcs (bulat).
 INSERT INTO _sf_values (key, value)
 SELECT 'u_kg', j #>> '{data,id}'
@@ -351,25 +364,25 @@ SELECT pg_temp.catat(14, 'ADMIN membuat kategori fixture',
   'id kategori terisi', (SELECT value FROM _sf_values WHERE key='cat'),
   (SELECT value FROM _sf_values WHERE key='cat') IS NOT NULL);
 
--- Empat produk aktif.
+-- Empat produk aktif dengan awalan unik per jalankan.
 INSERT INTO _sf_values (key, value)
 SELECT 'p_beras', j #>> '{data,id}'
-FROM (SELECT public.master_product_create('Beras V5', (SELECT value::UUID FROM _sf_values WHERE key='cat'),
+FROM (SELECT public.master_product_create((SELECT value FROM _sf_values WHERE key='prefix') || ' Beras', (SELECT value::UUID FROM _sf_values WHERE key='cat'),
   (SELECT value::UUID FROM _sf_values WHERE key='u_kg'), (SELECT value::UUID FROM _sf_values WHERE key='u_kg'),
   (SELECT value::UUID FROM _sf_values WHERE key='u_kg'), 5, NULL) AS j) q;
 INSERT INTO _sf_values (key, value)
 SELECT 'p_kecap', j #>> '{data,id}'
-FROM (SELECT public.master_product_create('Kecap V5', (SELECT value::UUID FROM _sf_values WHERE key='cat'),
+FROM (SELECT public.master_product_create((SELECT value FROM _sf_values WHERE key='prefix') || ' Kecap', (SELECT value::UUID FROM _sf_values WHERE key='cat'),
   (SELECT value::UUID FROM _sf_values WHERE key='u_kg'), (SELECT value::UUID FROM _sf_values WHERE key='u_kg'),
   (SELECT value::UUID FROM _sf_values WHERE key='u_kg'), 2, NULL) AS j) q;
 INSERT INTO _sf_values (key, value)
 SELECT 'p_telur', j #>> '{data,id}'
-FROM (SELECT public.master_product_create('Telur V5', (SELECT value::UUID FROM _sf_values WHERE key='cat'),
+FROM (SELECT public.master_product_create((SELECT value FROM _sf_values WHERE key='prefix') || ' Telur', (SELECT value::UUID FROM _sf_values WHERE key='cat'),
   (SELECT value::UUID FROM _sf_values WHERE key='u_pcs'), (SELECT value::UUID FROM _sf_values WHERE key='u_pcs'),
   (SELECT value::UUID FROM _sf_values WHERE key='u_pcs'), 10, NULL) AS j) q;
 INSERT INTO _sf_values (key, value)
 SELECT 'p_gula', j #>> '{data,id}'
-FROM (SELECT public.master_product_create('Gula V5', (SELECT value::UUID FROM _sf_values WHERE key='cat'),
+FROM (SELECT public.master_product_create((SELECT value FROM _sf_values WHERE key='prefix') || ' Gula', (SELECT value::UUID FROM _sf_values WHERE key='cat'),
   (SELECT value::UUID FROM _sf_values WHERE key='u_kg'), (SELECT value::UUID FROM _sf_values WHERE key='u_kg'),
   (SELECT value::UUID FROM _sf_values WHERE key='u_kg'), 3, NULL) AS j) q;
 SELECT pg_temp.catat(15, 'ADMIN membuat empat produk aktif', '4 id produk',
@@ -384,7 +397,7 @@ FROM (
 -- Produk nonaktif untuk uji validasi.
 INSERT INTO _sf_values (key, value)
 SELECT 'p_inactive', j #>> '{data,id}'
-FROM (SELECT public.master_product_create('Nonaktif V5', (SELECT value::UUID FROM _sf_values WHERE key='cat'),
+FROM (SELECT public.master_product_create((SELECT value FROM _sf_values WHERE key='prefix') || ' Nonaktif', (SELECT value::UUID FROM _sf_values WHERE key='cat'),
   (SELECT value::UUID FROM _sf_values WHERE key='u_kg'), (SELECT value::UUID FROM _sf_values WHERE key='u_kg'),
   (SELECT value::UUID FROM _sf_values WHERE key='u_kg'), 1, NULL) AS j) q;
 SELECT public.master_product_set_active((SELECT value::UUID FROM _sf_values WHERE key='p_inactive'), false);
@@ -393,9 +406,10 @@ SELECT pg_temp.catat(16, 'Produk nonaktif fixture siap',
   (SELECT is_active FROM public.products WHERE id=(SELECT value::UUID FROM _sf_values WHERE key='p_inactive')) = false,
   (SELECT is_active FROM public.products WHERE id=(SELECT value::UUID FROM _sf_values WHERE key='p_inactive')) = false);
 
--- Alias produk untuk uji pencarian.
-SELECT pg_temp.catat_rpc(17, 'ADMIN menambah alias Beras V5', 'ok=true',
-  public.master_alias_add((SELECT value::UUID FROM _sf_values WHERE key='p_beras'), 'beras pulen v5'));
+-- Alias unik per jalankan untuk uji pencarian.
+SELECT pg_temp.catat_rpc(17, 'ADMIN menambah alias unik produk Beras', 'ok=true',
+  public.master_alias_add((SELECT value::UUID FROM _sf_values WHERE key='p_beras'),
+    (SELECT value FROM _sf_values WHERE key='prefix') || ' beras pulen'));
 
 -- Lokasi nonaktif untuk uji validasi (dibuat setelah pemeriksaan seed).
 RESET ROLE;
@@ -889,12 +903,16 @@ FROM (SELECT public.stock_batch_list((SELECT value::UUID FROM _sf_values WHERE k
 SELECT pg_temp.catat_rpc(76, 'Produk daftar batch tidak ada -> MD03', '{ok:false, MD03}',
   public.stock_batch_list(gen_random_uuid(), 'ALL', 'ALL', 50, 0), 'MD03');
 
--- Ringkasan persediaan (ADMIN).
-SELECT pg_temp.catat(77, 'Ringkasan ADMIN memuat empat produk aktif',
-  'total=4; counts all=4',
-  format('total=%s all=%s', r #>> '{data,total}', r #>> '{data,counts,all}'),
-  r #>> '{data,total}' = '4' AND r #>> '{data,counts,all}' = '4')
-FROM (SELECT public.stock_summary_list(NULL, 'ALL', 50, 0) AS r) x;
+-- Ringkasan persediaan (ADMIN). Database pemilik sudah berisi produk lain,
+-- jadi semua pemeriksaan jumlah memakai awalan unik atau selisih baseline.
+SELECT pg_temp.catat(77, 'Ringkasan ADMIN memuat empat produk fixture',
+  'total=4; counts.all=4 saat difilter awalan',
+  format('total=%s all=%s base_all=%s', r #>> '{data,total}',
+    r #>> '{data,counts,all}', (SELECT value FROM _sf_values WHERE key='base_all')),
+  r #>> '{data,total}' = '4'
+  AND r #>> '{data,counts,all}' = '4')
+FROM (SELECT public.stock_summary_list((SELECT value FROM _sf_values WHERE key='prefix'),
+    'ALL', 50, 0) AS r) x;
 SELECT pg_temp.catat(78, 'Ringkasan Beras menghitung gudang, toko, dan nilai FIFO',
   'WH=16; STORE=4; total=20; nilai=213000',
   format('WH=%s STORE=%s total=%s nilai=%s', i #>> '{warehouse_qty}', i #>> '{store_qty}',
@@ -903,51 +921,71 @@ SELECT pg_temp.catat(78, 'Ringkasan Beras menghitung gudang, toko, dan nilai FIF
   AND (i #>> '{store_qty}')::NUMERIC = 4
   AND (i #>> '{total_qty}')::NUMERIC = 20
   AND (i #>> '{inventory_value}')::BIGINT = 213000)
-FROM (SELECT public.stock_summary_list(NULL, 'ALL', 50, 0) AS r) x,
+FROM (SELECT public.stock_summary_list((SELECT value FROM _sf_values WHERE key='prefix'),
+    'ALL', 50, 0) AS r) x,
   LATERAL (SELECT i FROM jsonb_array_elements(x.r #> '{data,items}') i
     WHERE i->>'product_id' = (SELECT value FROM _sf_values WHERE key='p_beras')) q(i);
 SELECT pg_temp.catat(79, 'Status ringkasan: Beras OK, Kecap EXPIRING, Telur LOW, Gula OUT',
   'OK/EXPIRING/LOW/OUT',
   string_agg(i->>'name' || '=' || (i->>'status'), ', ' ORDER BY i->>'name'),
-  count(*) FILTER (WHERE (i->>'name'='Beras V5' AND i->>'status'='OK')
-    OR (i->>'name'='Kecap V5' AND i->>'status'='EXPIRING')
-    OR (i->>'name'='Telur V5' AND i->>'status'='LOW')
-    OR (i->>'name'='Gula V5' AND i->>'status'='OUT')) = 4)
-FROM (SELECT public.stock_summary_list(NULL, 'ALL', 50, 0) AS r) x,
+  count(*) FILTER (WHERE
+    (i->>'product_id' = (SELECT value FROM _sf_values WHERE key='p_beras') AND i->>'status' = 'OK')
+    OR (i->>'product_id' = (SELECT value FROM _sf_values WHERE key='p_kecap') AND i->>'status' = 'EXPIRING')
+    OR (i->>'product_id' = (SELECT value FROM _sf_values WHERE key='p_telur') AND i->>'status' = 'LOW')
+    OR (i->>'product_id' = (SELECT value FROM _sf_values WHERE key='p_gula') AND i->>'status' = 'OUT')) = 4)
+FROM (SELECT public.stock_summary_list((SELECT value FROM _sf_values WHERE key='prefix'),
+    'ALL', 50, 0) AS r) x,
   LATERAL (SELECT i FROM jsonb_array_elements(x.r #> '{data,items}') i) q(i);
 SELECT pg_temp.catat(80, 'Filter OUT hanya produk tanpa stok', 'total=1; Gula',
   format('total=%s nama=%s', r #>> '{data,total}', r #>> '{data,items,0,name}'),
-  r #>> '{data,total}' = '1' AND r #>> '{data,items,0,name}' = 'Gula V5')
-FROM (SELECT public.stock_summary_list(NULL, 'OUT', 50, 0) AS r) x;
+  r #>> '{data,total}' = '1'
+  AND r #>> '{data,items,0,name}' = (SELECT value FROM _sf_values WHERE key='prefix') || ' Gula')
+FROM (SELECT public.stock_summary_list((SELECT value FROM _sf_values WHERE key='prefix'),
+  'OUT', 50, 0) AS r) x;
 SELECT pg_temp.catat(81, 'Filter LOW hanya stok menipis', 'total=1; Telur',
   format('total=%s nama=%s', r #>> '{data,total}', r #>> '{data,items,0,name}'),
-  r #>> '{data,total}' = '1' AND r #>> '{data,items,0,name}' = 'Telur V5')
-FROM (SELECT public.stock_summary_list(NULL, 'LOW', 50, 0) AS r) x;
+  r #>> '{data,total}' = '1'
+  AND r #>> '{data,items,0,name}' = (SELECT value FROM _sf_values WHERE key='prefix') || ' Telur')
+FROM (SELECT public.stock_summary_list((SELECT value FROM _sf_values WHERE key='prefix'),
+  'LOW', 50, 0) AS r) x;
 SELECT pg_temp.catat(82, 'Filter EXPIRING hanya batch hampir kedaluwarsa', 'total=1; Kecap',
   format('total=%s nama=%s', r #>> '{data,total}', r #>> '{data,items,0,name}'),
-  r #>> '{data,total}' = '1' AND r #>> '{data,items,0,name}' = 'Kecap V5')
-FROM (SELECT public.stock_summary_list(NULL, 'EXPIRING', 50, 0) AS r) x;
-SELECT pg_temp.catat(83, 'Counts ringkasan konsisten',
-  'low=1; expiring=1; out=1',
-  format('low=%s expiring=%s out=%s', r #>> '{data,counts,low}',
-    r #>> '{data,counts,expiring}', r #>> '{data,counts,out}'),
-  r #>> '{data,counts,low}' = '1' AND r #>> '{data,counts,expiring}' = '1'
-  AND r #>> '{data,counts,out}' = '1')
+  r #>> '{data,total}' = '1'
+  AND r #>> '{data,items,0,name}' = (SELECT value FROM _sf_values WHERE key='prefix') || ' Kecap')
+FROM (SELECT public.stock_summary_list((SELECT value FROM _sf_values WHERE key='prefix'),
+  'EXPIRING', 50, 0) AS r) x;
+SELECT pg_temp.catat(83, 'Counts ringkasan konsisten (selisih baseline)',
+  'all=baseline+4; low=baseline+1; expiring=baseline+1; out=baseline+1',
+  format('all=%s low=%s expiring=%s out=%s base=%s/%s/%s/%s',
+    r #>> '{data,counts,all}', r #>> '{data,counts,low}',
+    r #>> '{data,counts,expiring}', r #>> '{data,counts,out}',
+    (SELECT value FROM _sf_values WHERE key='base_all'),
+    (SELECT value FROM _sf_values WHERE key='base_low'),
+    (SELECT value FROM _sf_values WHERE key='base_expiring'),
+    (SELECT value FROM _sf_values WHERE key='base_out')),
+  (r #>> '{data,counts,all}')::INT = (SELECT value::INT FROM _sf_values WHERE key='base_all') + 4
+  AND (r #>> '{data,counts,low}')::INT = (SELECT value::INT FROM _sf_values WHERE key='base_low') + 1
+  AND (r #>> '{data,counts,expiring}')::INT = (SELECT value::INT FROM _sf_values WHERE key='base_expiring') + 1
+  AND (r #>> '{data,counts,out}')::INT = (SELECT value::INT FROM _sf_values WHERE key='base_out') + 1)
 FROM (SELECT public.stock_summary_list(NULL, 'ALL', 50, 0) AS r) x;
 SELECT pg_temp.catat(84, 'Pencarian ringkasan melalui alias', 'total=1; Beras',
   format('total=%s nama=%s', r #>> '{data,total}', r #>> '{data,items,0,name}'),
-  r #>> '{data,total}' = '1' AND r #>> '{data,items,0,name}' = 'Beras V5')
-FROM (SELECT public.stock_summary_list('pulen v5', 'ALL', 50, 0) AS r) x;
+  r #>> '{data,total}' = '1'
+  AND r #>> '{data,items,0,name}' = (SELECT value FROM _sf_values WHERE key='prefix') || ' Beras')
+FROM (SELECT public.stock_summary_list(
+    (SELECT value FROM _sf_values WHERE key='prefix') || ' beras pulen', 'ALL', 50, 0) AS r) x;
 SELECT pg_temp.catat(85, 'Pencarian ringkasan melalui SKU', 'total=1; Beras',
   format('total=%s nama=%s', r #>> '{data,total}', r #>> '{data,items,0,name}'),
-  r #>> '{data,total}' = '1' AND r #>> '{data,items,0,name}' = 'Beras V5')
+  r #>> '{data,total}' = '1'
+  AND r #>> '{data,items,0,name}' = (SELECT value FROM _sf_values WHERE key='prefix') || ' Beras')
 FROM (SELECT public.stock_summary_list(
     (SELECT sku FROM public.products WHERE id = (SELECT value::UUID FROM _sf_values WHERE key='p_beras')),
     'ALL', 50, 0) AS r) x;
 SELECT pg_temp.catat(86, 'Paginasi ringkasan konsisten', 'items=1; total=4; offset=1',
   format('items=%s total=%s', jsonb_array_length(r #> '{data,items}'), r #>> '{data,total}'),
   jsonb_array_length(r #> '{data,items}') = 1 AND r #>> '{data,total}' = '4')
-FROM (SELECT public.stock_summary_list(NULL, 'ALL', 1, 1) AS r) x;
+FROM (SELECT public.stock_summary_list((SELECT value FROM _sf_values WHERE key='prefix'),
+  'ALL', 1, 1) AS r) x;
 SELECT pg_temp.catat(87, 'Filter/limit ringkasan tidak valid -> MD02',
   'filter MD02; limit0 MD02; limit201 MD02',
   format('filter=%s l0=%s l201=%s', f #>> '{error,code}', l0 #>> '{error,code}', l201 #>> '{error,code}'),
@@ -1012,7 +1050,8 @@ SELECT pg_temp.catat(94, 'OWNER melihat nilai persediaan Beras',
   'inventory_value=213000',
   format('nilai=%s', i #>> '{inventory_value}'),
   (i #>> '{inventory_value}')::BIGINT = 213000)
-FROM (SELECT public.stock_summary_list(NULL, 'ALL', 50, 0) AS r) x,
+FROM (SELECT public.stock_summary_list((SELECT value FROM _sf_values WHERE key='prefix'),
+    'ALL', 50, 0) AS r) x,
   LATERAL (SELECT i FROM jsonb_array_elements(x.r #> '{data,items}') i
     WHERE i->>'product_id' = (SELECT value FROM _sf_values WHERE key='p_beras')) q(i);
 
@@ -1023,16 +1062,19 @@ SELECT pg_temp.catat_rpc(95, 'CASHIER daftar batch ditolak AUTH2', '{ok:false, A
   public.stock_batch_list((SELECT value::UUID FROM _sf_values WHERE key='p_beras'),
     'ALL', 'ALL', 50, 0), 'AUTH2');
 SELECT pg_temp.catat(96, 'CASHIER ringkasan tanpa nilai/HPP',
-  'ok=true; semua inventory_value NULL; tanpa unit_cost/hpp',
-  format('ok=%s nilai_null=%s tanpa_hpp=%s', r->>'ok',
+  'ok=true; items=4; semua inventory_value NULL; tanpa unit_cost/hpp',
+  format('ok=%s items=%s nilai_null=%s tanpa_hpp=%s', r->>'ok',
+    jsonb_array_length(r #> '{data,items}'),
     (SELECT bool_and((i->>'inventory_value') IS NULL) FROM jsonb_array_elements(r #> '{data,items}') i),
     (SELECT bool_and(NOT (i ? 'unit_cost') AND NOT (i ? 'hpp') AND NOT (i ? 'reference_cost'))
       FROM jsonb_array_elements(r #> '{data,items}') i)),
   r->>'ok' = 'true'
+  AND jsonb_array_length(r #> '{data,items}') = 4
   AND (SELECT bool_and((i->>'inventory_value') IS NULL) FROM jsonb_array_elements(r #> '{data,items}') i)
   AND (SELECT bool_and(NOT (i ? 'unit_cost') AND NOT (i ? 'hpp') AND NOT (i ? 'reference_cost'))
     FROM jsonb_array_elements(r #> '{data,items}') i))
-FROM (SELECT public.stock_summary_list(NULL, 'ALL', 50, 0) AS r) x;
+FROM (SELECT public.stock_summary_list((SELECT value FROM _sf_values WHERE key='prefix'),
+    'ALL', 50, 0) AS r) x;
 SELECT pg_temp.catat_rpc(97, 'CASHIER kartu stok ditolak AUTH2', '{ok:false, AUTH2}',
   public.stock_card_list((SELECT value::UUID FROM _sf_values WHERE key='p_beras'),
     NULL, 'ALL', 50, 0), 'AUTH2');
