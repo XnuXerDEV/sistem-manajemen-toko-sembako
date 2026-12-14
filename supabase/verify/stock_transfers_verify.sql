@@ -1,17 +1,16 @@
 -- ============================================================================
 -- supabase/verify/stock_transfers_verify.sql
--- Tahap 5b LANGKAH A: struktur tabel, penomoran dokumen, dan RPC
--- stock_transfer_preview/create/list/get.
--- RPC permintaan kasir (request_create/list/reject) BELUM dicakup di sini
--- (LANGKAH B); persetujuan lewat p_request_id pada stock_transfer_create
--- diuji dengan baris permintaan fixture yang dibuat langsung.
+-- Tahap 5b (LANGKAH A + B): struktur tabel, penomoran dokumen, RPC
+-- stock_transfer_preview/create/list/get, dan RPC permintaan kasir
+-- stock_transfer_request_create/list/reject.
+-- Persetujuan tetap lewat p_request_id pada stock_transfer_create.
 --
 -- Jalankan seluruh file sekali sebagai postgres; semua fixture ROLLBACK.
 -- Tahan terhadap data lain: nama produk fixture berawalan unik per jalankan
 -- (stv-<uuid>), total daftar dibandingkan sebagai selisih baseline, dan
 -- nomor dokumen dibandingkan sebagai pola + selisih urutan, bukan angka mutlak.
 -- Hasil akhir: satu tabel pemeriksaan | hasil_diharapkan | hasil_aktual | lulus.
--- Jumlah baris hasil: 76 pemeriksaan bernomor + 1 RINGKASAN = 77 baris.
+-- Jumlah baris hasil: 119 pemeriksaan bernomor + 1 RINGKASAN = 120 baris.
 -- ============================================================================
 
 BEGIN;
@@ -1132,6 +1131,526 @@ BEGIN
   PERFORM pg_temp.catat(76, 'DELETE stock_transfer_request_items ditolak', 'append-only', v_blocked, v_blocked);
 END;
 $guard5$;
+
+-- ===========================================================================
+-- LANGKAH B: RPC permintaan kasir.
+-- Baseline counts direkam sebelum permintaan B dibuat; semua perbandingan
+-- sesudahnya adalah selisih terhadap baseline (tahan data lama).
+-- ===========================================================================
+
+INSERT INTO _st_values (key, value) VALUES
+  ('kb1', gen_random_uuid()::TEXT),
+  ('kb2', gen_random_uuid()::TEXT),
+  ('kc2', gen_random_uuid()::TEXT),
+  ('kb3', gen_random_uuid()::TEXT),
+  ('kb4', gen_random_uuid()::TEXT);
+
+-- Kasir kedua untuk uji visibilitas daftar (dibuat langsung sebagai postgres).
+DO $cashier2$
+DECLARE
+  v_uid UUID := gen_random_uuid();
+  v_role_id UUID;
+BEGIN
+  SELECT id INTO v_role_id FROM public.roles WHERE code = 'CASHIER';
+  INSERT INTO auth.users (id, email, created_at, updated_at)
+  VALUES (v_uid, 'stv-cashier2-' || replace(gen_random_uuid()::TEXT, '-', '') || '@verify.invalid', now(), now());
+  INSERT INTO public.profiles (user_id, role_id, role_code, full_name, is_active)
+  VALUES (v_uid, v_role_id, 'CASHIER', 'Tahap 5b CASHIER2', true);
+  INSERT INTO _st_values (key, value) VALUES ('cashier2', v_uid::TEXT);
+END;
+$cashier2$;
+
+-- Signature/ACL tiga RPC LANGKAH B.
+SELECT pg_temp.catat(77, 'Signature/ACL tiga RPC permintaan LANGKAH B',
+  '3 RPC authenticated; tanpa anon/service_role',
+  q.aktual, q.ok)
+FROM (
+  SELECT format('rpc=%s', count(*)) AS aktual,
+    count(*) = 3 AS ok
+  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.proname IN ('stock_transfer_request_create', 'stock_transfer_request_list', 'stock_transfer_request_reject')
+    AND p.prosecdef AND p.proconfig @> ARRAY['search_path=public, pg_temp']
+    AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+    AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+    AND NOT has_function_privilege('service_role', p.oid, 'EXECUTE')
+) q
+CROSS JOIN (SELECT 1 AS dummy) d
+WHERE EXISTS (SELECT 1 FROM pg_proc p2 JOIN pg_namespace n2 ON n2.oid = p2.pronamespace
+  WHERE n2.nspname = 'public' AND p2.proname = 'stock_transfer_request_create');
+
+-- Baseline counts ADMIN dan CASHIER1 sebelum permintaan B dibuat.
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT user_id FROM _st_fixture WHERE role_code = 'ADMIN'))::TEXT, true);
+INSERT INTO _st_values (key, value)
+SELECT v.k, v.v
+FROM (SELECT public.stock_transfer_request_list('ALL', 1, 0) AS r) x
+CROSS JOIN LATERAL (VALUES
+  ('base_admin_all', x.r #>> '{data,counts,all}'),
+  ('base_admin_pending', x.r #>> '{data,counts,pending}'),
+  ('base_admin_approved', x.r #>> '{data,counts,approved}'),
+  ('base_admin_rejected', x.r #>> '{data,counts,rejected}')
+) v(k, v);
+
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT user_id FROM _st_fixture WHERE role_code = 'CASHIER'))::TEXT, true);
+INSERT INTO _st_values (key, value)
+SELECT v.k, v.v
+FROM (SELECT public.stock_transfer_request_list('ALL', 1, 0) AS r) x
+CROSS JOIN LATERAL (VALUES
+  ('base_c1_all', x.r #>> '{data,counts,all}'),
+  ('base_c1_pending', x.r #>> '{data,counts,pending}'),
+  ('base_c1_approved', x.r #>> '{data,counts,approved}'),
+  ('base_c1_rejected', x.r #>> '{data,counts,rejected}')
+) v(k, v);
+
+-- Kasir1 membuat permintaan pertama.
+INSERT INTO _st_values (key, value)
+SELECT 'b1_result', r::TEXT
+FROM (SELECT public.stock_transfer_request_create(jsonb_build_array(
+  jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 2),
+  jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_telur'), 'quantity', 1)
+), 'Minta ke toko', (SELECT value::UUID FROM _st_values WHERE key = 'kb1')) AS r) x;
+
+SELECT pg_temp.catat(78, 'Kasir membuat permintaan PENDING bernomor REQ',
+  'ok=true; REQ-<period>-NNN; status PENDING; 2 item',
+  format('ok=%s nomor=%s status=%s items=%s',
+    (SELECT value::JSONB ->> 'ok' FROM _st_values WHERE key = 'b1_result'),
+    (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result'),
+    (SELECT value::JSONB #>> '{data,status}' FROM _st_values WHERE key = 'b1_result'),
+    (SELECT value::JSONB #>> '{data,item_count}' FROM _st_values WHERE key = 'b1_result')),
+  (SELECT value::JSONB ->> 'ok' FROM _st_values WHERE key = 'b1_result') = 'true'
+  AND (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result')
+      ~ ('^REQ-' || (SELECT value FROM _st_values WHERE key = 'period') || '-[0-9]{3,}$')
+  AND (SELECT value::JSONB #>> '{data,status}' FROM _st_values WHERE key = 'b1_result') = 'PENDING'
+  AND (SELECT value::JSONB #>> '{data,item_count}' FROM _st_values WHERE key = 'b1_result') = '2');
+
+-- Kasir1 membuat permintaan kedua: nomor REQ berurutan.
+INSERT INTO _st_values (key, value)
+SELECT 'b2_result', r::TEXT
+FROM (SELECT public.stock_transfer_request_create(jsonb_build_array(
+  jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_kecap'), 'quantity', 1)
+), NULL, (SELECT value::UUID FROM _st_values WHERE key = 'kb2')) AS r) x;
+
+SELECT pg_temp.catat(79, 'Nomor REQ kedua berurutan satu setelah pertama',
+  'suffix(b2) = suffix(b1) + 1',
+  format('b1=%s b2=%s',
+    (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result'),
+    (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b2_result')),
+  (SELECT value::JSONB ->> 'ok' FROM _st_values WHERE key = 'b2_result') = 'true'
+  AND split_part((SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b2_result'), '-', 3)::INT
+    = split_part((SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result'), '-', 3)::INT + 1);
+
+-- Pembuatan permintaan tidak mengubah stok.
+SELECT pg_temp.catat(80, 'Pembuatan permintaan tidak mengubah stok',
+  'saldo f1 WH tetap 2; dokumen transfer tetap baseline+5',
+  format('f1WH=%s delta_doc=%s',
+    (SELECT bal.quantity FROM public.inventory_batch_balances bal
+      WHERE bal.batch_id = (SELECT value::UUID FROM _st_values WHERE key = 'b_f1')
+        AND bal.location_id = (SELECT id FROM public.stock_locations WHERE code = 'WAREHOUSE')),
+    (SELECT count(*) FROM public.stock_transfers) - (SELECT value::INT FROM _st_values WHERE key = 'base_total')),
+  (SELECT bal.quantity FROM public.inventory_batch_balances bal
+      WHERE bal.batch_id = (SELECT value::UUID FROM _st_values WHERE key = 'b_f1')
+        AND bal.location_id = (SELECT id FROM public.stock_locations WHERE code = 'WAREHOUSE')) = 2
+  AND (SELECT count(*) FROM public.stock_transfers) - (SELECT value::INT FROM _st_values WHERE key = 'base_total') = 5);
+
+-- Replay idempotensi pembuatan permintaan.
+WITH r AS (
+  SELECT public.stock_transfer_request_create(jsonb_build_array(
+    jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 2),
+    jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_telur'), 'quantity', 1)
+  ), 'Minta ke toko', (SELECT value::UUID FROM _st_values WHERE key = 'kb1')) AS j
+)
+SELECT pg_temp.catat(81, 'Replay pembuatan permintaan mengembalikan hasil sama',
+  'request_id dan request_number sama',
+  format('same_id=%s same_no=%s',
+    (r.j #>> '{data,request_id}') = (SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b1_result'),
+    (r.j #>> '{data,request_number}') = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result')),
+  (r.j #>> '{data,request_id}') = (SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b1_result')
+  AND (r.j #>> '{data,request_number}') = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result'))
+FROM r;
+
+SELECT pg_temp.catat_rpc(82, 'Key sama payload beda pada pembuatan permintaan -> IDE01', '{ok:false, IDE01}',
+  public.stock_transfer_request_create(jsonb_build_array(
+    jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 3)
+  ), 'Minta ke toko', (SELECT value::UUID FROM _st_values WHERE key = 'kb1')), 'IDE01');
+
+-- ADMIN dan OWNER tidak boleh membuat permintaan.
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT user_id FROM _st_fixture WHERE role_code = 'ADMIN'))::TEXT, true);
+SELECT pg_temp.catat_rpc(83, 'ADMIN membuat permintaan ditolak AUTH2', '{ok:false, AUTH2}',
+  public.stock_transfer_request_create(jsonb_build_array(
+    jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1)
+  ), NULL, gen_random_uuid()), 'AUTH2');
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT user_id FROM _st_fixture WHERE role_code = 'OWNER'))::TEXT, true);
+SELECT pg_temp.catat_rpc(84, 'OWNER membuat permintaan ditolak AUTH2', '{ok:false, AUTH2}',
+  public.stock_transfer_request_create(jsonb_build_array(
+    jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1)
+  ), NULL, gen_random_uuid()), 'AUTH2');
+
+-- Item buruk ditolak (sebagai CASHIER1).
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT user_id FROM _st_fixture WHERE role_code = 'CASHIER'))::TEXT, true);
+SELECT pg_temp.catat_rpc(85, 'Permintaan items kosong -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_request_create('[]'::JSONB, NULL, gen_random_uuid()), 'MD02');
+SELECT pg_temp.catat_rpc(86, 'Permintaan >50 item -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_request_create((
+    SELECT jsonb_agg(jsonb_build_object(
+      'product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1))
+    FROM generate_series(1, 51)
+  ), NULL, gen_random_uuid()), 'MD02');
+SELECT pg_temp.catat_rpc(87, 'Permintaan produk ganda -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_request_create(jsonb_build_array(
+    jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1),
+    jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1)
+  ), NULL, gen_random_uuid()), 'MD02');
+SELECT pg_temp.catat_rpc(88, 'Permintaan kuantitas 0 -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_request_create(jsonb_build_array(
+    jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 0)
+  ), NULL, gen_random_uuid()), 'MD02');
+SELECT pg_temp.catat_rpc(89, 'Permintaan kuantitas 4 desimal -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_request_create(jsonb_build_array(
+    jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1.2345)
+  ), NULL, gen_random_uuid()), 'MD02');
+SELECT pg_temp.catat_rpc(90, 'Permintaan pecahan pada satuan bulat -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_request_create(jsonb_build_array(
+    jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_telur'), 'quantity', 1.5)
+  ), NULL, gen_random_uuid()), 'MD02');
+SELECT pg_temp.catat_rpc(91, 'Permintaan produk nonaktif -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_request_create(jsonb_build_array(
+    jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_vakum'), 'quantity', 1)
+  ), NULL, gen_random_uuid()), 'MD02');
+SELECT pg_temp.catat_rpc(92, 'Permintaan produk tidak ditemukan -> MD03', '{ok:false, MD03}',
+  public.stock_transfer_request_create(jsonb_build_array(
+    jsonb_build_object('product_id', gen_random_uuid(), 'quantity', 1)
+  ), NULL, gen_random_uuid()), 'MD03');
+SELECT pg_temp.catat_rpc(93, 'Permintaan catatan 501 karakter -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_request_create(jsonb_build_array(
+    jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1)
+  ), repeat('x', 501), gen_random_uuid()), 'MD02');
+SELECT pg_temp.catat_rpc(94, 'Permintaan idempotency_key NULL -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_request_create(jsonb_build_array(
+    jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1)
+  ), NULL, NULL), 'MD02');
+
+-- Daftar sebagai CASHIER1: hanya miliknya; counts sebagai selisih baseline.
+SELECT pg_temp.catat(95, 'Daftar kasir hanya miliknya dengan counts selisih baseline',
+  'memuat b1,b2,req1 LANGKAH A; counts all+2 pending+2',
+  format('ada_b1=%s ada_b2=%s ada_reqA=%s counts=%s/%s/%s/%s',
+    EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result')),
+    EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b2_result')),
+    EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value FROM _st_values WHERE key = 'req_number')),
+    r #>> '{data,counts,all}', r #>> '{data,counts,pending}',
+    r #>> '{data,counts,approved}', r #>> '{data,counts,rejected}'),
+  EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result'))
+  AND EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b2_result'))
+  AND (r #>> '{data,counts,all}')::INT - (SELECT value::INT FROM _st_values WHERE key = 'base_c1_all') = 2
+  AND (r #>> '{data,counts,pending}')::INT - (SELECT value::INT FROM _st_values WHERE key = 'base_c1_pending') = 2
+  AND (r #>> '{data,counts,approved}')::INT = (SELECT value::INT FROM _st_values WHERE key = 'base_c1_approved')
+  AND (r #>> '{data,counts,rejected}')::INT = (SELECT value::INT FROM _st_values WHERE key = 'base_c1_rejected'))
+FROM (SELECT public.stock_transfer_request_list('ALL', 200, 0) AS r) x;
+
+-- Item daftar memuat nama produk dan kode satuan.
+SELECT pg_temp.catat(96, 'Item daftar memuat nama produk dan kode satuan',
+  'item Beras pada b1 berunit_code terisi',
+  format('nama=%s unit=%s',
+    (SELECT i #>> '{items,0,product_name}' FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result')),
+    (SELECT i #>> '{items,0,unit_code}' FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result'))),
+  EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+    WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result')
+      AND i #>> '{items,0,unit_code}' IS NOT NULL AND i #>> '{items,0,product_name}' IS NOT NULL))
+FROM (SELECT public.stock_transfer_request_list('ALL', 200, 0) AS r) x;
+
+-- Kasir2 membuat permintaan sendiri lalu hanya melihat miliknya.
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT value::UUID FROM _st_values WHERE key = 'cashier2'))::TEXT, true);
+INSERT INTO _st_values (key, value)
+SELECT 'c2_result', r::TEXT
+FROM (SELECT public.stock_transfer_request_create(jsonb_build_array(
+  jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1)
+), 'Milik kasir dua', (SELECT value::UUID FROM _st_values WHERE key = 'kc2')) AS r) x;
+
+SELECT pg_temp.catat(97, 'Kasir kedua hanya melihat permintaannya sendiri',
+  'ada miliknya; tidak ada b1/b2 kasir pertama',
+  format('ok=%s ada_sendiri=%s ada_b1=%s',
+    (SELECT value::JSONB ->> 'ok' FROM _st_values WHERE key = 'c2_result'),
+    EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'c2_result')),
+    EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result'))),
+  (SELECT value::JSONB ->> 'ok' FROM _st_values WHERE key = 'c2_result') = 'true'
+  AND EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'c2_result'))
+  AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result')))
+FROM (SELECT public.stock_transfer_request_list('ALL', 200, 0) AS r) x;
+
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.catat(98, 'Kasir kedua SELECT langsung tabel permintaan/transfer = 0',
+  'kedua tabel 0 baris untuk kasir kedua',
+  format('%s/%s',
+    (SELECT count(*) FROM public.stock_transfer_requests),
+    (SELECT count(*) FROM public.stock_transfers)),
+  (SELECT count(*) FROM public.stock_transfer_requests) = 0
+  AND (SELECT count(*) FROM public.stock_transfers) = 0);
+
+-- ADMIN melihat semua dan filter status berfungsi.
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT user_id FROM _st_fixture WHERE role_code = 'ADMIN'))::TEXT, true);
+
+SELECT pg_temp.catat(99, 'ADMIN melihat semua permintaan fixture',
+  'b1, b2, kasir2, dan req1 LANGKAH A terlihat',
+  format('b1=%s b2=%s c2=%s reqA=%s',
+    EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result')),
+    EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b2_result')),
+    EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'c2_result')),
+    EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value FROM _st_values WHERE key = 'req_number'))),
+  EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result'))
+  AND EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'c2_result')))
+FROM (SELECT public.stock_transfer_request_list('ALL', 200, 0) AS r) x;
+
+SELECT pg_temp.catat(100, 'Filter PENDING hanya permintaan pending fixture',
+  'b1 terlihat; req1 APPROVED tidak terlihat pada filter PENDING',
+  format('b1=%s reqA=%s',
+    EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result')),
+    EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value FROM _st_values WHERE key = 'req_number'))),
+  EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result'))
+  AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value FROM _st_values WHERE key = 'req_number')))
+FROM (SELECT public.stock_transfer_request_list('PENDING', 200, 0) AS r) x;
+
+SELECT pg_temp.catat(101, 'Filter APPROVED hanya permintaan approved fixture',
+  'req1 terlihat; b1 tidak terlihat pada filter APPROVED',
+  format('reqA=%s b1=%s',
+    EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value FROM _st_values WHERE key = 'req_number')),
+    EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result'))),
+  EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value FROM _st_values WHERE key = 'req_number'))
+  AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(r #> '{data,items}') i
+      WHERE i->>'request_number' = (SELECT value::JSONB #>> '{data,request_number}' FROM _st_values WHERE key = 'b1_result')))
+FROM (SELECT public.stock_transfer_request_list('APPROVED', 200, 0) AS r) x;
+
+SELECT pg_temp.catat_rpc(102, 'Daftar status tidak dikenal -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_request_list('BROKEN', 50, 0), 'MD02');
+
+-- Penolakan: hanya ADMIN, alasan cukup, satu kali.
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT user_id FROM _st_fixture WHERE role_code = 'CASHIER'))::TEXT, true);
+SELECT pg_temp.catat_rpc(103, 'Kasir menolak permintaan ditolak AUTH2', '{ok:false, AUTH2}',
+  public.stock_transfer_request_reject(
+    (SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b2_result')::UUID,
+    'alasan kasir'), 'AUTH2');
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT user_id FROM _st_fixture WHERE role_code = 'OWNER'))::TEXT, true);
+SELECT pg_temp.catat_rpc(104, 'OWNER menolak permintaan ditolak AUTH2', '{ok:false, AUTH2}',
+  public.stock_transfer_request_reject(
+    (SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b2_result')::UUID,
+    'alasan owner'), 'AUTH2');
+
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT user_id FROM _st_fixture WHERE role_code = 'ADMIN'))::TEXT, true);
+SELECT pg_temp.catat_rpc(105, 'Tolak dengan alasan pendek -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_request_reject(
+    (SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b2_result')::UUID,
+    'ab'), 'MD02');
+SELECT pg_temp.catat_rpc(106, 'Tolak permintaan tidak ditemukan -> MD03', '{ok:false, MD03}',
+  public.stock_transfer_request_reject(gen_random_uuid(), 'alasan cukup panjang'), 'MD03');
+
+SELECT public.stock_transfer_request_reject(
+  (SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b2_result')::UUID,
+  'stok gudang kosong') AS tolak_b2;
+
+SELECT pg_temp.catat(107, 'ADMIN menolak permintaan menjadi REJECTED',
+  'status REJECTED; decided_by admin; alasan tersimpan; stok tidak berubah',
+  format('status=%s by=%s reason=%s f1WH=%s',
+    (SELECT status FROM public.stock_transfer_requests
+      WHERE id = ((SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b2_result')::UUID)),
+    (SELECT decided_by FROM public.stock_transfer_requests
+      WHERE id = ((SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b2_result')::UUID)),
+    (SELECT decision_reason FROM public.stock_transfer_requests
+      WHERE id = ((SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b2_result')::UUID)),
+    (SELECT bal.quantity FROM public.inventory_batch_balances bal
+      WHERE bal.batch_id = (SELECT value::UUID FROM _st_values WHERE key = 'b_f1')
+        AND bal.location_id = (SELECT id FROM public.stock_locations WHERE code = 'WAREHOUSE'))),
+  (SELECT status FROM public.stock_transfer_requests
+      WHERE id = ((SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b2_result')::UUID)) = 'REJECTED'
+  AND (SELECT decided_by FROM public.stock_transfer_requests
+      WHERE id = ((SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b2_result')::UUID))
+      = (SELECT user_id FROM _st_fixture WHERE role_code = 'ADMIN')
+  AND (SELECT decided_at FROM public.stock_transfer_requests
+      WHERE id = ((SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b2_result')::UUID)) IS NOT NULL
+  AND (SELECT decision_reason FROM public.stock_transfer_requests
+      WHERE id = ((SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b2_result')::UUID)) = 'stok gudang kosong'
+  AND (SELECT bal.quantity FROM public.inventory_batch_balances bal
+      WHERE bal.batch_id = (SELECT value::UUID FROM _st_values WHERE key = 'b_f1')
+        AND bal.location_id = (SELECT id FROM public.stock_locations WHERE code = 'WAREHOUSE')) = 2);
+
+SELECT pg_temp.catat_rpc(108, 'Menolak dua kali -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_request_reject(
+    (SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b2_result')::UUID,
+    'alasan cukup panjang'), 'MD02');
+
+-- Alur setujui lewat stock_transfer_create(p_request_id).
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT user_id FROM _st_fixture WHERE role_code = 'CASHIER'))::TEXT, true);
+INSERT INTO _st_values (key, value)
+SELECT 'b3_result', r::TEXT
+FROM (SELECT public.stock_transfer_request_create(jsonb_build_array(
+  jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1)
+), NULL, (SELECT value::UUID FROM _st_values WHERE key = 'kb3')) AS r) x;
+INSERT INTO _st_values (key, value)
+SELECT 'b4_result', r::TEXT
+FROM (SELECT public.stock_transfer_request_create(jsonb_build_array(
+  jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1)
+), NULL, (SELECT value::UUID FROM _st_values WHERE key = 'kb4')) AS r) x;
+
+SELECT set_config('request.jwt.claims',
+  jsonb_build_object('sub', (SELECT user_id FROM _st_fixture WHERE role_code = 'ADMIN'))::TEXT, true);
+INSERT INTO _st_values (key, value)
+SELECT 'b_approve_result', r::TEXT
+FROM (SELECT public.stock_transfer_create('WAREHOUSE_TO_STORE',
+  jsonb_build_array(jsonb_build_object(
+    'product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1)),
+  NULL,
+  (SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b3_result')::UUID,
+  gen_random_uuid()) AS r) x;
+INSERT INTO _st_docs (label, transfer_id, doc_number)
+SELECT 'b_approve', (value::JSONB #>> '{data,transfer_id}')::UUID, value::JSONB #>> '{data,doc_number}'
+FROM _st_values WHERE key = 'b_approve_result';
+
+SELECT pg_temp.catat(109, 'Persetujuan lewat p_request_id: APPROVED + transfer_id',
+  'ok=true; status APPROVED; transfer_id = dokumen baru',
+  format('ok=%s status=%s transfer=%s doc=%s',
+    (SELECT value::JSONB ->> 'ok' FROM _st_values WHERE key = 'b_approve_result'),
+    (SELECT status FROM public.stock_transfer_requests
+      WHERE id = ((SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b3_result')::UUID)),
+    (SELECT transfer_id FROM public.stock_transfer_requests
+      WHERE id = ((SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b3_result')::UUID)),
+    (SELECT doc_number FROM _st_docs WHERE label = 'b_approve')),
+  (SELECT value::JSONB ->> 'ok' FROM _st_values WHERE key = 'b_approve_result') = 'true'
+  AND (SELECT status FROM public.stock_transfer_requests
+      WHERE id = ((SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b3_result')::UUID)) = 'APPROVED'
+  AND (SELECT transfer_id FROM public.stock_transfer_requests
+      WHERE id = ((SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b3_result')::UUID))
+      = (SELECT transfer_id FROM _st_docs WHERE label = 'b_approve'));
+
+SELECT pg_temp.catat_rpc(110, 'Permintaan disetujui tidak bisa dipakai ulang -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_create('WAREHOUSE_TO_STORE',
+    jsonb_build_array(jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1)),
+    NULL,
+    (SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b3_result')::UUID,
+    gen_random_uuid()), 'MD02');
+SELECT pg_temp.catat_rpc(111, 'Permintaan REJECTED tidak bisa disetujui -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_create('WAREHOUSE_TO_STORE',
+    jsonb_build_array(jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1)),
+    NULL,
+    (SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b2_result')::UUID,
+    gen_random_uuid()), 'MD02');
+SELECT pg_temp.catat_rpc(112, 'Arah STORE_TO_WAREHOUSE dengan request_id -> MD02', '{ok:false, MD02}',
+  public.stock_transfer_create('STORE_TO_WAREHOUSE',
+    jsonb_build_array(jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1)),
+    NULL,
+    (SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b4_result')::UUID,
+    gen_random_uuid()), 'MD02');
+
+SELECT pg_temp.catat(113, 'Percobaan arah salah tidak mengubah status permintaan b4',
+  'b4 tetap PENDING',
+  (SELECT status FROM public.stock_transfer_requests
+    WHERE id = ((SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b4_result')::UUID)),
+  (SELECT status FROM public.stock_transfer_requests
+    WHERE id = ((SELECT value::JSONB #>> '{data,request_id}' FROM _st_values WHERE key = 'b4_result')::UUID)) = 'PENDING');
+
+-- Kartu stok memuat pasangan transfer dari alur persetujuan.
+SELECT pg_temp.catat(114, 'Kartu stok memuat TRANSFER_OUT/IN dokumen persetujuan',
+  'OUT dan IN dengan reference STOCK_TRANSFER/<doc>',
+  format('out=%s in=%s',
+    (SELECT count(*) FROM public.stock_movements
+      WHERE movement_type = 'TRANSFER_OUT' AND reference_type = 'STOCK_TRANSFER'
+        AND reference_id = (SELECT transfer_id::TEXT FROM _st_docs WHERE label = 'b_approve')),
+    (SELECT count(*) FROM public.stock_movements
+      WHERE movement_type = 'TRANSFER_IN' AND reference_type = 'STOCK_TRANSFER'
+        AND reference_id = (SELECT transfer_id::TEXT FROM _st_docs WHERE label = 'b_approve'))),
+  (SELECT count(*) FROM public.stock_movements
+      WHERE movement_type = 'TRANSFER_OUT' AND reference_type = 'STOCK_TRANSFER'
+        AND reference_id = (SELECT transfer_id::TEXT FROM _st_docs WHERE label = 'b_approve')) >= 1
+  AND (SELECT count(*) FROM public.stock_movements
+      WHERE movement_type = 'TRANSFER_IN' AND reference_type = 'STOCK_TRANSFER'
+        AND reference_id = (SELECT transfer_id::TEXT FROM _st_docs WHERE label = 'b_approve')) >= 1
+  AND EXISTS (SELECT 1 FROM public.stock_card_list(
+      (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), NULL, 'ALL', 200, 0) r,
+    jsonb_array_elements(r #> '{data,items}') i
+    WHERE i->>'movement_type' = 'TRANSFER_OUT'
+      AND i->>'reference_id' = (SELECT transfer_id::TEXT FROM _st_docs WHERE label = 'b_approve')));
+
+-- Counts ADMIN akhir sebagai selisih baseline.
+SELECT pg_temp.catat(115, 'Counts ADMIN akhir sebagai selisih baseline',
+  'all+5 pending+3 approved+1 rejected+1',
+  format('all=%s pending=%s approved=%s rejected=%s base=%s/%s/%s/%s',
+    r #>> '{data,counts,all}', r #>> '{data,counts,pending}',
+    r #>> '{data,counts,approved}', r #>> '{data,counts,rejected}',
+    (SELECT value FROM _st_values WHERE key = 'base_admin_all'),
+    (SELECT value FROM _st_values WHERE key = 'base_admin_pending'),
+    (SELECT value FROM _st_values WHERE key = 'base_admin_approved'),
+    (SELECT value FROM _st_values WHERE key = 'base_admin_rejected')),
+  (r #>> '{data,counts,all}')::INT - (SELECT value::INT FROM _st_values WHERE key = 'base_admin_all') = 5
+  AND (r #>> '{data,counts,pending}')::INT - (SELECT value::INT FROM _st_values WHERE key = 'base_admin_pending') = 3
+  AND (r #>> '{data,counts,approved}')::INT - (SELECT value::INT FROM _st_values WHERE key = 'base_admin_approved') = 1
+  AND (r #>> '{data,counts,rejected}')::INT - (SELECT value::INT FROM _st_values WHERE key = 'base_admin_rejected') = 1)
+FROM (SELECT public.stock_transfer_request_list('ALL', 1, 0) AS r) x;
+
+-- Tanpa login: ketiga RPC LANGKAH B AUTH1.
+SELECT set_config('request.jwt.claims', '', true);
+SELECT pg_temp.catat_rpc(116, 'Tanpa login request_create -> AUTH1', '{ok:false, AUTH1}',
+  public.stock_transfer_request_create(jsonb_build_array(
+    jsonb_build_object('product_id', (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'), 'quantity', 1)
+  ), NULL, gen_random_uuid()), 'AUTH1');
+SELECT pg_temp.catat_rpc(117, 'Tanpa login request_list -> AUTH1', '{ok:false, AUTH1}',
+  public.stock_transfer_request_list('ALL', 50, 0), 'AUTH1');
+SELECT pg_temp.catat_rpc(118, 'Tanpa login request_reject -> AUTH1', '{ok:false, AUTH1}',
+  public.stock_transfer_request_reject(gen_random_uuid(), 'alasan cukup'), 'AUTH1');
+
+-- Nilai persediaan fixture tetap sesudah seluruh alur B.
+RESET ROLE;
+SELECT pg_temp.catat(119, 'Nilai persediaan tetap sesudah alur LANGKAH B',
+  'nilai akhir = value_before',
+  format('before=%s after=%s',
+    (SELECT value FROM _st_values WHERE key = 'value_before'),
+    (SELECT COALESCE(SUM(bal.quantity * b.unit_cost), 0)
+      FROM public.inventory_batch_balances bal
+      JOIN public.inventory_batches b ON b.id = bal.batch_id
+      WHERE b.product_id IN (
+        (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'),
+        (SELECT value::UUID FROM _st_values WHERE key = 'p_kecap'),
+        (SELECT value::UUID FROM _st_values WHERE key = 'p_telur'),
+        (SELECT value::UUID FROM _st_values WHERE key = 'p_vakum')))),
+  (SELECT COALESCE(SUM(bal.quantity * b.unit_cost), 0)
+    FROM public.inventory_batch_balances bal
+    JOIN public.inventory_batches b ON b.id = bal.batch_id
+    WHERE b.product_id IN (
+      (SELECT value::UUID FROM _st_values WHERE key = 'p_beras'),
+      (SELECT value::UUID FROM _st_values WHERE key = 'p_kecap'),
+      (SELECT value::UUID FROM _st_values WHERE key = 'p_telur'),
+      (SELECT value::UUID FROM _st_values WHERE key = 'p_vakum')))
+  = (SELECT value::NUMERIC FROM _st_values WHERE key = 'value_before'));
 
 INSERT INTO _verifikasi (urut, pemeriksaan, hasil_diharapkan, hasil_aktual, lulus)
 SELECT 199, 'RINGKASAN', '0 gagal',
