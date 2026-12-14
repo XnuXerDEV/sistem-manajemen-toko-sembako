@@ -1,0 +1,635 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stok — Toko Sembako (Laptop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#00514D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F6B66',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#486461',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CAE9E5',
+        'light-on-secondary-container': '#193533',
+        'light-success': '#146C2E',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#D3F2D8',
+        'light-on-success-container': '#0A3817',
+        'light-warning': '#8C5000',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFE8C2',
+        'light-on-warning-container': '#4A2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#F7FAF8',
+        'light-on-background': '#181C1C',
+        'light-surface': '#F7FAF8',
+        'light-surface-dim': '#D7DBD9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4F3',
+        'light-surface-container': '#EBEEED',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E0E3E2',
+        'light-on-surface': '#181C1C',
+        'light-surface-variant': '#DAE5E3',
+        'light-on-surface-variant': '#3F4947',
+        'light-outline': '#6F7978',
+        'light-outline-variant': '#BEC9C7',
+        'light-inverse-surface': '#2D3131',
+        'light-inverse-on-surface': '#EEF1F0',
+        'light-inverse-primary': '#87D4CE',
+        'dark-primary': '#87D4CE',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#0F6B66',
+        'dark-on-primary-container': '#E0F7F5',
+        'dark-secondary': '#AFCCC9',
+        'dark-on-secondary': '#193533',
+        'dark-secondary-container': '#304C49',
+        'dark-on-secondary-container': '#E0F2F0',
+        'dark-success': '#7CDA8D',
+        'dark-on-success': '#003912',
+        'dark-success-container': '#0F5223',
+        'dark-on-success-container': '#C8F7D0',
+        'dark-warning': '#FFB951',
+        'dark-on-warning': '#462A00',
+        'dark-warning-container': '#653E00',
+        'dark-on-warning-container': '#FFE8C2',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E2',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#181C1C',
+        'dark-surface-container': '#1C2020',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323635',
+        'dark-on-surface': '#E0E3E2',
+        'dark-surface-variant': '#3F4947',
+        'dark-on-surface-variant': '#BEC9C7',
+        'dark-outline': '#889391',
+        'dark-outline-variant': '#3F4947',
+        'dark-inverse-surface': '#E0E3E2',
+        'dark-inverse-on-surface': '#2D3131',
+        'dark-inverse-primary': '#0C6A65',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Sidebar (same as Beranda Admin, Stok active) -->
+    <aside id="desktop-sidebar" class="w-72 shrink-0 min-h-[1024px] bg-light-surface-container-lowest border-r border-light-outline-variant p-lg flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-lg">
+        <div class="flex items-center gap-md px-sm">
+          <div class="w-10 h-10 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-title text-title-md">Toko Sembako</span>
+            <span id="sidebar-role-label" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Panel Admin</span>
+          </div>
+        </div>
+        <nav id="sidebar-nav" aria-label="Navigasi utama" class="flex flex-col gap-xs"></nav>
+      </div>
+      <div class="pt-md border-t border-light-outline-variant px-sm flex items-center justify-between">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Online-only</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant tabular-nums">14-12-2026</span>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-xl py-sm">
+        <div class="flex items-center justify-between gap-md min-h-[48px]">
+          <div class="relative flex items-center w-full max-w-md">
+            <span class="material-symbols-outlined absolute left-md text-light-on-surface-variant text-[20px] pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" aria-label="Pencarian global" placeholder="Pencarian global" class="w-full min-h-[44px] pl-[44px] pr-lg rounded-md bg-light-surface-container-low text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline-variant font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-primary">
+          </div>
+
+          <div class="flex items-center gap-md shrink-0">
+            <div role="group" aria-label="Tampilan peran" class="inline-flex p-xs rounded-md bg-light-surface-container gap-xs">
+              <button type="button" onclick="setRole(&#39;admin&#39;)" id="role-admin" class="min-h-[36px] px-md rounded DEFAULT bg-light-surface-container-lowest font-label text-label-md shadow-sm">Admin</button>
+              <button type="button" onclick="setRole(&#39;pemilik&#39;)" id="role-pemilik" class="min-h-[36px] px-md rounded DEFAULT text-light-on-surface-variant font-label text-label-md">Pemilik</button>
+              <button type="button" onclick="setRole(&#39;kasir&#39;)" id="role-kasir" class="min-h-[36px] px-md rounded DEFAULT text-light-on-surface-variant font-label text-label-md">Kasir</button>
+            </div>
+            <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-success-container text-light-on-success-container font-label text-label-md">
+              <span class="w-2 h-2 rounded-full bg-light-success" aria-hidden="true"></span>
+              <span>Terhubung</span>
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <!-- VIEW 1: DAFTAR STOK -->
+      <main id="view-list" class="flex-1 flex flex-col p-xl gap-lg max-w-6xl w-full mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg">Stok Persediaan</h1>
+            <span id="readonly-badge" class="hidden px-md py-xs rounded-full bg-light-surface-container-high text-light-on-surface-variant font-label text-label-md">Hanya baca</span>
+          </div>
+          <div class="flex items-center gap-sm flex-wrap">
+            <button id="btn-catat-awal" type="button" class="admin-only inline-flex items-center gap-xs min-h-[44px] px-lg rounded-md bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:opacity-90">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory</span>
+              <span data-design-text-token="label-lg">Catat Stok Awal</span>
+            </button>
+            <button id="btn-pindah-stok" type="button" class="admin-only inline-flex items-center gap-xs min-h-[44px] px-lg rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">swap_horiz</span>
+              <span data-design-text-token="label-lg">Pindahkan Stok</span>
+            </button>
+            <button id="btn-ajukan-kasir" type="button" onclick="document.getElementById(&#39;request-dialog&#39;).showModal()" class="hidden inline-flex items-center gap-xs min-h-[44px] px-lg rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">send</span>
+              <span data-design-text-token="label-lg">Ajukan Permintaan</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Search & Filter Chips -->
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div class="relative flex items-center w-80">
+            <span class="material-symbols-outlined absolute left-md text-light-on-surface-variant text-[20px] pointer-events-none" aria-hidden="true">search</span>
+            <input id="search-input" type="search" oninput="renderTable()" placeholder="Cari nama, alias, atau SKU" class="w-full min-h-[44px] pl-[44px] pr-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md">
+          </div>
+
+          <div class="flex items-center gap-sm flex-wrap">
+            <button type="button" onclick="setFilter(&#39;Semua&#39;)" data-f="Semua" class="f-chip min-h-[44px] px-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md">Semua</button>
+            <button type="button" onclick="setFilter(&#39;Stok menipis&#39;)" data-f="Stok menipis" class="f-chip min-h-[44px] px-lg rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md">Stok menipis</button>
+            <button type="button" onclick="setFilter(&#39;Hampir kedaluwarsa&#39;)" data-f="Hampir kedaluwarsa" class="f-chip min-h-[44px] px-lg rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md">Hampir kedaluwarsa</button>
+            <button type="button" onclick="setFilter(&#39;Habis&#39;)" data-f="Habis" class="f-chip min-h-[44px] px-lg rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md">Habis</button>
+          </div>
+        </div>
+
+        <!-- Stock Table -->
+        <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-light-outline-variant bg-light-surface-container-low text-label-md font-label text-light-on-surface-variant">
+                <th class="py-md px-lg font-medium">SKU</th>
+                <th class="py-md px-lg font-medium">Nama</th>
+                <th class="py-md px-lg font-medium">Satuan dasar</th>
+                <th class="py-md px-lg font-medium text-right">Stok Gudang</th>
+                <th class="py-md px-lg font-medium text-right">Stok Toko</th>
+                <th class="py-md px-lg font-medium text-right">Total</th>
+                <th class="py-md px-lg font-medium text-right">Batas minimum</th>
+                <th id="th-nilai" class="py-md px-lg font-medium text-right">Nilai persediaan</th>
+                <th class="py-md px-lg font-medium">Status</th>
+                <th class="py-md px-lg font-medium text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="stock-tbody" class="divide-y divide-light-outline-variant text-body-md tabular-nums"></tbody>
+          </table>
+        </div>
+      </main>
+
+      <!-- VIEW 2: DETAIL STOK PRODUK -->
+      <main id="view-detail" class="hidden flex-1 flex-col p-xl gap-lg max-w-6xl w-full mx-auto">
+        <div class="flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <button type="button" onclick="showList()" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full hover:bg-light-surface-container" aria-label="Kembali ke daftar stok">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+            </button>
+            <div>
+              <div class="flex items-center gap-sm flex-wrap">
+                <span id="det-sku" class="font-mono text-mono-sm px-sm py-xs rounded DEFAULT bg-light-surface-container">BRS-001</span>
+                <h1 id="det-name" data-design-text-token="headline-md" class="font-headline text-headline-md">Beras Pandan Wangi</h1>
+                <span id="det-readonly" class="hidden px-md py-xs rounded-full bg-light-surface-container-high text-light-on-surface-variant font-label text-label-md">Hanya baca</span>
+              </div>
+              <p id="det-meta" class="font-body text-body-md text-light-on-surface-variant mt-xs">Satuan dasar: kg · Urutan keluar mengikuti FIFO (batch tertua dijual lebih dulu)</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabs: Batch, Kartu Stok, Ringkasan -->
+        <div role="tablist" aria-label="Detail stok produk" class="flex items-center gap-xs border-b border-light-outline-variant">
+          <button type="button" onclick="setTab(&#39;batch&#39;)" data-tab="batch" class="dtab-btn min-h-[44px] px-lg border-b-2 border-light-primary text-light-primary font-label text-label-lg">Batch</button>
+          <button type="button" onclick="setTab(&#39;kartu&#39;)" data-tab="kartu" class="dtab-btn min-h-[44px] px-lg border-b-2 border-transparent text-light-on-surface-variant font-label text-label-lg">Kartu Stok</button>
+          <button type="button" onclick="setTab(&#39;ringkasan&#39;)" data-tab="ringkasan" class="dtab-btn min-h-[44px] px-lg border-b-2 border-transparent text-light-on-surface-variant font-label text-label-lg">Ringkasan</button>
+        </div>
+
+        <!-- Tab (a): Batch -->
+        <section id="tab-batch" class="flex flex-col gap-md">
+          <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-outline-variant bg-light-surface-container-low text-label-md font-label text-light-on-surface-variant">
+                  <th class="py-md px-lg font-medium">Urutan FIFO</th>
+                  <th class="py-md px-lg font-medium">Kode batch</th>
+                  <th class="py-md px-lg font-medium">Tanggal diterima</th>
+                  <th class="py-md px-lg font-medium">Sumber</th>
+                  <th class="py-md px-lg font-medium text-right">Sisa di Gudang</th>
+                  <th class="py-md px-lg font-medium text-right">Sisa di Toko</th>
+                  <th id="th-batch-hpp" class="py-md px-lg font-medium text-right">HPP / satuan</th>
+                  <th class="py-md px-lg font-medium">Kedaluwarsa</th>
+                  <th class="py-md px-lg font-medium">Status</th>
+                  <th id="th-batch-aksi" class="py-md px-lg font-medium text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="batch-tbody" class="divide-y divide-light-outline-variant text-body-md tabular-nums"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Tab (b): Kartu Stok -->
+        <section id="tab-kartu" class="hidden flex-col gap-md">
+          <div class="flex flex-wrap items-center gap-md">
+            <select aria-label="Filter lokasi" class="min-h-[44px] px-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md">
+              <option>Semua Lokasi</option>
+              <option>Gudang</option>
+              <option>Toko</option>
+            </select>
+            <input type="text" value="01-12-2026 s.d. 14-12-2026" aria-label="Rentang tanggal" class="min-h-[44px] px-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md tabular-nums">
+            <span class="font-label text-label-md text-light-on-surface-variant">Riwayat pergerakan stok bersifat permanen dan tidak dapat diubah.</span>
+          </div>
+          <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-outline-variant bg-light-surface-container-low text-label-md font-label text-light-on-surface-variant">
+                  <th class="py-md px-lg font-medium">Waktu</th>
+                  <th class="py-md px-lg font-medium">Jenis</th>
+                  <th class="py-md px-lg font-medium">Lokasi</th>
+                  <th class="py-md px-lg font-medium">Batch</th>
+                  <th class="py-md px-lg font-medium text-right">Masuk/Keluar</th>
+                  <th class="py-md px-lg font-medium text-right">Saldo</th>
+                  <th class="py-md px-lg font-medium">Pengguna</th>
+                  <th class="py-md px-lg font-medium">Alasan</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant text-body-md tabular-nums">
+                <tr>
+                  <td class="py-md px-lg">14-12-2026, 09:15 WIB</td>
+                  <td class="py-md px-lg">Penjualan</td>
+                  <td class="py-md px-lg">Toko</td>
+                  <td class="py-md px-lg font-mono text-mono-sm">B-0194</td>
+                  <td class="py-md px-lg text-right text-light-error font-medium">-5 kg</td>
+                  <td class="py-md px-lg text-right font-medium">63 kg</td>
+                  <td class="py-md px-lg">Siti Rahma</td>
+                  <td class="py-md px-lg text-light-on-surface-variant">Struk #TRX-202612-084</td>
+                </tr>
+                <tr>
+                  <td class="py-md px-lg">12-12-2026, 16:40 WIB</td>
+                  <td class="py-md px-lg">Transfer masuk</td>
+                  <td class="py-md px-lg">Toko</td>
+                  <td class="py-md px-lg font-mono text-mono-sm">B-0194</td>
+                  <td class="py-md px-lg text-right text-light-success font-medium">+20 kg</td>
+                  <td class="py-md px-lg text-right font-medium">68 kg</td>
+                  <td class="py-md px-lg">Hendra Wijaya</td>
+                  <td class="py-md px-lg text-light-on-surface-variant">Dokumen TRF-202612-004</td>
+                </tr>
+                <tr>
+                  <td class="py-md px-lg">12-12-2026, 16:40 WIB</td>
+                  <td class="py-md px-lg">Transfer keluar</td>
+                  <td class="py-md px-lg">Gudang</td>
+                  <td class="py-md px-lg font-mono text-mono-sm">B-0194</td>
+                  <td class="py-md px-lg text-right text-light-error font-medium">-20 kg</td>
+                  <td class="py-md px-lg text-right font-medium">68 kg</td>
+                  <td class="py-md px-lg">Hendra Wijaya</td>
+                  <td class="py-md px-lg text-light-on-surface-variant">Dokumen TRF-202612-004</td>
+                </tr>
+                <tr>
+                  <td class="py-md px-lg">10-12-2026, 10:05 WIB</td>
+                  <td class="py-md px-lg">Pembelian</td>
+                  <td class="py-md px-lg">Gudang</td>
+                  <td class="py-md px-lg font-mono text-mono-sm">B-0210</td>
+                  <td class="py-md px-lg text-right text-light-success font-medium">+45 kg</td>
+                  <td class="py-md px-lg text-right font-medium">68 kg</td>
+                  <td class="py-md px-lg">Hendra Wijaya</td>
+                  <td class="py-md px-lg text-light-on-surface-variant">PO-202612-012</td>
+                </tr>
+                <tr>
+                  <td class="py-md px-lg">01-12-2026, 08:00 WIB</td>
+                  <td class="py-md px-lg">Stok awal</td>
+                  <td class="py-md px-lg">Gudang</td>
+                  <td class="py-md px-lg font-mono text-mono-sm">B-0194</td>
+                  <td class="py-md px-lg text-right text-light-success font-medium">+23 kg</td>
+                  <td class="py-md px-lg text-right font-medium">23 kg</td>
+                  <td class="py-md px-lg">Hendra Wijaya</td>
+                  <td class="py-md px-lg text-light-on-surface-variant">Saldo awal sistem</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Tab (c): Ringkasan -->
+        <section id="tab-ringkasan" class="hidden grid grid-cols-1 md:grid-cols-3 gap-md">
+          <div class="p-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
+            <p class="font-label text-label-md text-light-on-surface-variant">Stok Gudang</p>
+            <p id="sum-gudang" class="font-headline text-headline-md tabular-nums mt-xs">45 kg</p>
+          </div>
+          <div class="p-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
+            <p class="font-label text-label-md text-light-on-surface-variant">Stok Toko</p>
+            <p id="sum-toko" class="font-headline text-headline-md tabular-nums mt-xs">18 kg</p>
+          </div>
+          <div class="p-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
+            <p class="font-label text-label-md text-light-on-surface-variant">Total Stok</p>
+            <p id="sum-total" class="font-headline text-headline-md tabular-nums mt-xs">63 kg</p>
+          </div>
+          <div class="p-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
+            <p class="font-label text-label-md text-light-on-surface-variant">Batas Minimum</p>
+            <p id="sum-min" class="font-headline text-headline-md tabular-nums mt-xs">20 kg</p>
+          </div>
+          <div id="sum-nilai-card" class="p-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant md:col-span-2">
+            <p class="font-label text-label-md text-light-on-surface-variant">Nilai Persediaan (FIFO)</p>
+            <p id="sum-nilai" class="font-headline text-headline-md tabular-nums mt-xs text-light-primary">Rp932.400</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Dialog Alasan Ubah Status Batch -->
+  <dialog id="batch-reason-dialog" class="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-xl shadow-xl backdrop:bg-light-on-surface/50">
+    <h2 id="brd-title" class="font-title text-title-lg">Tandai Rusak</h2>
+    <p id="brd-desc" class="font-body text-body-md text-light-on-surface-variant mt-xs">Tindakan ini akan mengubah status batch dan tercatat di Kartu Stok.</p>
+    <div class="mt-md flex flex-col gap-xs">
+      <label for="brd-reason" class="font-label text-label-lg">Alasan (wajib)</label>
+      <textarea id="brd-reason" rows="3" placeholder="Contoh: Kemasan robek terkena air hujan di gudang" class="w-full p-md rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md"></textarea>
+    </div>
+    <div class="mt-lg flex justify-end gap-sm">
+      <button type="button" onclick="document.getElementById(&#39;batch-reason-dialog&#39;).close()" class="min-h-[44px] px-lg rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-lg">Batal</button>
+      <button type="button" onclick="document.getElementById(&#39;batch-reason-dialog&#39;).close()" class="min-h-[44px] px-lg rounded-md bg-light-primary text-light-on-primary font-label text-label-lg">Simpan Status</button>
+    </div>
+  </dialog>
+
+  <!-- Dialog Permintaan Pindah Stok (Kasir) -->
+  <dialog id="request-dialog" class="w-full max-w-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-xl shadow-xl backdrop:bg-light-on-surface/50">
+    <h2 class="font-title text-title-lg">Ajukan Permintaan Pindah Stok</h2>
+    <p class="font-body text-body-md text-light-on-surface-variant mt-xs">Permintaan akan dikirim ke Admin untuk dipindahkan dari Gudang ke Toko.</p>
+    <div class="mt-md flex flex-col gap-md">
+      <div>
+        <label class="font-label text-label-lg">Produk</label>
+        <select class="w-full min-h-[44px] mt-xs px-md rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md">
+          <option>Minyak Goreng Bimoli 2L (Toko: 3 botol)</option>
+          <option>Beras Pandan Wangi (Toko: 18 kg)</option>
+          <option>Gula Pasir Gulaku (Toko: 6 kg)</option>
+        </select>
+      </div>
+      <div>
+        <label class="font-label text-label-lg">Jumlah dibutuhkan di Toko</label>
+        <input type="number" value="6" min="1" class="w-full min-h-[44px] mt-xs px-md rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md tabular-nums">
+      </div>
+      <div>
+        <label class="font-label text-label-lg">Catatan singkat</label>
+        <input type="text" placeholder="Rak depan hampir kosong" class="w-full min-h-[44px] mt-xs px-md rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md">
+      </div>
+    </div>
+    <div class="mt-lg flex justify-end gap-sm">
+      <button type="button" onclick="document.getElementById(&#39;request-dialog&#39;).close()" class="min-h-[44px] px-lg rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-lg">Batal</button>
+      <button type="button" onclick="document.getElementById(&#39;request-dialog&#39;).close()" class="min-h-[44px] px-lg rounded-md bg-light-primary text-light-on-primary font-label text-label-lg">Kirim Permintaan</button>
+    </div>
+  </dialog>
+
+  <script>
+    const SIDEBAR = [
+      { id: 'beranda', label: 'Beranda', icon: 'dashboard' },
+      { id: 'produk', label: 'Produk', icon: 'inventory_2' },
+      { id: 'stok', label: 'Stok', icon: 'layers', active: true },
+      { id: 'pembelian', label: 'Pembelian', icon: 'shopping_cart' },
+      { id: 'supplier', label: 'Supplier', icon: 'local_shipping' },
+      { id: 'pelanggan', label: 'Pelanggan', icon: 'group' },
+      { id: 'utang', label: 'Utang-Piutang', icon: 'account_balance_wallet' },
+      { id: 'pengeluaran', label: 'Pengeluaran & Anggaran', icon: 'receipt_long' },
+      { id: 'laporan', label: 'Laporan', icon: 'bar_chart' },
+      { id: 'notifikasi', label: 'Notifikasi', icon: 'notifications' },
+      { id: 'pengaturan', label: 'Pengaturan', icon: 'settings' }
+    ];
+
+    const ITEMS = [
+      { id: 'p1', sku: 'BRS-001', name: 'Beras Pandan Wangi', alias: 'beras pulen', unit: 'kg', gudang: 45, toko: 18, min: 20, hpp: 14800, nilai: 932400, status: 'Aman' },
+      { id: 'p2', sku: 'MYK-002', name: 'Minyak Goreng Bimoli 2L', alias: 'minyak goreng', unit: 'botol', gudang: 4, toko: 3, min: 12, hpp: 36000, nilai: 252000, status: 'Menipis' },
+      { id: 'p3', sku: 'GUL-003', name: 'Gula Pasir Gulaku', alias: 'gula putih', unit: 'kg', gudang: 12, toko: 6, min: 15, hpp: 15800, nilai: 284400, status: 'Ada batch hampir kedaluwarsa' },
+      { id: 'p4', sku: 'TLR-004', name: 'Telur Ayam Negeri', alias: 'telor ras', unit: 'kg', gudang: 0, toko: 0, min: 10, hpp: 28500, nilai: 0, status: 'Habis' },
+      { id: 'p5', sku: 'KCP-005', name: 'Kecap Manis Bango 520ml', alias: 'kecap bango', unit: 'botol', gudang: 24, toko: 10, min: 10, hpp: 22000, nilai: 748000, status: 'Aman' }
+    ];
+
+    const BATCHES = [
+      { fifo: 'Dijual ke-1', code: 'B-0194', date: '01-12-2026', src: 'Stok Awal', g: 0, t: 18, hpp: 14800, exp: '—', status: 'Tersedia' },
+      { fifo: 'Dijual ke-2', code: 'B-0210', date: '10-12-2026', src: 'Pembelian', g: 45, t: 0, hpp: 14800, exp: '20-12-2026', status: 'Tersedia' },
+      { fifo: '—', code: 'B-0170', date: '25-11-2026', src: 'Retur', g: 2, t: 0, hpp: 14500, exp: '15-01-2027', status: 'Karantina' },
+      { fifo: '—', code: 'B-0155', date: '18-11-2026', src: 'Pembelian', g: 0, t: 0, hpp: 14200, exp: '05-12-2026', status: 'Kedaluwarsa' }
+    ];
+
+    let role = 'admin';
+    let activeFilter = 'Semua';
+
+    function formatRp(n) { return 'Rp' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+
+    function renderSidebar() {
+      document.getElementById('sidebar-nav').innerHTML = SIDEBAR.map(i => `
+        <button type="button" class="flex items-center gap-md min-h-[44px] px-md rounded-md font-label text-label-lg text-left ${i.active ? 'bg-light-secondary-container text-light-on-secondary-container' : 'text-light-on-surface-variant hover:bg-light-surface-container'}">
+          <span class="material-symbols-outlined text-[20px]" style="${i.active ? "font-variation-settings: 'FILL' 1;" : ''}" aria-hidden="true">${i.icon}</span>
+          <span data-design-text-token="label-lg">${i.label}</span>
+        </button>
+      `).join('');
+    }
+
+    function statusBadge(st) {
+      if (st === 'Aman' || st === 'Tersedia') return `<span class="inline-flex px-sm py-xs rounded-full bg-light-success-container text-light-on-success-container font-label text-label-sm">${st}</span>`;
+      if (st === 'Habis' || st === 'Kedaluwarsa' || st === 'Rusak') return `<span class="inline-flex px-sm py-xs rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">${st}</span>`;
+      return `<span class="inline-flex px-sm py-xs rounded-full bg-light-warning-container text-light-on-warning-container font-label text-label-sm">${st}</span>`;
+    }
+
+    function setRole(r) {
+      role = r;
+      const isAdmin = r === 'admin', isOwner = r === 'pemilik', isKasir = r === 'kasir';
+      document.getElementById('sidebar-role-label').textContent = isOwner ? 'Pemilik · Hanya baca' : isKasir ? 'Kasir · Hanya lihat stok' : 'Panel Admin';
+      ['admin', 'pemilik', 'kasir'].forEach(k => {
+        document.getElementById(`role-${k}`).className = k === r ? 'min-h-[36px] px-md rounded DEFAULT bg-light-surface-container-lowest font-label text-label-md shadow-sm' : 'min-h-[36px] px-md rounded DEFAULT text-light-on-surface-variant font-label text-label-md';
+      });
+      document.getElementById('readonly-badge').classList.toggle('hidden', !isOwner);
+      document.getElementById('det-readonly').classList.toggle('hidden', !isOwner);
+      document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
+      document.getElementById('btn-ajukan-kasir').classList.toggle('hidden', !isKasir);
+      document.getElementById('th-nilai').classList.toggle('hidden', isKasir);
+      document.getElementById('th-batch-hpp').classList.toggle('hidden', isKasir);
+      document.getElementById('th-batch-aksi').classList.toggle('hidden', !isAdmin);
+      document.getElementById('sum-nilai-card').classList.toggle('hidden', isKasir);
+      renderTable();
+      renderBatches();
+    }
+
+    function setFilter(f) {
+      activeFilter = f;
+      document.querySelectorAll('.f-chip').forEach(c => {
+        const on = c.dataset.f === f;
+        c.className = on ? 'f-chip min-h-[44px] px-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md' : 'f-chip min-h-[44px] px-lg rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md';
+      });
+      renderTable();
+    }
+
+    function renderTable() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const rows = ITEMS.filter(p => {
+        if (q && !p.name.toLowerCase().includes(q) && !p.alias.toLowerCase().includes(q) && !p.sku.toLowerCase().includes(q)) return false;
+        if (activeFilter === 'Stok menipis' && p.status !== 'Menipis') return false;
+        if (activeFilter === 'Hampir kedaluwarsa' && p.status !== 'Ada batch hampir kedaluwarsa') return false;
+        if (activeFilter === 'Habis' && p.status !== 'Habis') return false;
+        return true;
+      });
+
+      document.getElementById('stock-tbody').innerHTML = rows.map(p => {
+        const total = p.gudang + p.toko;
+        return `
+          <tr class="hover:bg-light-surface-container-low">
+            <td class="py-md px-lg font-mono text-mono-sm">${p.sku}</td>
+            <td class="py-md px-lg font-medium">${p.name}</td>
+            <td class="py-md px-lg">${p.unit}</td>
+            <td class="py-md px-lg text-right">${p.gudang}</td>
+            <td class="py-md px-lg text-right">${p.toko}</td>
+            <td class="py-md px-lg text-right font-semibold">${total}</td>
+            <td class="py-md px-lg text-right text-light-on-surface-variant">${p.min}</td>
+            ${role !== 'kasir' ? `<td class="py-md px-lg text-right font-medium">${formatRp(p.nilai)}</td>` : ''}
+            <td class="py-md px-lg">${statusBadge(p.status)}</td>
+            <td class="py-md px-lg text-right">
+              <button type="button" onclick="openDetail('${p.id}')" class="min-h-[44px] px-md rounded DEFAULT text-light-primary font-label text-label-md hover:bg-light-surface-container">Detail</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderBatches() {
+      document.getElementById('batch-tbody').innerHTML = BATCHES.map(b => `
+        <tr class="hover:bg-light-surface-container-low">
+          <td class="py-md px-lg font-label text-label-md font-semibold text-light-primary">${b.fifo}</td>
+          <td class="py-md px-lg font-mono text-mono-sm">${b.code}</td>
+          <td class="py-md px-lg">${b.date}</td>
+          <td class="py-md px-lg">${b.src}</td>
+          <td class="py-md px-lg text-right">${b.g} kg</td>
+          <td class="py-md px-lg text-right">${b.t} kg</td>
+          ${role !== 'kasir' ? `<td class="py-md px-lg text-right">${formatRp(b.hpp)}</td>` : ''}
+          <td class="py-md px-lg">${b.exp}</td>
+          <td class="py-md px-lg">${statusBadge(b.status)}</td>
+          ${role === 'admin' ? `<td class="py-md px-lg text-right whitespace-nowrap">
+            ${b.status === 'Karantina'
+              ? `<button type="button" onclick="openReason('Kembalikan ke Tersedia')" class="min-h-[44px] px-sm rounded DEFAULT text-light-primary font-label text-label-md hover:bg-light-surface-container">Kembalikan ke Tersedia</button>`
+              : `<button type="button" onclick="openReason('Tandai Rusak')" class="min-h-[44px] px-sm rounded DEFAULT text-light-error font-label text-label-md hover:bg-light-surface-container">Tandai Rusak</button>
+                 <button type="button" onclick="openReason('Karantina')" class="min-h-[44px] px-sm rounded DEFAULT text-light-warning font-label text-label-md hover:bg-light-surface-container">Karantina</button>`}
+          </td>` : ''}
+        </tr>
+      `).join('');
+    }
+
+    function openReason(action) {
+      document.getElementById('brd-title').textContent = action;
+      document.getElementById('batch-reason-dialog').showModal();
+    }
+
+    function openDetail(id) {
+      const p = ITEMS.find(x => x.id === id);
+      document.getElementById('det-sku').textContent = p.sku;
+      document.getElementById('det-name').textContent = p.name;
+      document.getElementById('sum-gudang').textContent = `${p.gudang} ${p.unit}`;
+      document.getElementById('sum-toko').textContent = `${p.toko} ${p.unit}`;
+      document.getElementById('sum-total').textContent = `${p.gudang + p.toko} ${p.unit}`;
+      document.getElementById('sum-min').textContent = `${p.min} ${p.unit}`;
+      document.getElementById('sum-nilai').textContent = formatRp(p.nilai);
+      document.getElementById('view-list').classList.add('hidden');
+      document.getElementById('view-detail').classList.remove('hidden');
+      document.getElementById('view-detail').classList.add('flex');
+    }
+
+    function showList() {
+      document.getElementById('view-detail').classList.add('hidden');
+      document.getElementById('view-list').classList.remove('hidden');
+    }
+
+    function setTab(t) {
+      ['batch', 'kartu', 'ringkasan'].forEach(k => {
+        const el = document.getElementById(`tab-${k}`);
+        el.classList.toggle('hidden', k !== t);
+        if (k === 'ringkasan') el.classList.toggle('grid', k === t);
+        else el.classList.toggle('flex', k === t);
+      });
+      document.querySelectorAll('.dtab-btn').forEach(b => {
+        const on = b.dataset.tab === t;
+        b.className = on ? 'dtab-btn min-h-[44px] px-lg border-b-2 border-light-primary text-light-primary font-label text-label-lg' : 'dtab-btn min-h-[44px] px-lg border-b-2 border-transparent text-light-on-surface-variant font-label text-label-lg';
+      });
+    }
+
+    renderSidebar();
+    renderTable();
+    renderBatches();
+  </script>
+
+
+</body></html>

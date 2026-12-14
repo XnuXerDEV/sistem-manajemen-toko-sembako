@@ -1,0 +1,357 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catat Stok Awal — Toko Sembako (Laptop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#00514D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F6B66',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#486461',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CAE9E5',
+        'light-on-secondary-container': '#193533',
+        'light-success': '#146C2E',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#D3F2D8',
+        'light-on-success-container': '#0A3817',
+        'light-warning': '#8C5000',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFE8C2',
+        'light-on-warning-container': '#4A2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#F7FAF8',
+        'light-on-background': '#181C1C',
+        'light-surface': '#F7FAF8',
+        'light-surface-dim': '#D7DBD9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4F3',
+        'light-surface-container': '#EBEEED',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E0E3E2',
+        'light-on-surface': '#181C1C',
+        'light-surface-variant': '#DAE5E3',
+        'light-on-surface-variant': '#3F4947',
+        'light-outline': '#6F7978',
+        'light-outline-variant': '#BEC9C7',
+        'light-inverse-surface': '#2D3131',
+        'light-inverse-on-surface': '#EEF1F0',
+        'light-inverse-primary': '#87D4CE',
+        'dark-primary': '#87D4CE',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#0F6B66',
+        'dark-on-primary-container': '#E0F7F5',
+        'dark-secondary': '#AFCCC9',
+        'dark-on-secondary': '#193533',
+        'dark-secondary-container': '#304C49',
+        'dark-on-secondary-container': '#E0F2F0',
+        'dark-success': '#7CDA8D',
+        'dark-on-success': '#003912',
+        'dark-success-container': '#0F5223',
+        'dark-on-success-container': '#C8F7D0',
+        'dark-warning': '#FFB951',
+        'dark-on-warning': '#462A00',
+        'dark-warning-container': '#653E00',
+        'dark-on-warning-container': '#FFE8C2',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E2',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#181C1C',
+        'dark-surface-container': '#1C2020',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323635',
+        'dark-on-surface': '#E0E3E2',
+        'dark-surface-variant': '#3F4947',
+        'dark-on-surface-variant': '#BEC9C7',
+        'dark-outline': '#889391',
+        'dark-outline-variant': '#3F4947',
+        'dark-inverse-surface': '#E0E3E2',
+        'dark-inverse-on-surface': '#2D3131',
+        'dark-inverse-primary': '#0C6A65',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Sidebar -->
+    <aside class="w-72 shrink-0 min-h-[1024px] bg-light-surface-container-lowest border-r border-light-outline-variant p-lg flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-lg">
+        <div class="flex items-center gap-md px-sm">
+          <div class="w-10 h-10 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-title text-title-md">Toko Sembako</span>
+            <span class="font-label text-label-md text-light-on-surface-variant">Panel Admin</span>
+          </div>
+        </div>
+        <nav id="sidebar-nav" aria-label="Navigasi utama" class="flex flex-col gap-xs"></nav>
+      </div>
+      <div class="pt-md border-t border-light-outline-variant px-sm flex items-center justify-between">
+        <span class="font-label text-label-md text-light-on-surface-variant">Online-only</span>
+        <span class="font-label text-label-md text-light-on-surface-variant tabular-nums">14-12-2026</span>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-xl py-sm">
+        <div class="flex items-center justify-between gap-md min-h-[48px]">
+          <div class="relative flex items-center w-full max-w-md">
+            <span class="material-symbols-outlined absolute left-md text-light-on-surface-variant text-[20px] pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" aria-label="Pencarian global" placeholder="Pencarian global" class="w-full min-h-[44px] pl-[44px] pr-lg rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md">
+          </div>
+          <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-success-container text-light-on-success-container font-label text-label-md">
+            <span class="w-2 h-2 rounded-full bg-light-success" aria-hidden="true"></span>
+            <span>Terhubung</span>
+          </span>
+        </div>
+      </header>
+
+      <main class="flex-1 flex flex-col p-xl gap-lg max-w-6xl w-full mx-auto">
+        <div class="flex items-center justify-between gap-md">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg">Catat Stok Awal</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-xs">Dicatat sebagai batch bersumber Stok Awal.</p>
+          </div>
+          <button type="button" onclick="addRow()" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded-md bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span>Tambah Baris</span>
+          </button>
+        </div>
+
+        <!-- Multi-row Table -->
+        <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-light-outline-variant bg-light-surface-container-low text-label-md font-label text-light-on-surface-variant">
+                <th class="py-md px-md font-medium">Produk</th>
+                <th class="py-md px-md font-medium">Lokasi</th>
+                <th class="py-md px-md font-medium">Jumlah (satuan dasar)</th>
+                <th class="py-md px-md font-medium">HPP per satuan dasar</th>
+                <th class="py-md px-md font-medium">Tgl diterima</th>
+                <th class="py-md px-md font-medium">Kedaluwarsa (opsional)</th>
+                <th class="py-md px-md font-medium">Catatan</th>
+                <th class="py-md px-md font-medium text-right">Nilai batch</th>
+              </tr>
+            </thead>
+            <tbody id="awal-tbody" class="divide-y divide-light-outline-variant text-body-md tabular-nums">
+              <!-- Baris 1: Valid -->
+              <tr>
+                <td class="py-md px-md">
+                  <select class="w-full min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md">
+                    <option selected>Beras Pandan Wangi (kg)</option>
+                    <option>Minyak Goreng Bimoli 2L (botol)</option>
+                    <option>Gula Pasir Gulaku (kg)</option>
+                  </select>
+                </td>
+                <td class="py-md px-md">
+                  <select class="w-full min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md">
+                    <option selected>Gudang</option>
+                    <option>Toko</option>
+                  </select>
+                </td>
+                <td class="py-md px-md">
+                  <input type="number" value="50" class="w-28 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-right tabular-nums">
+                </td>
+                <td class="py-md px-md">
+                  <input type="text" value="Rp14.800" class="w-32 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-right tabular-nums">
+                </td>
+                <td class="py-md px-md">
+                  <input type="text" value="14-12-2026" class="w-32 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant tabular-nums">
+                </td>
+                <td class="py-md px-md">
+                  <input type="text" placeholder="DD-MM-YYYY" class="w-32 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant tabular-nums">
+                </td>
+                <td class="py-md px-md">
+                  <input type="text" value="Stok karung awal" class="w-36 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant">
+                </td>
+                <td class="py-md px-md text-right">
+                  <p class="font-semibold">Rp740.000</p>
+                  <p class="font-label text-label-sm text-light-on-surface-variant">Nilai batch = jumlah x HPP</p>
+                </td>
+              </tr>
+
+              <!-- Baris 2: Contoh Validasi Kesalahan Inline -->
+              <tr class="bg-light-error-container/20">
+                <td class="py-md px-md align-top">
+                  <select class="w-full min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md">
+                    <option>Beras Pandan Wangi (kg)</option>
+                    <option selected>Gula Pasir Gulaku (kg)</option>
+                  </select>
+                </td>
+                <td class="py-md px-md align-top">
+                  <select class="w-full min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md">
+                    <option>Gudang</option>
+                    <option selected>Toko</option>
+                  </select>
+                </td>
+                <td class="py-md px-md align-top">
+                  <input type="number" value="0" class="w-28 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-error text-right tabular-nums">
+                  <p class="font-label text-label-sm text-light-error mt-xs">Jumlah harus lebih dari 0.</p>
+                </td>
+                <td class="py-md px-md align-top">
+                  <input type="text" value placeholder="Rp0" class="w-32 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-error text-right tabular-nums">
+                  <p class="font-label text-label-sm text-light-error mt-xs">HPP wajib diisi.</p>
+                </td>
+                <td class="py-md px-md align-top">
+                  <input type="text" value="14-12-2026" class="w-32 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant tabular-nums">
+                </td>
+                <td class="py-md px-md align-top">
+                  <input type="text" value="20-06-2027" class="w-32 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant tabular-nums">
+                </td>
+                <td class="py-md px-md align-top">
+                  <input type="text" placeholder="Catatan..." class="w-36 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant">
+                </td>
+                <td class="py-md px-md text-right align-top">
+                  <p class="font-semibold">Rp0</p>
+                  <p class="font-label text-label-sm text-light-on-surface-variant">Nilai batch = jumlah x HPP</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center justify-between gap-md">
+          <p class="font-body text-body-md text-light-on-surface-variant tabular-nums">Total nilai stok awal: <span class="font-semibold text-light-on-surface">Rp740.000</span></p>
+          <button type="button" onclick="document.getElementById(&#39;awal-success&#39;).classList.remove(&#39;hidden&#39;)" class="min-h-[44px] px-xl rounded-md bg-light-primary text-light-on-primary font-label text-label-lg">Simpan Stok Awal</button>
+        </div>
+
+        <!-- Ringkasan Sukses Setelah Simpan -->
+        <section id="awal-success" class="p-lg rounded-md bg-light-success-container text-light-on-success-container flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">check_circle</span>
+            <div>
+              <h2 class="font-title text-title-md">Stok awal berhasil disimpan</h2>
+              <p class="font-body text-body-md tabular-nums">1 batch bersumber Stok Awal (B-0240) tercatat untuk Beras Pandan Wangi sebanyak 50 kg senilai Rp740.000.</p>
+            </div>
+          </div>
+          <span class="font-mono text-mono-sm px-md py-xs rounded-full bg-light-surface-container-lowest text-light-on-surface">B-0240</span>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const SIDEBAR = [
+      { label: 'Beranda', icon: 'dashboard' },
+      { label: 'Produk', icon: 'inventory_2' },
+      { label: 'Stok', icon: 'layers', active: true },
+      { label: 'Pembelian', icon: 'shopping_cart' },
+      { label: 'Supplier', icon: 'local_shipping' },
+      { label: 'Pelanggan', icon: 'group' },
+      { label: 'Utang-Piutang', icon: 'account_balance_wallet' },
+      { label: 'Pengeluaran & Anggaran', icon: 'receipt_long' },
+      { label: 'Laporan', icon: 'bar_chart' },
+      { label: 'Notifikasi', icon: 'notifications' },
+      { label: 'Pengaturan', icon: 'settings' }
+    ];
+    document.getElementById('sidebar-nav').innerHTML = SIDEBAR.map(i => `
+      <button type="button" class="flex items-center gap-md min-h-[44px] px-md rounded-md font-label text-label-lg text-left ${i.active ? 'bg-light-secondary-container text-light-on-secondary-container' : 'text-light-on-surface-variant hover:bg-light-surface-container'}">
+        <span class="material-symbols-outlined text-[20px]" style="${i.active ? "font-variation-settings: 'FILL' 1;" : ''}" aria-hidden="true">${i.icon}</span>
+        <span>${i.label}</span>
+      </button>
+    `).join('');
+
+    function addRow() {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="py-md px-md"><select class="w-full min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant"><option>Kecap Manis Bango 520ml (botol)</option></select></td>
+        <td class="py-md px-md"><select class="w-full min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant"><option>Gudang</option><option>Toko</option></select></td>
+        <td class="py-md px-md"><input type="number" value="12" class="w-28 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-right tabular-nums" /></td>
+        <td class="py-md px-md"><input type="text" value="Rp22.000" class="w-32 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-right tabular-nums" /></td>
+        <td class="py-md px-md"><input type="text" value="14-12-2026" class="w-32 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant tabular-nums" /></td>
+        <td class="py-md px-md"><input type="text" placeholder="DD-MM-YYYY" class="w-32 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant tabular-nums" /></td>
+        <td class="py-md px-md"><input type="text" placeholder="Catatan..." class="w-36 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant" /></td>
+        <td class="py-md px-md text-right"><p class="font-semibold">Rp264.000</p><p class="font-label text-label-sm text-light-on-surface-variant">Nilai batch = jumlah x HPP</p></td>
+      `;
+      document.getElementById('awal-tbody').appendChild(tr);
+    }
+  </script>
+
+
+</body></html>

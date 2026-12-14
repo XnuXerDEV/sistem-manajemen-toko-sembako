@@ -1,0 +1,426 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stok — Toko Sembako (Ponsel)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#00514D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F6B66',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#486461',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CAE9E5',
+        'light-on-secondary-container': '#193533',
+        'light-success': '#146C2E',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#D3F2D8',
+        'light-on-success-container': '#0A3817',
+        'light-warning': '#8C5000',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFE8C2',
+        'light-on-warning-container': '#4A2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#F7FAF8',
+        'light-on-background': '#181C1C',
+        'light-surface': '#F7FAF8',
+        'light-surface-dim': '#D7DBD9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4F3',
+        'light-surface-container': '#EBEEED',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E0E3E2',
+        'light-on-surface': '#181C1C',
+        'light-surface-variant': '#DAE5E3',
+        'light-on-surface-variant': '#3F4947',
+        'light-outline': '#6F7978',
+        'light-outline-variant': '#BEC9C7',
+        'light-inverse-surface': '#2D3131',
+        'light-inverse-on-surface': '#EEF1F0',
+        'light-inverse-primary': '#87D4CE',
+        'dark-primary': '#87D4CE',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#0F6B66',
+        'dark-on-primary-container': '#E0F7F5',
+        'dark-secondary': '#AFCCC9',
+        'dark-on-secondary': '#193533',
+        'dark-secondary-container': '#304C49',
+        'dark-on-secondary-container': '#E0F2F0',
+        'dark-success': '#7CDA8D',
+        'dark-on-success': '#003912',
+        'dark-success-container': '#0F5223',
+        'dark-on-success-container': '#C8F7D0',
+        'dark-warning': '#FFB951',
+        'dark-on-warning': '#462A00',
+        'dark-warning-container': '#653E00',
+        'dark-on-warning-container': '#FFE8C2',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E2',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#181C1C',
+        'dark-surface-container': '#1C2020',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323635',
+        'dark-on-surface': '#E0E3E2',
+        'dark-surface-variant': '#3F4947',
+        'dark-on-surface-variant': '#BEC9C7',
+        'dark-outline': '#889391',
+        'dark-outline-variant': '#3F4947',
+        'dark-inverse-surface': '#E0E3E2',
+        'dark-inverse-on-surface': '#2D3131',
+        'dark-inverse-primary': '#0C6A65',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-lg py-sm">
+      <div class="flex items-center justify-between gap-xs min-h-[44px]">
+        <div class="flex items-center gap-xs">
+          <button id="m-menu-btn" type="button" onclick="document.getElementById(&#39;m-drawer&#39;).classList.toggle(&#39;hidden&#39;)" aria-label="Menu" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-md hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+          </button>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg">Stok</span>
+        </div>
+        <div role="group" aria-label="Peran" class="inline-flex p-xs rounded-md bg-light-surface-container gap-xs">
+          <button type="button" onclick="setMRole(&#39;admin&#39;)" id="mr-admin" class="min-h-[32px] px-sm rounded DEFAULT bg-light-surface-container-lowest font-label text-label-sm shadow-sm">Admin</button>
+          <button type="button" onclick="setMRole(&#39;pemilik&#39;)" id="mr-pemilik" class="min-h-[32px] px-sm rounded DEFAULT text-light-on-surface-variant font-label text-label-sm">Pemilik</button>
+          <button type="button" onclick="setMRole(&#39;kasir&#39;)" id="mr-kasir" class="min-h-[32px] px-sm rounded DEFAULT text-light-on-surface-variant font-label text-label-sm">Kasir</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Sidebar Drawer -->
+    <div id="m-drawer" class="hidden fixed inset-0 z-40 flex bg-light-on-surface/40">
+      <aside class="w-72 max-w-[85vw] min-h-[884px] bg-light-surface-container-lowest border-r border-light-outline-variant p-lg flex flex-col gap-md" data-stitch-vh="min-h-[884px]===min-h-screen">
+        <div class="flex items-center justify-between">
+          <span class="font-title text-title-md">Toko Sembako</span>
+          <button type="button" onclick="document.getElementById(&#39;m-drawer&#39;).classList.add(&#39;hidden&#39;)" aria-label="Tutup menu" class="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">close</span></button>
+        </div>
+        <nav class="flex flex-col gap-xs text-label-lg font-label">
+          <a href="#" class="min-h-[44px] px-md rounded-md flex items-center gap-md text-light-on-surface-variant"><span class="material-symbols-outlined text-[20px]">dashboard</span>Beranda</a>
+          <a href="#" class="min-h-[44px] px-md rounded-md flex items-center gap-md text-light-on-surface-variant"><span class="material-symbols-outlined text-[20px]">inventory_2</span>Produk</a>
+          <a href="#" class="min-h-[44px] px-md rounded-md flex items-center gap-md bg-light-secondary-container text-light-on-secondary-container"><span class="material-symbols-outlined text-[20px]">layers</span>Stok</a>
+          <a href="#" class="min-h-[44px] px-md rounded-md flex items-center gap-md text-light-on-surface-variant"><span class="material-symbols-outlined text-[20px]">local_shipping</span>Supplier</a>
+          <a href="#" class="min-h-[44px] px-md rounded-md flex items-center gap-md text-light-on-surface-variant"><span class="material-symbols-outlined text-[20px]">group</span>Pelanggan</a>
+        </nav>
+      </aside>
+      <div class="flex-1" onclick="document.getElementById(&#39;m-drawer&#39;).classList.add(&#39;hidden&#39;)"></div>
+    </div>
+
+    <!-- LIST VIEW -->
+    <main id="m-list" class="flex-1 flex flex-col p-lg gap-md pb-24 max-w-md w-full mx-auto">
+      <div class="flex items-center justify-between gap-sm flex-wrap">
+        <span id="m-readonly" class="hidden px-md py-xs rounded-full bg-light-surface-container-high text-light-on-surface-variant font-label text-label-md">Hanya baca</span>
+        <div id="m-admin-actions" class="flex items-center gap-xs ml-auto">
+          <button type="button" class="min-h-[44px] px-md rounded-md bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">Catat Stok Awal</button>
+          <button type="button" class="min-h-[44px] px-md rounded-md bg-light-primary text-light-on-primary font-label text-label-md">Pindahkan Stok</button>
+        </div>
+        <button id="m-kasir-req" type="button" onclick="document.getElementById(&#39;m-req-dialog&#39;).showModal()" class="hidden ml-auto min-h-[44px] px-lg rounded-md bg-light-primary text-light-on-primary font-label text-label-lg">Ajukan Permintaan</button>
+      </div>
+
+      <div class="relative flex items-center">
+        <span class="material-symbols-outlined absolute left-md text-light-on-surface-variant text-[20px] pointer-events-none" aria-hidden="true">search</span>
+        <input type="search" oninput="renderCards(this.value)" placeholder="Cari nama, alias, atau SKU" class="w-full min-h-[48px] pl-[44px] pr-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md">
+      </div>
+
+      <div class="flex items-center gap-xs overflow-x-auto pb-xs">
+        <button type="button" onclick="setMFilter(&#39;Semua&#39;)" data-mf="Semua" class="mf-chip min-h-[44px] px-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0">Semua</button>
+        <button type="button" onclick="setMFilter(&#39;Stok menipis&#39;)" data-mf="Stok menipis" class="mf-chip min-h-[44px] px-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md shrink-0">Stok menipis</button>
+        <button type="button" onclick="setMFilter(&#39;Hampir kedaluwarsa&#39;)" data-mf="Hampir kedaluwarsa" class="mf-chip min-h-[44px] px-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md shrink-0">Hampir kedaluwarsa</button>
+        <button type="button" onclick="setMFilter(&#39;Habis&#39;)" data-mf="Habis" class="mf-chip min-h-[44px] px-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md shrink-0">Habis</button>
+      </div>
+
+      <div id="m-cards" class="flex flex-col gap-sm"></div>
+    </main>
+
+    <!-- DETAIL VIEW -->
+    <main id="m-detail" class="hidden flex-1 flex-col p-lg gap-md pb-24 max-w-md w-full mx-auto">
+      <div class="flex items-center gap-sm">
+        <button type="button" onclick="closeMDetail()" aria-label="Kembali" class="min-w-[44px] min-h-[44px] rounded-full hover:bg-light-surface-container flex items-center justify-center"><span class="material-symbols-outlined text-[22px]">arrow_back</span></button>
+        <div>
+          <h1 id="md-name" class="font-title text-title-lg">Beras Pandan Wangi</h1>
+          <p id="md-sku" class="font-mono text-mono-sm text-light-on-surface-variant">BRS-001 · Satuan dasar: kg</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-xs overflow-x-auto pb-xs">
+        <button type="button" onclick="setMTab(&#39;batch&#39;)" data-mt="batch" class="mt-btn min-h-[44px] px-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0">Batch</button>
+        <button type="button" onclick="setMTab(&#39;kartu&#39;)" data-mt="kartu" class="mt-btn min-h-[44px] px-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md shrink-0">Kartu Stok</button>
+        <button type="button" onclick="setMTab(&#39;ringkasan&#39;)" data-mt="ringkasan" class="mt-btn min-h-[44px] px-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md shrink-0">Ringkasan</button>
+      </div>
+
+      <div id="mtab-batch" class="flex flex-col gap-sm">
+        <div class="p-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant tabular-nums flex flex-col gap-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-mono-sm font-semibold">B-0194 · Dijual ke-1</span>
+            <span class="px-sm py-xs rounded-full bg-light-success-container text-light-on-success-container font-label text-label-sm">Tersedia</span>
+          </div>
+          <p class="font-label text-label-md text-light-on-surface-variant">01-12-2026 · Sumber: Stok Awal</p>
+          <div class="grid grid-cols-2 gap-sm pt-xs">
+            <div class="p-sm rounded bg-light-surface-container-low"><span class="text-label-sm text-light-on-surface-variant">Gudang</span><p class="font-semibold">0 kg</p></div>
+            <div class="p-sm rounded bg-light-surface-container-low"><span class="text-label-sm text-light-on-surface-variant">Toko</span><p class="font-semibold">18 kg</p></div>
+          </div>
+          <p class="m-hpp-row font-body text-body-md">HPP: Rp14.800 / kg</p>
+          <div class="m-admin-row flex gap-xs pt-xs">
+            <button type="button" onclick="document.getElementById(&#39;m-reason-dialog&#39;).showModal()" class="flex-1 min-h-[44px] rounded-md border border-light-error text-light-error font-label text-label-md">Tandai Rusak</button>
+            <button type="button" onclick="document.getElementById(&#39;m-reason-dialog&#39;).showModal()" class="flex-1 min-h-[44px] rounded-md border border-light-warning text-light-warning font-label text-label-md">Karantina</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="mtab-kartu" class="hidden flex-col gap-sm tabular-nums">
+        <div class="p-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
+          <div class="flex justify-between"><span class="font-title text-title-md">Penjualan · Toko</span><span class="text-light-error font-semibold">-5 kg</span></div>
+          <p class="font-label text-label-md text-light-on-surface-variant">14-12-2026, 09:15 WIB · Batch B-0194 · Saldo: 63 kg</p>
+          <p class="font-body text-body-md mt-xs">Siti Rahma · Struk #TRX-202612-084</p>
+        </div>
+        <div class="p-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
+          <div class="flex justify-between"><span class="font-title text-title-md">Transfer masuk · Toko</span><span class="text-light-success font-semibold">+20 kg</span></div>
+          <p class="font-label text-label-md text-light-on-surface-variant">12-12-2026, 16:40 WIB · Batch B-0194 · Saldo: 68 kg</p>
+          <p class="font-body text-body-md mt-xs">Hendra Wijaya · TRF-202612-004</p>
+        </div>
+      </div>
+
+      <div id="mtab-ringkasan" class="hidden flex-col gap-sm tabular-nums">
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="p-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant"><p class="text-label-md text-light-on-surface-variant">Gudang</p><p class="font-title text-title-lg">45 kg</p></div>
+          <div class="p-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant"><p class="text-label-md text-light-on-surface-variant">Toko</p><p class="font-title text-title-lg">18 kg</p></div>
+          <div class="p-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant"><p class="text-label-md text-light-on-surface-variant">Total</p><p class="font-title text-title-lg">63 kg</p></div>
+          <div class="p-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant"><p class="text-label-md text-light-on-surface-variant">Batas min</p><p class="font-title text-title-lg">20 kg</p></div>
+        </div>
+        <div class="m-hpp-row p-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
+          <p class="text-label-md text-light-on-surface-variant">Nilai Persediaan</p>
+          <p class="font-headline text-headline-md text-light-primary">Rp932.400</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Cashier Bottom Navigation (when Kasir role is active, Stok highlighted) -->
+    <nav id="m-cashier-nav" aria-label="Navigasi kasir" class="hidden fixed bottom-0 left-0 right-0 z-20 h-[64px] bg-light-surface-container-lowest border-t border-light-outline-variant grid grid-cols-5 items-center">
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-on-surface-variant"><span class="material-symbols-outlined text-[22px]">point_of_sale</span><span data-design-text-token="label-sm" class="font-label text-label-sm">Penjualan</span></button>
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-on-surface-variant"><span class="material-symbols-outlined text-[22px]">receipt_long</span><span data-design-text-token="label-sm" class="font-label text-label-sm">Riwayat</span></button>
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-primary"><span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">layers</span><span data-design-text-token="label-sm" class="font-label text-label-sm">Stok</span></button>
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-on-surface-variant"><span class="material-symbols-outlined text-[22px]">account_balance_wallet</span><span data-design-text-token="label-sm" class="font-label text-label-sm">Kas</span></button>
+      <button type="button" class="flex flex-col items-center justify-center min-h-[44px] text-light-on-surface-variant"><span class="material-symbols-outlined text-[22px]">notifications</span><span data-design-text-token="label-sm" class="font-label text-label-sm">Notifikasi</span></button>
+    </nav>
+  </div>
+
+  <!-- Dialog Reason -->
+  <dialog id="m-reason-dialog" class="w-full max-w-sm rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-lg shadow-xl backdrop:bg-light-on-surface/50">
+    <h2 class="font-title text-title-lg">Alasan Perubahan Status</h2>
+    <textarea rows="3" placeholder="Wajib diisi..." class="w-full mt-md p-md rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md"></textarea>
+    <div class="mt-md flex justify-end gap-sm">
+      <button type="button" onclick="document.getElementById(&#39;m-reason-dialog&#39;).close()" class="min-h-[44px] px-md rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-lg">Batal</button>
+      <button type="button" onclick="document.getElementById(&#39;m-reason-dialog&#39;).close()" class="min-h-[44px] px-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg">Simpan</button>
+    </div>
+  </dialog>
+
+  <!-- Dialog Permintaan Kasir -->
+  <dialog id="m-req-dialog" class="w-full max-w-sm rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-lg shadow-xl backdrop:bg-light-on-surface/50">
+    <h2 class="font-title text-title-lg">Ajukan Permintaan Pindah Stok</h2>
+    <div class="mt-md flex flex-col gap-sm">
+      <select class="w-full min-h-[44px] px-md rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md">
+        <option>Minyak Goreng Bimoli 2L</option>
+        <option>Beras Pandan Wangi</option>
+      </select>
+      <input type="number" value="6" placeholder="Jumlah dibutuhkan di Toko" class="w-full min-h-[44px] px-md rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md tabular-nums">
+      <input type="text" placeholder="Catatan singkat" class="w-full min-h-[44px] px-md rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md">
+    </div>
+    <div class="mt-md flex justify-end gap-sm">
+      <button type="button" onclick="document.getElementById(&#39;m-req-dialog&#39;).close()" class="min-h-[44px] px-md rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-lg">Batal</button>
+      <button type="button" onclick="document.getElementById(&#39;m-req-dialog&#39;).close()" class="min-h-[44px] px-md rounded-md bg-light-primary text-light-on-primary font-label text-label-lg">Kirim Permintaan</button>
+    </div>
+  </dialog>
+
+  <script>
+    const ITEMS = [
+      { id: 'p1', sku: 'BRS-001', name: 'Beras Pandan Wangi', unit: 'kg', g: 45, t: 18, nilai: 'Rp932.400', status: 'Aman' },
+      { id: 'p2', sku: 'MYK-002', name: 'Minyak Goreng Bimoli 2L', unit: 'botol', g: 4, t: 3, nilai: 'Rp252.000', status: 'Menipis' },
+      { id: 'p3', sku: 'GUL-003', name: 'Gula Pasir Gulaku', unit: 'kg', g: 12, t: 6, nilai: 'Rp284.400', status: 'Ada batch hampir kedaluwarsa' },
+      { id: 'p4', sku: 'TLR-004', name: 'Telur Ayam Negeri', unit: 'kg', g: 0, t: 0, nilai: 'Rp0', status: 'Habis' },
+      { id: 'p5', sku: 'KCP-005', name: 'Kecap Manis Bango 520ml', unit: 'botol', g: 24, t: 10, nilai: 'Rp748.000', status: 'Aman' }
+    ];
+
+    let mRole = 'admin';
+    let mFilter = 'Semua';
+
+    function setMRole(r) {
+      mRole = r;
+      const isAdmin = r === 'admin', isOwner = r === 'pemilik', isKasir = r === 'kasir';
+      ['admin', 'pemilik', 'kasir'].forEach(k => {
+        document.getElementById(`mr-${k}`).className = k === r ? 'min-h-[32px] px-sm rounded DEFAULT bg-light-surface-container-lowest font-label text-label-sm shadow-sm' : 'min-h-[32px] px-sm rounded DEFAULT text-light-on-surface-variant font-label text-label-sm';
+      });
+      document.getElementById('m-readonly').classList.toggle('hidden', !isOwner);
+      document.getElementById('m-admin-actions').classList.toggle('hidden', !isAdmin);
+      document.getElementById('m-kasir-req').classList.toggle('hidden', !isKasir);
+      document.getElementById('m-cashier-nav').classList.toggle('hidden', !isKasir);
+      document.getElementById('m-menu-btn').classList.toggle('hidden', isKasir);
+      document.querySelectorAll('.m-hpp-row').forEach(el => el.classList.toggle('hidden', isKasir));
+      document.querySelectorAll('.m-admin-row').forEach(el => el.classList.toggle('hidden', !isAdmin));
+      renderCards('');
+    }
+
+    function setMFilter(f) {
+      mFilter = f;
+      document.querySelectorAll('.mf-chip').forEach(c => {
+        const on = c.dataset.mf === f;
+        c.className = on ? 'mf-chip min-h-[44px] px-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0' : 'mf-chip min-h-[44px] px-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md shrink-0';
+      });
+      renderCards('');
+    }
+
+    function badge(st) {
+      if (st === 'Aman') return `<span class="px-sm py-xs rounded-full bg-light-success-container text-light-on-success-container font-label text-label-sm">${st}</span>`;
+      if (st === 'Habis') return `<span class="px-sm py-xs rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">${st}</span>`;
+      return `<span class="px-sm py-xs rounded-full bg-light-warning-container text-light-on-warning-container font-label text-label-sm">${st}</span>`;
+    }
+
+    function renderCards(q) {
+      const s = (q || '').trim().toLowerCase();
+      const rows = ITEMS.filter(p => {
+        if (s && !p.name.toLowerCase().includes(s) && !p.sku.toLowerCase().includes(s)) return false;
+        if (mFilter === 'Stok menipis' && p.status !== 'Menipis') return false;
+        if (mFilter === 'Hampir kedaluwarsa' && p.status !== 'Ada batch hampir kedaluwarsa') return false;
+        if (mFilter === 'Habis' && p.status !== 'Habis') return false;
+        return true;
+      });
+      document.getElementById('m-cards').innerHTML = rows.map(p => `
+        <button type="button" onclick="openMDetail('${p.id}')" class="w-full text-left p-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-sm tabular-nums">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant">${p.sku}</span>
+              <h2 class="font-title text-title-md">${p.name}</h2>
+            </div>
+            ${badge(p.status)}
+          </div>
+          <div class="grid grid-cols-2 gap-sm">
+            <div class="p-sm rounded bg-light-surface-container-low">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Gudang</span>
+              <p class="font-title text-title-md">${p.g} ${p.unit}</p>
+            </div>
+            <div class="p-sm rounded bg-light-surface-container-low">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Toko</span>
+              <p class="font-title text-title-md">${p.t} ${p.unit}</p>
+            </div>
+          </div>
+          ${mRole !== 'kasir' ? `<p class="font-label text-label-md text-light-on-surface-variant">Nilai persediaan: <span class="text-light-on-surface font-semibold">${p.nilai}</span></p>` : ''}
+        </button>
+      `).join('');
+    }
+
+    function openMDetail(id) {
+      const p = ITEMS.find(x => x.id === id);
+      document.getElementById('md-name').textContent = p.name;
+      document.getElementById('md-sku').textContent = `${p.sku} · Satuan dasar: ${p.unit}`;
+      document.getElementById('m-list').classList.add('hidden');
+      document.getElementById('m-detail').classList.remove('hidden');
+      document.getElementById('m-detail').classList.add('flex');
+    }
+
+    function closeMDetail() {
+      document.getElementById('m-detail').classList.add('hidden');
+      document.getElementById('m-list').classList.remove('hidden');
+    }
+
+    function setMTab(t) {
+      ['batch', 'kartu', 'ringkasan'].forEach(k => {
+        const el = document.getElementById(`mtab-${k}`);
+        el.classList.toggle('hidden', k !== t);
+        el.classList.toggle('flex', k === t);
+      });
+      document.querySelectorAll('.mt-btn').forEach(b => {
+        const on = b.dataset.mt === t;
+        b.className = on ? 'mt-btn min-h-[44px] px-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md shrink-0' : 'mt-btn min-h-[44px] px-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md shrink-0';
+      });
+    }
+
+    renderCards('');
+  </script>
+
+
+</body></html>
