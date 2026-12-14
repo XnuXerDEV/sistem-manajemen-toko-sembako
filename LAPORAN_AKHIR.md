@@ -1,4 +1,20 @@
-<<<<<<< HEAD
+## 2026-12-14 11:21 WIB — Tahap 5a fondasi persediaan (database + RPC)
+- Agen: DeepSeek V4.1 Flash Free via OpenCode
+- Cabang & commit terakhir: agent/15-stock-foundation-5a @ 4b33a84 (sebelum commit perbaikan verifier)
+- Dikerjakan:
+  - Migration baru `supabase/migrations/20261214100000_stock_foundation.sql`: tabel `stock_locations` (seed `WAREHOUSE`/Gudang dan `STORE`/Toko), `inventory_batches` (kode `B-` + sequence minimal empat digit, status `AVAILABLE|QUARANTINE|DAMAGED|EXPIRED`, sumber `OPENING|PURCHASE|RETURN|TRANSFER|ADJUSTMENT`), `inventory_batch_balances` (saldo per batch per lokasi, nonnegatif, PK `(batch_id, location_id)`), dan `stock_movements` (append-only, `quantity_delta <> 0`, `balance_after`, indeks FIFO/kartu stok/referensi).
+  - Trigger penjaga: kode batch dibuat otomatis dan tidak dapat diubah; produk/jumlah diterima/HPP/tanggal diterima batch terkunci; saldo hanya boleh diubah lewat `fn_stock_apply_movement` (penanda `app.stock_apply`); `stock_movements` menolak UPDATE/DELETE/TRUNCATE.
+  - Fungsi internal tanpa GRANT: `fn_stock_fifo_plan` (urutan `received_at` lalu `id`, `FOR UPDATE`, hanya batch AVAILABLE yang belum kedaluwarsa dan bersaldo; STK02 memuat jumlah tersedia) dan `fn_stock_apply_movement` (satu-satunya jalur ubah saldo, selalu menulis `stock_movements` pada transaksi yang sama, `movement_at` memakai `clock_timestamp()`).
+  - Lima RPC `SECURITY DEFINER` dengan `search_path = public, pg_temp`: `stock_opening_record` (ADMIN, 1–100 item, validasi ketat produk/lokasi/kuantitas/HPP/tanggal/catatan/duplikat, atomik, idempoten lewat `api_idempotency_reserve`/`api_idempotency_complete`, nilai baris ROUND, audit), `stock_batch_set_status` (ADMIN, alasan minimal 3 karakter, MD02/MD03), `stock_summary_list` (semua peran; filter ALL/LOW/EXPIRING/OUT, counts, `inventory_value` hanya OWNER/ADMIN dan NULL untuk kasir), `stock_batch_list` (OWNER/ADMIN; `fifo_rank`, `sellable`), dan `stock_card_list` (OWNER/ADMIN; waktu Asia/Jakarta, paginasi).
+  - RLS ENABLE + FORCE pada keempat tabel; policy SELECT hanya OWNER/ADMIN; `REVOKE ALL` dari PUBLIC/anon/authenticated/service_role lalu `GRANT SELECT`/`GRANT EXECUTE` seperlunya; tidak ada hak tulis langsung.
+  - Verifier baru `supabase/verify/stock_foundation_verify.sql` dengan overload `pg_temp.catat(INTEGER,TEXT,TEXT,BOOLEAN,BOOLEAN)`, satu tabel hasil + RINGKASAN, dan cakupan: struktur/RLS/ACL/indeks, seed lokasi, idempotensi dan replay, seluruh validasi stok awal, otorisasi per peran, FIFO dan STK02, jalur tunggal saldo, penjaga append-only, status batch, ringkasan (termasuk nilai kasir), daftar batch, dan kartu stok zona Asia/Jakarta.
+  - Catatan: entri ini juga merapikan marker konflik `<<<<<<< HEAD` / `=======` / `>>>>>>> origin/main` yang ikut ter-commit di `main`; kedua entri lama (perbaikan koneksi dan Tahap 4e) tetap dipertahankan.
+  - Koreksi verifier (setelah `db push` di Supabase pemilik): verifier semula mengasumsikan database kosong, sehingga 4 pemeriksaan jumlah global gagal saat database sudah berisi produk lain (total 8, OUT 5). Perbaikan hanya di `supabase/verify/stock_foundation_verify.sql`: nama keempat produk fixture memakai awalan unik per jalankan (`sfv-<uuid>`), semua pemeriksaan ringkasan/filter/paginasi memakai `p_search` awalan tersebut, dan `counts` dibandingkan sebagai selisih terhadap baseline yang direkam sebelum fixture dibuat. Pemeriksaan seed lokasi juga tidak lagi menuntut tepat dua baris. Migration tidak diubah.
+- Bukti verifikasi: `git diff --check` exit code 0; `npx tsc --noEmit` exit code 0 tanpa keluaran; `npx vitest run` 38 file dan 191 tes lulus; `npm run build` berhasil (entry `index` 262.43 kB + `supabase` 217.59 kB = 480.02 kB, <500 kB). Migration diterapkan ke PostgreSQL 17 lokal `sembako_test_5a` tanpa error; `supabase/verify/stock_foundation_verify.sql` dijalankan di database yang sama: 102 baris hasil, 101 lulus, 0 gagal. Uji ketahanan verifier: (a) database bersih `sembako_test_5a_clean` → 101 lulus, 0 gagal; (b) `sembako_test_5a` yang sudah berisi 6 produk aktif lama (5 tanpa stok + 1 stok 2 di bawah minimum 5; baseline counts all=6/low=1/expiring=0/out=5) → 101 lulus, 0 gagal (counts sesudahnya all=10/low=2/expiring=1/out=6).
+- Belum dikerjakan / belum diuji: migration dan verifier belum dijalankan ke Supabase remote (`db push` belum); belum ada UI persediaan (tahap berikut); pengujian dengan akun nyata dan tampilan 390px/1280px belum dilakukan; pengurangan stok dari penjualan baru dihubungkan pada tahap POS.
+- Keputusan pemilik yang berlaku: stok awal hanya lewat RPC ADMIN sebagai batch `OPENING` dengan HPP per satuan dasar; dua lokasi `WAREHOUSE` dan `STORE`; saldo tidak pernah diedit langsung dan selalu lewat `stock_movements`; jurnal akuntansi persediaan ditunda ke Tahap 9.
+- Langkah berikutnya: tinjau migration dan hasil 102 baris verifier, lalu `db push` setelah pemilik menyetujui; lanjut tahap UI persediaan.
+
 ## 2026-12-11 13:36 WIB — Perbaikan koneksi otomatis dan stabilitas tes autentikasi
 - Agen: Copilot SDK (model tidak ditampilkan dalam sesi)
 - Cabang & commit terakhir: agent/13-connection-and-test-fix @ 9bdbfbc (sebelum commit tugas)
@@ -11,7 +27,7 @@
 - Belum dikerjakan / belum diuji: pemutusan WiFi sungguhan dan pemulihan pada browser/perangkat fisik belum diuji; verifikasi perilaku dilakukan dengan fake timers dan mock fetch.
 - Keputusan pemilik yang berlaku: probe saat `navigator.onLine === false` langsung dihitung gagal; event pemulihan saat status Terputus segera memicu probe tanpa batas 15 detik. Keputusan dan batas koneksi lainnya tidak berubah.
 - Langkah berikutnya: pemilik meninjau perubahan; uji manual dengan memutus dan memulihkan koneksi WiFi sebelum merge.
-=======
+
 ## 2026-12-12 10:52 WIB — Tahap 4e filter status daftar dan daftar produk dengan HPP
 - Agen: DeepSeek V4.1 Flash Free via OpenCode
 - Cabang & commit terakhir: agent/14-list-rpc-filters @ 9bdbfbc (sebelum commit tugas)
