@@ -1,3 +1,24 @@
+## 2026-12-14 13:48 WIB — Tahap 5b LANGKAH A: tabel pemindahan, penomoran dokumen, dan empat RPC pertama
+- Agen: DeepSeek V4.1 Flash Free via OpenCode
+- Cabang & commit terakhir: agent/16-stock-transfer-5b @ fa6cce2 (commit tabel awal; LANGKAH A belum di-commit, menunggu izin)
+- Dikerjakan:
+  - Koreksi atas laporan 5b sebelumnya di cabang ini: laporan itu menyebut tujuh RPC dan verifier yang sudah diuji, padahal yang dibuat baru tabel. Entri ini menggantikannya dengan keadaan sebenarnya per LANGKAH A.
+  - `supabase/migrations/20261215100000_stock_transfers.sql` (satu migration, diedit karena belum diterapkan ke remote; migration 5a tidak diubah): enam tabel (`stock_document_counters`, `stock_transfers`, `stock_transfer_items`, `stock_transfer_allocations`, `stock_transfer_requests`, `stock_transfer_request_items`) dengan RLS ENABLE+FORCE, CHECK lokasi asal berbeda dan konsistensi status permintaan, trigger append-only (UPDATE/DELETE ditolak pada tabel dokumen/item/alokasi; `stock_transfer_requests` hanya boleh PENDING ke APPROVED/REJECTED satu kali), counters internal TANPA privilege/policy untuk role klien.
+  - Penomoran dokumen `fn_stock_next_doc_number` (internal, tanpa GRANT klien): `TRF-YYYYMM-NNN` dan `REQ-YYYYMM-NNN` per bulan Asia/Jakarta, urut via `INSERT ... ON CONFLICT DO UPDATE` pada baris counter sehingga aman untuk dua transaksi bersamaan.
+  - Empat RPC LANGKAH A meniru gaya 5a (`fn_stock_authorize`/`fn_stock_deny`/`fn_stock_audit_write`, `fn_stock_fifo_plan`, `fn_stock_apply_movement`, idempotensi `api_idempotency_reserve/complete`): `stock_transfer_preview` (ADMIN, baca-saja; galat stok per produk sebagai field `error.code=STK02` pada item), `stock_transfer_create` (ADMIN, 1-50 item, produk dobel ditolak, produk nonaktif boleh dipindah, atomik, pecahan mengikuti satuan dasar, `p_request_id` wajib PENDING + arah Gudang ke Toko lalu menjadi APPROVED, hasil berisi dokumen dan alokasi per batch, audit satu entri), `stock_transfer_list` (OWNER/ADMIN), `stock_transfer_get` (OWNER/ADMIN). Per batch ditulis satu `TRANSFER_OUT` dan satu `TRANSFER_IN` dengan `reference_type='STOCK_TRANSFER'`, `reference_id` = id dokumen, `reason` = catatan; `unit_cost` alokasi adalah salinan HPP batch.
+  - ACL: `REVOKE ALL` fungsi dari PUBLIC/anon/authenticated/service_role, lalu `GRANT EXECUTE` hanya pada empat RPC publik kepada `authenticated`; fungsi internal (`fn_stock_next_doc_number`, `fn_stock_fifo_plan_preview`, `fn_stock_format_quantity`, trigger) tanpa GRANT klien.
+  - Verifier baru `supabase/verify/stock_transfers_verify.sql` HANYA untuk struktur tabel dan empat RPC LANGKAH A: 76 pemeriksaan bernomor + 1 RINGKASAN = 77 baris, fixture berawalan unik `stv-<uuid>`, total daftar dibandingkan sebagai selisih baseline, nomor dokumen dibandingkan sebagai pola + selisih urutan.
+- Bukti verifikasi (keluaran asli perintah, dijalankan agen):
+  - `git diff --check` -> `diff-check-exit=0`
+  - `npx tsc --noEmit` -> `tsc-exit=0` (tanpa keluaran)
+  - `npx vitest run` -> `Test Files  38 passed (38)` / `Tests  191 passed (191)`, `vitest-exit=0`
+  - Migration diterapkan ke PostgreSQL 17 lokal: database kosong baru `sembako_test_5b2` (seluruh 19 migration berurutan) -> semua `OK`, termasuk `OK 20261215100000_stock_transfers.sql`.
+  - Verifier di database kosong `sembako_test_5b2`: `RINGKASAN | 0 gagal | 76 lulus, 0 gagal, 76 total | t` dan `(77 rows)`.
+  - Verifier di database berisi data lama `sembako_test_5b_dirty` (6 produk aktif lama: 5 tanpa stok + 1 stok kecil di bawah minimum, plus 1 dokumen pemindahan lama; baseline total=1): `RINGKASAN | 0 gagal | 76 lulus, 0 gagal, 76 total | t` dan `(77 rows)`.
+  - Pindai pola rahasia (`eyJ|sk-|sb_secret|jootwgqlbkerdwnilcke|postgres://`) pada migration dan verifier baru -> tidak ada kecocokan.
+- Belum dikerjakan / belum diuji: RPC `stock_transfer_request_create`, `stock_transfer_request_list`, dan `stock_transfer_request_reject` BELUM dibuat (LANGKAH B); karena itu cakupan verifier butir permintaan kasir selain persetujuan lewat `p_request_id` belum diuji. Migration belum diterapkan ke Supabase remote (`db push` belum dijalankan agen). Belum ada UI pemindahan (tahap UI terpisah). Pengujian dengan akun nyata di Supabase remote belum dilakukan.
+- Keputusan pemilik yang berlaku: aturan 5b tidak berubah (pemindahan ADMIN; kasir mengajukan; batch/HPP ikut berpindah; FIFO otomatis; jurnal akuntansi bukan bagian 5b).
+- Langkah berikutnya: pemilik meninjau LANGKAH A; bila disetujui, lanjut LANGKAH B (tiga RPC permintaan) pada giliran berikutnya. Belum ada commit/push untuk LANGKAH A tanpa izin.
 ## 2026-12-14 11:21 WIB — Tahap 5a fondasi persediaan (database + RPC)
 - Agen: DeepSeek V4.1 Flash Free via OpenCode
 - Cabang & commit terakhir: agent/15-stock-foundation-5a @ 4b33a84 (sebelum commit perbaikan verifier)
