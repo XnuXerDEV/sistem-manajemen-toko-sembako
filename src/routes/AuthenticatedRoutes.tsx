@@ -40,6 +40,15 @@ const SupplierDetailPage = lazy(async () => ({
 const CustomersPage = lazy(async () => ({
   default: (await import("../pages/CustomersPage")).CustomersPage,
 }));
+const StockListPage = lazy(async () => ({
+  default: (await import("../pages/StockListPage")).StockListPage,
+}));
+const StockDetailPage = lazy(async () => ({
+  default: (await import("../pages/StockDetailPage")).StockDetailPage,
+}));
+const StockOpeningPage = lazy(async () => ({
+  default: (await import("../pages/StockOpeningPage")).StockOpeningPage,
+}));
 
 export function AuthenticatedRoutes() {
   return (
@@ -115,6 +124,30 @@ export function AuthenticatedRoutes() {
             element={
               <RoleRoute allow={getMenuItem("customers").roles}>
                 <CustomersPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/stok/awal"
+            element={
+              <RoleRoute allow={["ADMIN"]}>
+                <StockOpeningPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/stok/:productId"
+            element={
+              <RoleRoute allow={["OWNER", "ADMIN"]}>
+                <StockDetailPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/stok"
+            element={
+              <RoleRoute allow={getMenuItem("stock").roles}>
+                <StockListPage />
               </RoleRoute>
             }
           />
