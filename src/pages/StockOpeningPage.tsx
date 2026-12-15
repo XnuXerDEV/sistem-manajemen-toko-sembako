@@ -6,6 +6,7 @@ import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
 import { SelectField, TextField } from "../components/ui/FormFields";
+import { DateField } from "../components/ui/DateField";
 import { Skeleton } from "../components/ui/Skeleton";
 import {
   getProductLookups,
@@ -166,6 +167,10 @@ export function StockOpeningPage() {
   const [reloadLookup, setReloadLookup] = useState(0);
 
   const [rows, setRows] = useState<OpeningRow[]>(() => [emptyRow()]);
+  const todayIso = useMemo(
+    () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()),
+    [],
+  );
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [success, setSuccess] = useState<OpeningResult | null>(null);
@@ -418,11 +423,11 @@ export function StockOpeningPage() {
                   placeholder="0"
                   onChange={(event) => updateRow(row.key, { unitCost: event.target.value })}
                 />
-                <TextField
+                <DateField
                   label="Tanggal kedaluwarsa (opsional)"
-                  type="date"
                   value={row.expiresAt}
-                  onChange={(event) => updateRow(row.key, { expiresAt: event.target.value })}
+                  min={todayIso}
+                  onChange={(iso) => updateRow(row.key, { expiresAt: iso })}
                 />
               </div>
 

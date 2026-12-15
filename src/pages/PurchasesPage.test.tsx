@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -159,5 +159,37 @@ describe("PurchasesPage", () => {
 
     expect(await screen.findByText(/Gagal memuat daftar pembelian/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Muat Ulang Data/i })).toBeInTheDocument();
+  });
+
+  it("filter tanggal diketik DD-MM-YYYY dan diteruskan sebagai ISO ke RPC", async () => {
+    render(page());
+    await screen.findAllByText("PUR-202612-001");
+
+    fireEvent.change(screen.getByLabelText("Dari tanggal"), {
+      target: { value: "01-12-2026" },
+    });
+
+    await waitFor(() =>
+      expect(mocks.listPurchases).toHaveBeenLastCalledWith(
+        expect.objectContaining({ dateFrom: "2026-12-01" }),
+      ),
+    );
+    expect(screen.getByLabelText("Dari tanggal")).toHaveValue("01-12-2026");
+  });
+
+  it("dari tanggal setelah sampai tanggal menampilkan galat inline", async () => {
+    render(page());
+    await screen.findAllByText("PUR-202612-001");
+
+    fireEvent.change(screen.getByLabelText("Dari tanggal"), {
+      target: { value: "20-12-2026" },
+    });
+    fireEvent.change(screen.getByLabelText("Sampai tanggal"), {
+      target: { value: "10-12-2026" },
+    });
+
+    expect(
+      await screen.findByText(/Tanggal selesai tidak boleh sebelum tanggal mulai\./i),
+    ).toBeInTheDocument();
   });
 });

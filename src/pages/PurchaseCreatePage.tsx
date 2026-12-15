@@ -6,6 +6,7 @@ import { Card } from "../components/ui/Card";
 import { ErrorState } from "../components/ui/ErrorState";
 import { Modal } from "../components/ui/Modal";
 import { SelectField, TextField, TextareaField } from "../components/ui/FormFields";
+import { DateField } from "../components/ui/DateField";
 import { Skeleton } from "../components/ui/Skeleton";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import {
@@ -590,12 +591,11 @@ export function PurchaseCreatePage() {
             maxLength={60}
             onChange={(event) => setSupplierInvoice(event.target.value)}
           />
-          <TextField
+          <DateField
             label="Tanggal pembelian"
-            type="date"
             value={purchaseDate}
             max={today}
-            onChange={(event) => setPurchaseDate(event.target.value)}
+            onChange={setPurchaseDate}
             helperText="Tidak boleh di masa depan."
           />
           <SelectField
@@ -671,11 +671,11 @@ export function PurchaseCreatePage() {
                   placeholder="0"
                   onChange={(event) => updateRow(row.key, { unitPrice: event.target.value })}
                 />
-                <TextField
+                <DateField
                   label="Kedaluwarsa (opsional)"
-                  type="date"
                   value={row.expiresAt}
-                  onChange={(event) => updateRow(row.key, { expiresAt: event.target.value })}
+                  min={today}
+                  onChange={(iso) => updateRow(row.key, { expiresAt: iso })}
                 />
               </div>
 

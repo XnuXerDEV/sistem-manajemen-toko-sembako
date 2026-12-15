@@ -8,7 +8,8 @@ import { Chip } from "../components/ui/Chip";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
 import { SearchBar } from "../components/ui/SearchBar";
-import { SelectField, TextField } from "../components/ui/FormFields";
+import { SelectField } from "../components/ui/FormFields";
+import { DateField } from "../components/ui/DateField";
 import { Skeleton } from "../components/ui/Skeleton";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import {
@@ -237,21 +238,24 @@ export function PurchasesPage() {
               </option>
             ))}
           </SelectField>
-          <TextField
+          <DateField
             label="Dari tanggal"
-            type="date"
             value={dateFrom}
-            onChange={(event) => {
-              setDateFrom(event.target.value);
+            onChange={(iso) => {
+              setDateFrom(iso);
               setOffset(0);
             }}
           />
-          <TextField
+          <DateField
             label="Sampai tanggal"
-            type="date"
             value={dateTo}
-            onChange={(event) => {
-              setDateTo(event.target.value);
+            error={
+              dateFrom && dateTo && dateFrom > dateTo
+                ? "Tanggal selesai tidak boleh sebelum tanggal mulai."
+                : undefined
+            }
+            onChange={(iso) => {
+              setDateTo(iso);
               setOffset(0);
             }}
           />

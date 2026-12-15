@@ -297,6 +297,29 @@ describe("PurchaseCreatePage", () => {
     expect(secondKey).toBe(firstKey);
   });
 
+  it("tanggal pembelian diketik DD-MM-YYYY dan terkirim sebagai ISO ke RPC", async () => {
+    const user = userEvent.setup();
+    render(page());
+    await screen.findByRole("heading", { name: "Catat Pembelian" });
+    await fillSupplierAndRow(user);
+
+    const dateInput = screen.getByLabelText("Tanggal pembelian");
+    expect((dateInput as HTMLInputElement).value).toMatch(/^\d{2}-\d{2}-\d{4}$/);
+    await user.clear(dateInput);
+    await user.type(dateInput, "15122026");
+    expect(dateInput).toHaveValue("15-12-2026");
+
+    await user.click(screen.getByRole("button", { name: "Periksa Perhitungan" }));
+    await screen.findByText(/= 50 kg/);
+    await user.click(screen.getByRole("button", { name: "Simpan Pembelian" }));
+    await user.click(await screen.findByRole("button", { name: /Ya, simpan pembelian/i }));
+
+    await waitFor(() => expect(mocks.createPurchase).toHaveBeenCalledTimes(1));
+    expect(mocks.createPurchase).toHaveBeenCalledWith(
+      expect.objectContaining({ purchaseDate: "2026-12-15" }),
+    );
+  });
+
   it("supplier sementara: banner lunas wajib dan opsi Tempo nonaktif", async () => {
     const user = userEvent.setup();
     render(page());
