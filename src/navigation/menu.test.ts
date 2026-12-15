@@ -25,8 +25,19 @@ describe("menu berbasis peran", () => {
     expect(getMenuItem("stock").path).toBe("/stok");
   });
 
+  it("menampilkan menu pembelian hanya untuk pemilik dan admin", () => {
+    expect(getMenuItemsForRole("OWNER").map(({ id }) => id)).toContain("purchases");
+    expect(getMenuItemsForRole("ADMIN").map(({ id }) => id)).toContain("purchases");
+    expect(getMenuItemsForRole("CASHIER").map(({ id }) => id)).not.toContain("purchases");
+    expect(getMenuItem("purchases")).toMatchObject({
+      available: true,
+      path: "/pembelian",
+      roles: ["OWNER", "ADMIN"],
+    });
+  });
+
   it("menyimpan modul masa depan tetapi tidak menampilkannya", () => {
-    for (const id of ["special-prices", "purchases", "receivables", "reports"]) {
+    for (const id of ["special-prices", "receivables", "reports"]) {
       expect(APP_MENU.find((item) => item.id === id)?.available).toBe(false);
       expect(getMenuItemsForRole("OWNER").some((item) => item.id === id)).toBe(
         false,
