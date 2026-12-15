@@ -1,15 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Wallet } from "lucide-react";
+import { useAuth } from "../auth/useAuth";
+import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { Modal } from "../components/ui/Modal";
+import { SelectField, TextareaField, TextField } from "../components/ui/FormFields";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
 import { Skeleton } from "../components/ui/Skeleton";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import {
   getPurchase,
+  newIdempotencyKey,
   PurchaseServiceError,
+  recordSupplierPayment,
   type PurchaseDetail,
+  type PurchasePaymentMethod,
 } from "../services/purchaseService";
 import { formatDateTimeWIB, formatQuantity, formatRupiah } from "../utils/formatters";
 import { paymentStatusBadge } from "./PurchasesPage";
@@ -21,10 +28,21 @@ function formatDate(value: string): string {
 
 export function PurchaseDetailPage() {
   const { purchaseId = "" } = useParams();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const [detail, setDetail] = useState<PurchaseDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+
+  const [payOpen, setPayOpen] = useState(false);
+  const [payAmount, setPayAmount] = useState("");
+  const [payMethod, setPayMethod] = useState<PurchasePaymentMethod>("CASH");
+  const [payNote, setPayNote] = useState("");
+  const [payError, setPayError] = useState<string | null>(null);
+  const [payNotice, setPayNotice] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
+  const payKeyRef = useRef<string>(newIdempotencyKey());
 
   useEffect(() => {
     let active = true;
@@ -76,6 +94,58 @@ export function PurchaseDetailPage() {
     a.paidAt.localeCompare(b.paidAt),
   );
 
+  const remainingNum = Number(detail.remaining);
+  const canPay = isAdmin && !detail.supplierIsTemporary && remainingNum > 0;
+
+  const openPay = () => {
+    setPayAmount(detail.remaining);
+    setPayMethod("CASH");
+    setPayNote("");
+    setPayError(null);
+    setPayOpen(true);
+  };
+
+  const submitPay = async () => {
+    setPayError(null);
+    const amountText = payAmount.trim();
+    if (!/^\d+$/.test(amountText) || Number(amountText) <= 0) {
+      setPayError("Jumlah bayar harus bilangan bulat Rupiah lebih dari 0.");
+      return;
+    }
+    if (Number(amountText) > remainingNum) {
+      setPayError(`Jumlah bayar melebihi sisa utang ${formatRupiah(detail.remaining)}.`);
+      return;
+    }
+    if (payNote.trim().length > 500) {
+      setPayError("Catatan maksimal 500 karakter.");
+      return;
+    }
+    setPaying(true);
+    try {
+      const result = await recordSupplierPayment({
+        purchaseId: detail.purchaseId,
+        amount: amountText,
+        method: payMethod,
+        note: payNote.trim() || null,
+        idempotencyKey: payKeyRef.current,
+      });
+      payKeyRef.current = newIdempotencyKey();
+      setPayOpen(false);
+      setPayNotice(
+        `Pembayaran ${formatRupiah(result.amount)} tercatat. Sisa utang ${formatRupiah(result.remaining)}.`,
+      );
+      setReload((c) => c + 1);
+    } catch (err) {
+      setPayError(
+        err instanceof PurchaseServiceError
+          ? err.message
+          : "Gagal mencatat pembayaran.",
+      );
+    } finally {
+      setPaying(false);
+    }
+  };
+
   return (
     <section className="mx-auto max-w-5xl space-y-5" aria-labelledby="purchase-detail-title">
       <Link
@@ -96,7 +166,18 @@ export function PurchaseDetailPage() {
           </p>
         </div>
         {paymentStatusBadge(detail.paymentStatus)}
+        {canPay ? (
+          <Button icon={<Wallet aria-hidden="true" size={17} />} onClick={openPay}>
+            Bayar Utang
+          </Button>
+        ) : null}
       </div>
+
+      {payNotice ? (
+        <p role="status" className="rounded-sm bg-success-container px-4 py-3 text-sm text-on-success-container">
+          {payNotice}
+        </p>
+      ) : null}
 
       <Card className="grid gap-3 p-4 text-sm sm:grid-cols-2 sm:p-5">
         <div>
@@ -109,6 +190,16 @@ export function PurchaseDetailPage() {
               </span>
             ) : null}
           </p>
+          {!detail.supplierIsTemporary && detail.supplierId ? (
+            <p className="mt-1">
+              <Link
+                to={`/pembelian/utang/${detail.supplierId}`}
+                className="text-sm font-semibold text-on-surface underline"
+              >
+                Lihat utang supplier ini
+              </Link>
+            </p>
+          ) : null}
         </div>
         <div>
           <p className="text-xs text-on-surface-variant">Nomor nota supplier</p>
@@ -243,6 +334,57 @@ export function PurchaseDetailPage() {
           </ul>
         )}
       </Card>
+
+      <Modal
+        open={payOpen}
+        onClose={() => {
+          if (!paying) setPayOpen(false);
+        }}
+        title="Bayar Utang"
+        description={detail.docNumber}
+      >
+        {payError ? (
+          <p role="alert" className="mb-4 rounded-sm bg-error-container p-3 text-sm text-on-error-container">
+            {payError}
+          </p>
+        ) : null}
+        <div className="space-y-4">
+          <p className="text-sm text-on-surface-variant tabular-nums">
+            Sisa utang: <span className="font-semibold text-on-surface">{formatRupiah(detail.remaining)}</span>
+          </p>
+          <TextField
+            label="Jumlah bayar (Rp)"
+            value={payAmount}
+            inputMode="numeric"
+            onChange={(event) => setPayAmount(event.target.value)}
+          />
+          <Button variant="tonal" onClick={() => setPayAmount(detail.remaining)}>
+            Lunasi {formatRupiah(detail.remaining)}
+          </Button>
+          <SelectField
+            label="Metode pembayaran"
+            value={payMethod}
+            onChange={(event) => setPayMethod(event.target.value as PurchasePaymentMethod)}
+          >
+            <option value="CASH">Tunai</option>
+            <option value="TRANSFER">Transfer</option>
+          </SelectField>
+          <TextareaField
+            label="Catatan (opsional)"
+            value={payNote}
+            rows={2}
+            onChange={(event) => setPayNote(event.target.value)}
+          />
+          <div className="flex justify-end gap-3">
+            <Button variant="outlined" disabled={paying} onClick={() => setPayOpen(false)}>
+              Batal
+            </Button>
+            <Button disabled={paying} onClick={() => void submitPay()}>
+              {paying ? "Menyimpan..." : "Catat pembayaran"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </section>
   );
 }

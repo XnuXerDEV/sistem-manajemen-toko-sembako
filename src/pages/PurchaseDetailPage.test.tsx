@@ -1,20 +1,31 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PurchaseDetailPage } from "./PurchaseDetailPage";
 
-const mocks = vi.hoisted(() => ({ getPurchase: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  useAuth: vi.fn(),
+  getPurchase: vi.fn(),
+  recordSupplierPayment: vi.fn(),
+  newIdempotencyKey: vi.fn(),
+}));
 
+vi.mock("../auth/useAuth", () => ({ useAuth: mocks.useAuth }));
 vi.mock("../services/purchaseService", () => ({
   PurchaseServiceError: class PurchaseServiceError extends Error {
     code?: string;
-    constructor(message: string, code?: string) {
+    details?: Record<string, unknown>;
+    constructor(message: string, code?: string, details?: Record<string, unknown>) {
       super(message);
       this.name = "PurchaseServiceError";
       this.code = code;
+      this.details = details;
     }
   },
   getPurchase: mocks.getPurchase,
+  recordSupplierPayment: mocks.recordSupplierPayment,
+  newIdempotencyKey: mocks.newIdempotencyKey,
 }));
 
 const detail = {
@@ -88,7 +99,23 @@ function page() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  let keyCounter = 0;
+  mocks.newIdempotencyKey.mockImplementation(() => `key-${++keyCounter}`);
+  mocks.useAuth.mockReturnValue({ user: { role: "ADMIN" } });
   mocks.getPurchase.mockResolvedValue(detail);
+  mocks.recordSupplierPayment.mockResolvedValue({
+    paymentId: "pay-2",
+    purchaseId: "pur-1",
+    docNumber: "PUR-202612-001",
+    amount: "100000",
+    method: "TRANSFER",
+    paidAt: "2026-12-15T02:00:00Z",
+    note: null,
+    paidTotal: "200000",
+    remaining: "271976",
+    paymentStatus: "PARTIAL",
+    idempotencyKey: "key-1",
+  });
 });
 
 describe("PurchaseDetailPage", () => {
@@ -103,7 +130,11 @@ describe("PurchaseDetailPage", () => {
     expect(screen.getByText("Riwayat Pembayaran")).toBeInTheDocument();
     expect(screen.getByText("Pembayaran awal")).toBeInTheDocument();
     expect(screen.getAllByText(/471\.976/).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: /Bayar Utang/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Bayar Utang/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Lihat utang supplier ini/i })).toHaveAttribute(
+      "href",
+      "/pembelian/utang/sup-1",
+    );
   });
 
   it("galat MD03 ditampilkan jelas", async () => {
@@ -115,5 +146,83 @@ describe("PurchaseDetailPage", () => {
 
     expect(await screen.findByText(/Pembelian tidak ditemukan\./i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Muat Ulang Data/i })).toBeInTheDocument();
+  });
+
+  it("ADMIN membayar sebagian lewat dialog lalu detail dimuat ulang", async () => {
+    const user = userEvent.setup();
+    render(page());
+    await screen.findByRole("heading", { name: "PUR-202612-001" });
+
+    await user.click(screen.getByRole("button", { name: /Bayar Utang/i }));
+    const amountInput = screen.getByLabelText(/Jumlah bayar/);
+    expect(amountInput).toHaveValue("371976");
+    expect(screen.getAllByText(/371\.976/).length).toBeGreaterThan(0);
+    await user.clear(amountInput);
+    await user.type(amountInput, "100000");
+    await user.selectOptions(screen.getByLabelText("Metode pembayaran"), "TRANSFER");
+    await user.click(screen.getByRole("button", { name: "Catat pembayaran" }));
+
+    await waitFor(() => expect(mocks.recordSupplierPayment).toHaveBeenCalledTimes(1));
+    expect(mocks.recordSupplierPayment).toHaveBeenCalledWith({
+      purchaseId: "pur-1",
+      amount: "100000",
+      method: "TRANSFER",
+      note: null,
+      idempotencyKey: "key-1",
+    });
+    expect(await screen.findByText(/Pembayaran Rp100\.000 tercatat\. Sisa utang Rp271\.976/i)).toBeInTheDocument();
+    expect(mocks.getPurchase).toHaveBeenCalledTimes(2);
+  });
+
+  it("jumlah melebihi sisa ditolak di klien tanpa memanggil RPC", async () => {
+    const user = userEvent.setup();
+    render(page());
+    await screen.findByRole("heading", { name: "PUR-202612-001" });
+
+    await user.click(screen.getByRole("button", { name: /Bayar Utang/i }));
+    const amountInput = screen.getByLabelText(/Jumlah bayar/);
+    await user.clear(amountInput);
+    await user.type(amountInput, "999999");
+    await user.click(screen.getByRole("button", { name: "Catat pembayaran" }));
+
+    expect(await screen.findByText(/melebihi sisa utang Rp371\.976/i)).toBeInTheDocument();
+    expect(mocks.recordSupplierPayment).not.toHaveBeenCalled();
+  });
+
+  it("OWNER tanpa tombol Bayar Utang", async () => {
+    mocks.useAuth.mockReturnValue({ user: { role: "OWNER" } });
+    render(page());
+    await screen.findByRole("heading", { name: "PUR-202612-001" });
+
+    expect(screen.queryByRole("button", { name: /Bayar Utang/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Lihat utang supplier ini/i })).toBeInTheDocument();
+  });
+
+  it("supplier sementara tanpa tombol Bayar Utang", async () => {
+    mocks.getPurchase.mockResolvedValue({
+      ...detail,
+      supplierId: null,
+      supplierName: "Toko Sumber",
+      supplierIsTemporary: true,
+      paymentStatus: "PARTIAL",
+    });
+    render(page());
+    await screen.findByRole("heading", { name: "PUR-202612-001" });
+
+    expect(screen.queryByRole("button", { name: /Bayar Utang/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Lihat utang supplier ini/i })).not.toBeInTheDocument();
+  });
+
+  it("pembelian lunas tanpa tombol Bayar Utang", async () => {
+    mocks.getPurchase.mockResolvedValue({
+      ...detail,
+      paymentStatus: "PAID",
+      paidTotal: "471976",
+      remaining: "0",
+    });
+    render(page());
+    await screen.findByRole("heading", { name: "PUR-202612-001" });
+
+    expect(screen.queryByRole("button", { name: /Bayar Utang/i })).not.toBeInTheDocument();
   });
 });

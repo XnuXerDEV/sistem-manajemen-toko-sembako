@@ -79,6 +79,12 @@ const PurchaseCreatePage = lazy(async () => ({
 const PurchaseDetailPage = lazy(async () => ({
   default: (await import("../pages/PurchaseDetailPage")).PurchaseDetailPage,
 }));
+const SupplierPayablesPage = lazy(async () => ({
+  default: (await import("../pages/SupplierPayablesPage")).SupplierPayablesPage,
+}));
+const SupplierPayableDetailPage = lazy(async () => ({
+  default: (await import("../pages/SupplierPayableDetailPage")).SupplierPayableDetailPage,
+}));
 
 export function AuthenticatedRoutes() {
   return (
@@ -242,6 +248,22 @@ export function AuthenticatedRoutes() {
             element={
               <RoleRoute allow={["ADMIN"]}>
                 <PurchaseCreatePage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/pembelian/utang/:supplierId"
+            element={
+              <RoleRoute allow={["OWNER", "ADMIN"]}>
+                <SupplierPayableDetailPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/pembelian/utang"
+            element={
+              <RoleRoute allow={["OWNER", "ADMIN"]}>
+                <SupplierPayablesPage />
               </RoleRoute>
             }
           />

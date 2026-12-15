@@ -61,6 +61,12 @@ vi.mock("../pages/PurchaseCreatePage", () => ({
 vi.mock("../pages/PurchaseDetailPage", () => ({
   PurchaseDetailPage: marker("HALAMAN DETAIL PEMBELIAN"),
 }));
+vi.mock("../pages/SupplierPayablesPage", () => ({
+  SupplierPayablesPage: marker("HALAMAN UTANG SUPPLIER"),
+}));
+vi.mock("../pages/SupplierPayableDetailPage", () => ({
+  SupplierPayableDetailPage: marker("HALAMAN DETAIL UTANG SUPPLIER"),
+}));
 
 function renderAt(path: string) {
   return render(
@@ -112,6 +118,31 @@ describe("rute pembelian per peran", () => {
 
     renderAt("/pembelian/pur-1");
     expect(await screen.findByText("HALAMAN DETAIL PEMBELIAN")).toBeInTheDocument();
+  });
+
+  it("kasir ditolak di semua rute utang supplier", async () => {
+    const first = renderAt("/pembelian/utang");
+    expect(
+      await screen.findByText(/Anda tidak memiliki akses ke data ini\./i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("HALAMAN UTANG SUPPLIER")).not.toBeInTheDocument();
+    first.unmount();
+
+    renderAt("/pembelian/utang/sup-1");
+    expect(
+      await screen.findByText(/Anda tidak memiliki akses ke data ini\./i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("HALAMAN DETAIL UTANG SUPPLIER")).not.toBeInTheDocument();
+  });
+
+  it("owner boleh daftar dan detail utang supplier", async () => {
+    mocks.useAuth.mockReturnValue({ status: "authenticated", user: { role: "OWNER" } });
+    const first = renderAt("/pembelian/utang");
+    expect(await screen.findByText("HALAMAN UTANG SUPPLIER")).toBeInTheDocument();
+    first.unmount();
+
+    renderAt("/pembelian/utang/sup-1");
+    expect(await screen.findByText("HALAMAN DETAIL UTANG SUPPLIER")).toBeInTheDocument();
   });
 
   it("admin boleh ketiga rute pembelian", async () => {
