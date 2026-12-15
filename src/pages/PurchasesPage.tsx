@@ -24,6 +24,7 @@ import {
   type Supplier,
 } from "../services/supplierService";
 import { formatRupiah } from "../utils/formatters";
+import { PurchaseTabs } from "./PurchaseTabs";
 
 const PAGE_SIZE = 50;
 
@@ -196,6 +197,8 @@ export function PurchasesPage() {
           </Link>
         ) : null}
       </div>
+
+      <PurchaseTabs active="list" />
 
       <Card className="space-y-4 p-4 sm:p-5">
         <SearchBar
