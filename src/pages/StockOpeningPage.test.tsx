@@ -174,4 +174,22 @@ describe("StockOpeningPage", () => {
     expect(firstKey).toBe("key-1");
     expect(await screen.findByText(/Stok awal tercatat/i)).toBeInTheDocument();
   });
+
+  it("kedaluwarsa diketik DD-MM-YYYY dan terkirim sebagai ISO ke RPC", async () => {
+    const user = userEvent.setup();
+    render(page());
+    await screen.findByRole("heading", { name: "Catat Stok Awal" });
+    await fillFirstRow(user);
+
+    const expiry = screen.getByLabelText(/Tanggal kedaluwarsa/);
+    await user.type(expiry, "31122027");
+    expect(expiry).toHaveValue("31-12-2027");
+
+    await user.click(screen.getByRole("button", { name: "Simpan stok awal" }));
+    await waitFor(() => expect(mocks.recordStockOpening).toHaveBeenCalledTimes(1));
+    const arg = mocks.recordStockOpening.mock.calls[0]?.[0] as {
+      items: { expiresAt?: string }[];
+    };
+    expect(arg.items[0]?.expiresAt).toBe("2027-12-31");
+  });
 });

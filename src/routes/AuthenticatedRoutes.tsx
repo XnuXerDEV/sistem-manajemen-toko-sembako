@@ -70,6 +70,15 @@ const StockCountDetailPage = lazy(async () => ({
 const StockWarningsPage = lazy(async () => ({
   default: (await import("../pages/StockWarningsPage")).StockWarningsPage,
 }));
+const PurchasesPage = lazy(async () => ({
+  default: (await import("../pages/PurchasesPage")).PurchasesPage,
+}));
+const PurchaseCreatePage = lazy(async () => ({
+  default: (await import("../pages/PurchaseCreatePage")).PurchaseCreatePage,
+}));
+const PurchaseDetailPage = lazy(async () => ({
+  default: (await import("../pages/PurchaseDetailPage")).PurchaseDetailPage,
+}));
 
 export function AuthenticatedRoutes() {
   return (
@@ -225,6 +234,30 @@ export function AuthenticatedRoutes() {
             element={
               <RoleRoute allow={getMenuItem("stock").roles}>
                 <StockListPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/pembelian/baru"
+            element={
+              <RoleRoute allow={["ADMIN"]}>
+                <PurchaseCreatePage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/pembelian/:purchaseId"
+            element={
+              <RoleRoute allow={getMenuItem("purchases").roles}>
+                <PurchaseDetailPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/pembelian"
+            element={
+              <RoleRoute allow={getMenuItem("purchases").roles}>
+                <PurchasesPage />
               </RoleRoute>
             }
           />

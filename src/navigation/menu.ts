@@ -111,7 +111,7 @@ export const APP_MENU: readonly AppMenuItem[] = [
     path: "/pembelian",
     icon: "purchases",
     roles: MANAGEMENT_ROLES,
-    available: false,
+    available: true,
   },
   {
     id: "receivables",
