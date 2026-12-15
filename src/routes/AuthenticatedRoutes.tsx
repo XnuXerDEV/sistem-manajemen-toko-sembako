@@ -61,6 +61,15 @@ const StockTransferDetailPage = lazy(async () => ({
 const StockRequestsPage = lazy(async () => ({
   default: (await import("../pages/StockRequestsPage")).StockRequestsPage,
 }));
+const StockCountsPage = lazy(async () => ({
+  default: (await import("../pages/StockCountsPage")).StockCountsPage,
+}));
+const StockCountDetailPage = lazy(async () => ({
+  default: (await import("../pages/StockCountDetailPage")).StockCountDetailPage,
+}));
+const StockWarningsPage = lazy(async () => ({
+  default: (await import("../pages/StockWarningsPage")).StockWarningsPage,
+}));
 
 export function AuthenticatedRoutes() {
   return (
@@ -176,6 +185,30 @@ export function AuthenticatedRoutes() {
             element={
               <RoleRoute allow={getMenuItem("stock").roles}>
                 <StockRequestsPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/stok/opname/:countId"
+            element={
+              <RoleRoute allow={["OWNER", "ADMIN"]}>
+                <StockCountDetailPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/stok/opname"
+            element={
+              <RoleRoute allow={["OWNER", "ADMIN"]}>
+                <StockCountsPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/stok/peringatan"
+            element={
+              <RoleRoute allow={getMenuItem("stock").roles}>
+                <StockWarningsPage />
               </RoleRoute>
             }
           />
