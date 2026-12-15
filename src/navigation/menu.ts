@@ -102,8 +102,8 @@ export const APP_MENU: readonly AppMenuItem[] = [
     label: "Stok",
     path: "/stok",
     icon: "stock",
-    roles: MANAGEMENT_ROLES,
-    available: false,
+    roles: ALL_ROLES,
+    available: true,
   },
   {
     id: "purchases",

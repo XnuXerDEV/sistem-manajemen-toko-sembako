@@ -9,6 +9,7 @@ describe("menu berbasis peran", () => {
       "home",
       "cashier",
       "customers",
+      "stock",
     ]);
     expect(cashierMenu.some(({ id }) => id === "special-prices")).toBe(false);
     for (const id of ["products", "suppliers", "special-prices"] as const) {
@@ -16,8 +17,16 @@ describe("menu berbasis peran", () => {
     }
   });
 
+  it("menampilkan menu stok untuk semua peran", () => {
+    for (const role of ["OWNER", "ADMIN", "CASHIER"] as const) {
+      expect(getMenuItemsForRole(role).map(({ id }) => id)).toContain("stock");
+    }
+    expect(getMenuItem("stock").available).toBe(true);
+    expect(getMenuItem("stock").path).toBe("/stok");
+  });
+
   it("menyimpan modul masa depan tetapi tidak menampilkannya", () => {
-    for (const id of ["special-prices", "stock", "purchases", "receivables", "reports"]) {
+    for (const id of ["special-prices", "purchases", "receivables", "reports"]) {
       expect(APP_MENU.find((item) => item.id === id)?.available).toBe(false);
       expect(getMenuItemsForRole("OWNER").some((item) => item.id === id)).toBe(
         false,
