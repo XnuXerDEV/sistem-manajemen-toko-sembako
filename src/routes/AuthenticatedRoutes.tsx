@@ -49,6 +49,18 @@ const StockDetailPage = lazy(async () => ({
 const StockOpeningPage = lazy(async () => ({
   default: (await import("../pages/StockOpeningPage")).StockOpeningPage,
 }));
+const StockTransferPage = lazy(async () => ({
+  default: (await import("../pages/StockTransferPage")).StockTransferPage,
+}));
+const StockTransferHistoryPage = lazy(async () => ({
+  default: (await import("../pages/StockTransferHistoryPage")).StockTransferHistoryPage,
+}));
+const StockTransferDetailPage = lazy(async () => ({
+  default: (await import("../pages/StockTransferDetailPage")).StockTransferDetailPage,
+}));
+const StockRequestsPage = lazy(async () => ({
+  default: (await import("../pages/StockRequestsPage")).StockRequestsPage,
+}));
 
 export function AuthenticatedRoutes() {
   return (
@@ -132,6 +144,38 @@ export function AuthenticatedRoutes() {
             element={
               <RoleRoute allow={["ADMIN"]}>
                 <StockOpeningPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/stok/pindah/riwayat/:transferId"
+            element={
+              <RoleRoute allow={["OWNER", "ADMIN"]}>
+                <StockTransferDetailPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/stok/pindah/riwayat"
+            element={
+              <RoleRoute allow={["OWNER", "ADMIN"]}>
+                <StockTransferHistoryPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/stok/pindah"
+            element={
+              <RoleRoute allow={["ADMIN"]}>
+                <StockTransferPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/stok/permintaan"
+            element={
+              <RoleRoute allow={getMenuItem("stock").roles}>
+                <StockRequestsPage />
               </RoleRoute>
             }
           />

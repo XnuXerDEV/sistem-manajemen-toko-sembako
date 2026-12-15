@@ -7,6 +7,7 @@ import { StockListPage } from "./StockListPage";
 const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
   listStockSummary: vi.fn(),
+  listStockTransferRequests: vi.fn(),
 }));
 
 vi.mock("../auth/useAuth", () => ({ useAuth: mocks.useAuth }));
@@ -22,6 +23,7 @@ vi.mock("../services/stockService", () => ({
     }
   },
   listStockSummary: mocks.listStockSummary,
+  listStockTransferRequests: mocks.listStockTransferRequests,
 }));
 
 const item = {
@@ -61,6 +63,13 @@ beforeEach(() => {
     limit: 50,
     offset: 0,
   });
+  mocks.listStockTransferRequests.mockResolvedValue({
+    items: [],
+    total: 2,
+    counts: { all: 2, pending: 2, approved: 0, rejected: 0 },
+    limit: 1,
+    offset: 0,
+  });
 });
 
 describe("StockListPage", () => {
@@ -75,6 +84,8 @@ describe("StockListPage", () => {
     );
     expect(screen.getAllByRole("link", { name: /Detail/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Segera kedaluwarsa").length).toBeGreaterThan(0);
+    expect(await screen.findByRole("link", { name: /Permintaan Masuk \(2\)/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Pindahkan Stok/i })).toHaveAttribute("href", "/stok/pindah");
   });
 
   it("OWNER melihat nilai dan detail tanpa tombol Catat Stok Awal", async () => {
@@ -84,6 +95,8 @@ describe("StockListPage", () => {
     expect(await screen.findAllByText("Beras Pulen")).not.toHaveLength(0);
     expect(screen.queryByRole("link", { name: /Catat Stok Awal/i })).not.toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /Detail/i }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: /Riwayat/i })).toHaveAttribute("href", "/stok/pindah/riwayat");
+    expect(screen.getByRole("link", { name: /^Permintaan$/i })).toHaveAttribute("href", "/stok/permintaan");
   });
 
   it("CASHIER hanya melihat jumlah stok tanpa nilai, HPP, detail, atau tombol awal", async () => {
@@ -103,7 +116,9 @@ describe("StockListPage", () => {
     expect(screen.queryByRole("link", { name: /Catat Stok Awal/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Detail/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Pindahkan|Opname/i })).not.toBeInTheDocument();
-    expect(container.querySelector('a[href^="/stok/"]')).toBeNull();
+    expect(screen.getByRole("link", { name: /Ajukan Permintaan/i })).toHaveAttribute("href", "/stok/permintaan");
+    expect(container.querySelector('a[href="/stok/awal"]')).toBeNull();
+    expect(container.querySelector('a[href^="/stok/product-1"]')).toBeNull();
   });
 
   it("filter menipis meneruskan filter LOW ke RPC", async () => {

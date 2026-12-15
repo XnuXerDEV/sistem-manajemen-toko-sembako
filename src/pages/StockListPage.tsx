@@ -12,6 +12,7 @@ import { Skeleton } from "../components/ui/Skeleton";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import {
   listStockSummary,
+  listStockTransferRequests,
   StockServiceError,
   type StockSummaryFilter,
   type StockSummaryItem,
@@ -121,6 +122,22 @@ export function StockListPage() {
     offset: 0,
   });
   const [reloadList, setReloadList] = useState(0);
+  const [pendingCount, setPendingCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    void listStockTransferRequests({ status: "PENDING", limit: 1, offset: 0 })
+      .then((result) => {
+        if (active) setPendingCount(result.counts.pending);
+      })
+      .catch(() => {
+        if (active) setPendingCount(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, reloadList]);
 
   const filterKey = JSON.stringify([debouncedSearch.trim(), filter]);
   const pageOffset = page.key === filterKey ? page.offset : 0;
@@ -180,15 +197,55 @@ export function StockListPage() {
             Saldo persediaan per produk di Gudang dan Toko.
           </p>
         </div>
-        {isAdmin ? (
-          <Link
-            to="/stok/awal"
-            className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-primary px-4 font-semibold text-on-primary hover:bg-primary/90"
-          >
-            <PackagePlus aria-hidden="true" size={18} />
-            Catat Stok Awal
-          </Link>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {isAdmin ? (
+            <>
+              <Link
+                to="/stok/awal"
+                className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-primary px-4 font-semibold text-on-primary hover:bg-primary/90"
+              >
+                <PackagePlus aria-hidden="true" size={18} />
+                Catat Stok Awal
+              </Link>
+              <Link
+                to="/stok/pindah"
+                className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-4 font-semibold text-on-surface hover:bg-surface-container-low"
+              >
+                Pindahkan Stok
+              </Link>
+              <Link
+                to="/stok/permintaan"
+                className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-4 font-semibold text-on-surface hover:bg-surface-container-low"
+              >
+                {pendingCount !== null
+                  ? `Permintaan Masuk (${pendingCount})`
+                  : "Permintaan Masuk"}
+              </Link>
+            </>
+          ) : role === "OWNER" ? (
+            <>
+              <Link
+                to="/stok/pindah/riwayat"
+                className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-4 font-semibold text-on-surface hover:bg-surface-container-low"
+              >
+                Riwayat
+              </Link>
+              <Link
+                to="/stok/permintaan"
+                className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-4 font-semibold text-on-surface hover:bg-surface-container-low"
+              >
+                Permintaan
+              </Link>
+            </>
+          ) : role === "CASHIER" ? (
+            <Link
+              to="/stok/permintaan"
+              className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-4 font-semibold text-on-surface hover:bg-surface-container-low"
+            >
+              Ajukan Permintaan
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       <Card className="space-y-4 p-4 sm:p-5">
