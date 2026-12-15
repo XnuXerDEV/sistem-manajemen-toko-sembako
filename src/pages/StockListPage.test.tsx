@@ -86,6 +86,8 @@ describe("StockListPage", () => {
     expect(screen.getAllByText("Segera kedaluwarsa").length).toBeGreaterThan(0);
     expect(await screen.findByRole("link", { name: /Permintaan Masuk \(2\)/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Pindahkan Stok/i })).toHaveAttribute("href", "/stok/pindah");
+    expect(screen.getByRole("link", { name: /Stok Opname/i })).toHaveAttribute("href", "/stok/opname");
+    expect(screen.getByRole("link", { name: /^Peringatan$/i })).toHaveAttribute("href", "/stok/peringatan");
   });
 
   it("OWNER melihat nilai dan detail tanpa tombol Catat Stok Awal", async () => {
@@ -97,6 +99,8 @@ describe("StockListPage", () => {
     expect(screen.getAllByRole("link", { name: /Detail/i }).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: /Riwayat/i })).toHaveAttribute("href", "/stok/pindah/riwayat");
     expect(screen.getByRole("link", { name: /^Permintaan$/i })).toHaveAttribute("href", "/stok/permintaan");
+    expect(screen.getByRole("link", { name: /Stok Opname/i })).toHaveAttribute("href", "/stok/opname");
+    expect(screen.getByRole("link", { name: /^Peringatan$/i })).toHaveAttribute("href", "/stok/peringatan");
   });
 
   it("CASHIER hanya melihat jumlah stok tanpa nilai, HPP, detail, atau tombol awal", async () => {
@@ -117,6 +121,8 @@ describe("StockListPage", () => {
     expect(screen.queryByRole("link", { name: /Detail/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Pindahkan|Opname/i })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Ajukan Permintaan/i })).toHaveAttribute("href", "/stok/permintaan");
+    expect(screen.getByRole("link", { name: /^Peringatan$/i })).toHaveAttribute("href", "/stok/peringatan");
+    expect(screen.queryByRole("link", { name: /Stok Opname/i })).not.toBeInTheDocument();
     expect(container.querySelector('a[href="/stok/awal"]')).toBeNull();
     expect(container.querySelector('a[href^="/stok/product-1"]')).toBeNull();
   });

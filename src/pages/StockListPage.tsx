@@ -221,6 +221,12 @@ export function StockListPage() {
                   ? `Permintaan Masuk (${pendingCount})`
                   : "Permintaan Masuk"}
               </Link>
+              <Link
+                to="/stok/opname"
+                className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-4 font-semibold text-on-surface hover:bg-surface-container-low"
+              >
+                Stok Opname
+              </Link>
             </>
           ) : role === "OWNER" ? (
             <>
@@ -236,6 +242,12 @@ export function StockListPage() {
               >
                 Permintaan
               </Link>
+              <Link
+                to="/stok/opname"
+                className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-4 font-semibold text-on-surface hover:bg-surface-container-low"
+              >
+                Stok Opname
+              </Link>
             </>
           ) : role === "CASHIER" ? (
             <Link
@@ -243,6 +255,14 @@ export function StockListPage() {
               className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-4 font-semibold text-on-surface hover:bg-surface-container-low"
             >
               Ajukan Permintaan
+            </Link>
+          ) : null}
+          {role === "OWNER" || role === "ADMIN" || role === "CASHIER" ? (
+            <Link
+              to="/stok/peringatan"
+              className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-4 font-semibold text-on-surface hover:bg-surface-container-low"
+            >
+              Peringatan
             </Link>
           ) : null}
         </div>
