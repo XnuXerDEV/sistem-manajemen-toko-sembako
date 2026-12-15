@@ -11,17 +11,13 @@ import { SelectField, TextField, TextareaField } from "../components/ui/FormFiel
 import { Skeleton } from "../components/ui/Skeleton";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import {
-  listProductMaster,
-  ProductServiceError,
-  type ProductMasterItem,
-} from "../services/productService";
-import {
   createStockTransferRequest,
   listStockSummary,
   listStockTransferRequests,
   newIdempotencyKey,
   rejectStockTransferRequest,
   StockServiceError,
+  type StockSummaryItem,
   type StockTransferRequestListItem,
   type StockTransferRequestStatusFilter,
 } from "../services/stockService";
@@ -30,7 +26,7 @@ import { formatDateTimeWIB, formatQuantity } from "../utils/formatters";
 const PAGE_SIZE = 50;
 
 function message(error: unknown, fallback: string): string {
-  if (error instanceof StockServiceError || error instanceof ProductServiceError) {
+  if (error instanceof StockServiceError) {
     return error.message;
   }
   return fallback;
@@ -51,65 +47,98 @@ export function StockRequestsPage() {
   const canManage = isAdmin;
 
   // --- Kasir: formulir pengajuan ---
-  const [product, setProduct] = useState<ProductMasterItem | null>(null);
+  // Saran produk untuk kasir diambil dari stock_summary_list (semua peran,
+  // hanya produk aktif, tanpa nilai/HPP) — BUKAN master_product_list yang
+  // khusus OWNER/ADMIN dan akan ditolak AUTH2 untuk kasir.
+  const [product, setProduct] = useState<StockSummaryItem | null>(null);
   const [productQuery, setProductQuery] = useState("");
-  const [productResults, setProductResults] = useState<ProductMasterItem[]>([]);
+  const [productResults, setProductResults] = useState<StockSummaryItem[]>([]);
   const [productOpen, setProductOpen] = useState(false);
+  const [productSearching, setProductSearching] = useState(false);
+  const [productSearchError, setProductSearchError] = useState<string | null>(null);
+  const [productSearchNonce, setProductSearchNonce] = useState(0);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const [quantity, setQuantity] = useState("");
   const [note, setNote] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [formNotice, setFormNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [warehouseQtyText, setWarehouseQtyText] = useState<string | null>(null);
   const idempotencyKeyRef = useRef<string>(newIdempotencyKey());
 
   useEffect(() => {
     if (!isCashier || product) return;
     let active = true;
+    setProductSearching(true);
     const timer = window.setTimeout(() => {
-      void listProductMaster({
+      void listStockSummary({
         search: productQuery.trim(),
-        categoryId: null,
-        status: "ACTIVE",
+        filter: "ALL",
         limit: 10,
         offset: 0,
       })
         .then((page) => {
-          if (active) setProductResults(page.items);
+          if (active) {
+            setProductResults(page.items);
+            setProductSearchError(null);
+            setActiveSuggestion(page.items.length > 0 ? 0 : -1);
+          }
         })
-        .catch(() => {
-          if (active) setProductResults([]);
+        .catch((err: unknown) => {
+          if (active) {
+            setProductResults([]);
+            setProductSearchError(
+              message(err, "Gagal memuat saran produk."),
+            );
+          }
+        })
+        .finally(() => {
+          if (active) setProductSearching(false);
         });
     }, 300);
     return () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [isCashier, product, productQuery]);
+  }, [isCashier, product, productQuery, productSearchNonce]);
 
-  useEffect(() => {
-    if (!isCashier || !product) {
-      setWarehouseQtyText(null);
-      return;
+  const selectProduct = (item: StockSummaryItem) => {
+    setProduct(item);
+    setProductQuery(item.name);
+    setProductOpen(false);
+    setActiveSuggestion(-1);
+  };
+
+  const changeProduct = () => {
+    setProduct(null);
+    setProductQuery("");
+    setProductResults([]);
+    setProductSearchError(null);
+    setProductOpen(true);
+    setActiveSuggestion(-1);
+  };
+
+  const onProductKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setProductOpen(true);
+      setActiveSuggestion((current) =>
+        productResults.length === 0
+          ? -1
+          : Math.min(current + 1, productResults.length - 1),
+      );
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActiveSuggestion((current) => Math.max(current - 1, 0));
+    } else if (event.key === "Enter") {
+      const picked = productResults[activeSuggestion];
+      if (picked && productOpen) {
+        event.preventDefault();
+        selectProduct(picked);
+      }
+    } else if (event.key === "Escape") {
+      setProductOpen(false);
     }
-    let active = true;
-    void listStockSummary({ search: product.sku, limit: 10, offset: 0 })
-      .then((page) => {
-        if (!active) return;
-        const found = page.items.find((item) => item.productId === product.id);
-        setWarehouseQtyText(
-          found
-            ? `Stok di Gudang: ${formatQuantity(found.warehouseQty, found.baseUnitCode)}`
-            : null,
-        );
-      })
-      .catch(() => {
-        if (active) setWarehouseQtyText(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [isCashier, product]);
+  };
 
   // --- Daftar permintaan ---
   const [requests, setRequests] = useState<StockTransferRequestListItem[]>([]);
@@ -156,7 +185,11 @@ export function StockRequestsPage() {
     setFormError(null);
     setFormNotice(null);
     if (!product) {
-      setFormError("Pilih produk aktif terlebih dahulu.");
+      setFormError(
+        productQuery.trim()
+          ? "Pilih produk dari daftar saran."
+          : "Pilih produk aktif terlebih dahulu.",
+      );
       return;
     }
     const qtyText = quantity.trim().replace(",", ".");
@@ -171,7 +204,7 @@ export function StockRequestsPage() {
     setSubmitting(true);
     try {
       const result = await createStockTransferRequest({
-        items: [{ productId: product.id, quantity: qtyText }],
+        items: [{ productId: product.productId, quantity: qtyText }],
         note: note.trim() || null,
         idempotencyKey: idempotencyKeyRef.current,
       });
@@ -244,50 +277,105 @@ export function StockRequestsPage() {
               {formError}
             </p>
           ) : null}
-          <div className="space-y-1">
-            <TextField
-              label="Produk"
-              value={productQuery}
-              placeholder="Cari nama atau SKU produk aktif"
-              onChange={(event) => {
-                setProductQuery(event.target.value);
-                setProductOpen(true);
-                if (product && event.target.value !== product.name) setProduct(null);
-              }}
-              onFocus={() => setProductOpen(true)}
-              helperText={
-                product
-                  ? `${product.sku}${warehouseQtyText ? ` · ${warehouseQtyText}` : ""}`
-                  : undefined
-              }
-            />
-            {productOpen && !product && productResults.length > 0 ? (
-              <ul
-                className="max-h-56 overflow-auto rounded-sm border border-outline-variant bg-surface-container-lowest"
-                aria-label="Hasil pencarian produk"
-              >
-                {productResults.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-surface-container-low"
-                      onClick={() => {
-                        setProduct(item);
-                        setProductQuery(item.name);
-                        setProductOpen(false);
-                      }}
+          {product ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-outline-variant bg-surface-container-low p-3">
+              <div className="min-w-0">
+                <p className="font-semibold text-on-surface">
+                  {product.name}{" "}
+                  <span className="font-mono text-xs font-normal text-on-surface-variant">
+                    {product.sku}
+                  </span>
+                </p>
+                <p className="mt-1 text-sm text-on-surface-variant tabular-nums">
+                  Satuan {product.baseUnitName} · Stok di Gudang:{" "}
+                  {formatQuantity(product.warehouseQty, product.baseUnitCode)}
+                </p>
+              </div>
+              <Button variant="outlined" onClick={changeProduct}>
+                Ganti
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <TextField
+                label="Produk"
+                value={productQuery}
+                placeholder="Cari nama atau SKU produk aktif"
+                onChange={(event) => {
+                  setProductQuery(event.target.value);
+                  setProductOpen(true);
+                }}
+                onFocus={() => setProductOpen(true)}
+                onKeyDown={onProductKeyDown}
+                role="combobox"
+                aria-expanded={productOpen}
+                aria-controls="cashier-product-suggestions"
+                aria-activedescendant={
+                  activeSuggestion >= 0
+                    ? `cashier-product-option-${activeSuggestion}`
+                    : undefined
+                }
+                helperText={productSearching ? "Memuat saran produk..." : undefined}
+              />
+              {productSearchError ? (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-sm bg-error-container p-3 text-sm text-on-error-container"
+                >
+                  <span>{productSearchError}</span>
+                  <Button
+                    variant="outlined"
+                    onClick={() => setProductSearchNonce((c) => c + 1)}
+                  >
+                    Coba lagi
+                  </Button>
+                </div>
+              ) : productOpen && !productSearching && productResults.length === 0 ? (
+                <p role="status" className="rounded-sm bg-surface-container-low p-3 text-sm text-on-surface-variant">
+                  Produk tidak ditemukan
+                </p>
+              ) : productOpen && productResults.length > 0 ? (
+                <ul
+                  id="cashier-product-suggestions"
+                  role="listbox"
+                  aria-label="Saran produk"
+                  className="max-h-64 overflow-auto rounded-sm border border-outline-variant bg-surface-container-lowest"
+                >
+                  {productResults.map((item, index) => (
+                    <li
+                      key={item.productId}
+                      id={`cashier-product-option-${index}`}
+                      role="option"
+                      aria-selected={index === activeSuggestion}
                     >
-                      <span className="font-medium text-on-surface">{item.name}</span>
-                      <span className="font-mono text-xs text-on-surface-variant">{item.sku}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
+                      <button
+                        type="button"
+                        className={`flex min-h-11 w-full flex-col items-start gap-1 px-3 py-2 text-left hover:bg-surface-container-low ${
+                          index === activeSuggestion ? "bg-surface-container-low" : ""
+                        }`}
+                        onMouseEnter={() => setActiveSuggestion(index)}
+                        onClick={() => selectProduct(item)}
+                      >
+                        <span className="font-medium text-on-surface">
+                          {item.name}{" "}
+                          <span className="font-mono text-xs font-normal text-on-surface-variant">
+                            {item.sku}
+                          </span>
+                        </span>
+                        <span className="text-xs text-on-surface-variant tabular-nums">
+                          {item.baseUnitName} · Stok di Gudang:{" "}
+                          {formatQuantity(item.warehouseQty, item.baseUnitCode)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <TextField
-              label="Kuantitas"
+              label={`Kuantitas${product ? ` (${product.baseUnitName})` : ""}`}
               value={quantity}
               inputMode="decimal"
               placeholder="0"

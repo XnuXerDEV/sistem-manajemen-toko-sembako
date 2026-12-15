@@ -175,9 +175,16 @@ describe("StockRequestsPage", () => {
     await screen.findByRole("heading", { name: "Permintaan Saya" });
 
     await user.type(screen.getByLabelText("Produk"), "Beras");
+    await waitFor(() =>
+      expect(mocks.listStockSummary).toHaveBeenCalledWith(
+        expect.objectContaining({ search: "Beras", limit: 10, offset: 0 }),
+      ),
+    );
     await user.click(await screen.findByRole("button", { name: /Beras Pulen/ }));
     expect(await screen.findByText(/Stok di Gudang: 9 kg/)).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Kuantitas"), "2");
+    expect(mocks.listProductMaster).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Ganti" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Kuantitas/), "2");
     await user.click(screen.getByRole("button", { name: "Ajukan permintaan" }));
 
     await waitFor(() => expect(mocks.createStockTransferRequest).toHaveBeenCalledTimes(1));
@@ -228,5 +235,66 @@ describe("StockRequestsPage", () => {
     expect(screen.queryByRole("link", { name: /Setujui/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Tolak/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Produk")).not.toBeInTheDocument();
+  });
+
+  it("kasir mengetik tanpa memilih lalu mengajukan diberi pesan pilih dari daftar saran", async () => {
+    const user = userEvent.setup();
+    render(page());
+    await screen.findByRole("heading", { name: "Permintaan Saya" });
+
+    await user.type(screen.getByLabelText("Produk"), "Beras");
+    await screen.findByRole("button", { name: /Beras Pulen/ });
+    await user.type(screen.getByLabelText(/^Kuantitas/), "1");
+    await user.click(screen.getByRole("button", { name: "Ajukan permintaan" }));
+
+    expect(await screen.findByText("Pilih produk dari daftar saran.")).toBeInTheDocument();
+    expect(mocks.createStockTransferRequest).not.toHaveBeenCalled();
+    expect(mocks.listProductMaster).not.toHaveBeenCalled();
+  });
+
+  it("kasir memilih saran dengan keyboard (panah + Enter)", async () => {
+    const user = userEvent.setup();
+    render(page());
+    await screen.findByRole("heading", { name: "Permintaan Saya" });
+
+    await user.type(screen.getByLabelText("Produk"), "Beras");
+    await screen.findByRole("option", { name: /Beras Pulen/ });
+    await user.keyboard("{ArrowDown}{Enter}");
+
+    expect(await screen.findByRole("button", { name: "Ganti" })).toBeInTheDocument();
+    expect(screen.getByText(/Satuan Kilogram/)).toBeInTheDocument();
+  });
+
+  it("hasil saran kosong menampilkan Produk tidak ditemukan", async () => {
+    const user = userEvent.setup();
+    mocks.listStockSummary.mockResolvedValue({
+      items: [],
+      total: 0,
+      counts: { all: 0, low: 0, expiring: 0, out: 0 },
+      limit: 10,
+      offset: 0,
+    });
+    render(page());
+    await screen.findByRole("heading", { name: "Permintaan Saya" });
+
+    await user.type(screen.getByLabelText("Produk"), "zzzz");
+
+    expect(await screen.findByText("Produk tidak ditemukan")).toBeInTheDocument();
+  });
+
+  it("galat saran menampilkan pesan nyata dengan tombol coba lagi yang berhasil", async () => {
+    const user = userEvent.setup();
+    const { StockServiceError } = await import("../services/stockService");
+    mocks.listStockSummary.mockRejectedValueOnce(
+      new StockServiceError("Jaringan putus sesaat.", "NETWORK"),
+    );
+    render(page());
+    await screen.findByRole("heading", { name: "Permintaan Saya" });
+
+    await user.type(screen.getByLabelText("Produk"), "Beras");
+
+    expect(await screen.findByText(/Jaringan putus sesaat/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+    expect(await screen.findByRole("button", { name: /Beras Pulen/ })).toBeInTheDocument();
   });
 });
