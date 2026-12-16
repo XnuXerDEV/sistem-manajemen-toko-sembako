@@ -1243,7 +1243,7 @@ SELECT pg_temp.catat(32, 'Dua checkout berurutan: pertama habiskan stok P8, kedu
 INSERT INTO _sc_values (key, value)
 SELECT 'r_get_cashier', public.sale_get(
   (SELECT value::UUID FROM _sc_values WHERE key = 'sale1'))::TEXT;
-SELECT pg_temp.catat(33, 'sale_get kasir miliknya sesi terbuka: tanpa kata biaya/batch/profit',
+SELECT pg_temp.catat(33, 'sale_get kasir miliknya <7 hari: tanpa kata biaya/batch/profit',
   'ok; teks bersih',
   (SELECT value FROM _sc_values WHERE key = 'r_get_cashier'),
   (SELECT value::JSONB ->> 'ok' FROM _sc_values WHERE key = 'r_get_cashier') = 'true'
@@ -1272,7 +1272,7 @@ SELECT pg_temp.catat(35, 'sale_get admin lengkap: cogs, profit, alokasi batch_co
 
 INSERT INTO _sc_values (key, value)
 SELECT 'r_list_cashier', public.sale_list(NULL, NULL, NULL, NULL, 200, 0)::TEXT;
-SELECT pg_temp.catat(36, 'sale_list kasir: hanya miliknya sesi terbuka, tanpa data biaya',
+SELECT pg_temp.catat(36, 'sale_list kasir: hanya miliknya <7 hari, tanpa data biaya',
   'memuat sale1; tidak memuat sale_owner; tanpa cogs/profit',
   (SELECT value FROM _sc_values WHERE key = 'r_list_cashier'),
   EXISTS (SELECT 1 FROM jsonb_array_elements(
@@ -1460,8 +1460,12 @@ SELECT pg_temp.set_claims((SELECT user_id FROM _sc_fixture WHERE label = 'CASHIE
 INSERT INTO _sc_values (key, value)
 SELECT 'r_get_closed_session', public.sale_get(
   (SELECT value::UUID FROM _sc_values WHERE key = 'sale1'))::TEXT;
-SELECT pg_temp.catat_rpc(46, 'sale_get kasir pada sesi kas tertutup -> AUTH2',
-  '{ok:false, AUTH2}', (SELECT value::JSONB FROM _sc_values WHERE key = 'r_get_closed_session'), 'AUTH2');
+SELECT pg_temp.catat(46, 'sale_get kasir pada sesi kas tertutup (masih <7 hari) -> ok',
+  '{ok:true, tanpa data biaya}',
+  (SELECT value FROM _sc_values WHERE key = 'r_get_closed_session'),
+  (SELECT value::JSONB ->> 'ok' FROM _sc_values WHERE key = 'r_get_closed_session') = 'true'
+  AND NOT ((SELECT value FROM _sc_values WHERE key = 'r_get_closed_session')
+        ~ '(cogs|unit_cost|reference_cost|hpp|batch|profit)'));
 
 -- ---------------------------------------------------------------------------
 -- AUTH1 semua RPC; profil nonaktif AUTH1.
