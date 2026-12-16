@@ -1041,16 +1041,19 @@ SELECT pg_temp.catat(59, 'Current tanpa sesi terbuka -> session null',
   (SELECT value FROM _cs_values WHERE key = 'r_current_empty'),
   jsonb_typeof((SELECT value::JSONB #> '{data,session}' FROM _cs_values WHERE key = 'r_current_empty')) = 'null');
 
-SELECT pg_temp.catat(60, 'Float bukan omzet: tak ada tabel penjualan; OPENING_FLOAT movement ada',
-  'sales/orders/pos=null; s1 punya 1 OPENING_FLOAT',
-  format('sales=%s orders=%s pos=%s opening=%s',
-    to_regclass('public.sales'), to_regclass('public.orders'),
-    to_regclass('public.pos_transactions'),
+-- Diperbarui pada 7c-2: tabel sales kini ADA (checkout), jadi maksud semula
+-- "float bukan omzet" kini dibuktikan dengan tidak adanya baris sales untuk
+-- sesi float ini (float tetap movement OPENING_FLOAT, bukan pendapatan).
+SELECT pg_temp.catat(60, 'Float bukan omzet: tak ada penjualan untuk sesi float; OPENING_FLOAT movement ada',
+  'sales_for_session=0; s1 punya 1 OPENING_FLOAT',
+  format('sales_for_session=%s opening=%s',
+    (SELECT count(*) FROM public.sales
+      WHERE cash_session_id = (SELECT value::UUID FROM _cs_values WHERE key = 's1')),
     (SELECT count(*) FROM public.cash_movements
       WHERE cash_session_id = (SELECT value::UUID FROM _cs_values WHERE key = 's1')
         AND kind = 'OPENING_FLOAT')),
-  to_regclass('public.sales') IS NULL AND to_regclass('public.orders') IS NULL
-  AND to_regclass('public.pos_transactions') IS NULL
+  (SELECT count(*) FROM public.sales
+    WHERE cash_session_id = (SELECT value::UUID FROM _cs_values WHERE key = 's1')) = 0
   AND (SELECT count(*) FROM public.cash_movements
         WHERE cash_session_id = (SELECT value::UUID FROM _cs_values WHERE key = 's1')
           AND kind = 'OPENING_FLOAT') = 1);
