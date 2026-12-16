@@ -16,7 +16,9 @@
 -- Supabase sebenarnya.
 -- ============================================================================
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- pgcrypto di skema extensions seperti Supabase (dipakai PIN bcrypt Tahap 7a).
+CREATE SCHEMA IF NOT EXISTS extensions;
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 
 -- 1. Role Supabase
 DO $$
