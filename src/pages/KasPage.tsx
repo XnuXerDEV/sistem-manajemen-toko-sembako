@@ -48,7 +48,7 @@ import {
   type CashSessionListItem,
   type CashierSessionParams,
 } from "../services/cashService";
-import { newIdempotencyKey } from "../utils/idempotency";
+import { usePayloadIdempotencyKey } from "../utils/idempotency";
 import { formatDateTimeWIB, formatRupiah } from "../utils/formatters";
 import { md5 } from "../utils/md5";
 import { supabase } from "../lib/supabase";
@@ -428,7 +428,7 @@ function BukaKasPanel({
   const [pinNotSet, setPinNotSet] = useState(false);
   const [lockSeconds, setLockSeconds] = useState(0);
   const handleSessionError = useCashierSessionGuard();
-  const idempotencyKeyRef = useRef<string>(newIdempotencyKey());
+  const idempotencyKey = usePayloadIdempotencyKey();
 
   useEffect(() => {
     if (pin?.hasPin === false) setPinNotSet(true);
@@ -466,10 +466,14 @@ function BukaKasPanel({
       const result = await cashSessionOpen({
         pin: enteredPin,
         openingFloat: floatText,
-        idempotencyKey: idempotencyKeyRef.current,
+        idempotencyKey: idempotencyKey.get({
+          pin: enteredPin,
+          openingFloat: floatText,
+          cashierSession: cashierSession ?? null,
+        }),
         cashierSession,
       });
-      idempotencyKeyRef.current = newIdempotencyKey();
+      idempotencyKey.reset();
       onOpened(result.cashSessionId);
     } catch (cause) {
       const code = errorCode(cause);
@@ -666,6 +670,8 @@ function SesiOpenPanel({
   const [expenseSubmitting, setExpenseSubmitting] = useState(false);
   const [expenseApprovalOpen, setExpenseApprovalOpen] = useState(false);
   const handleSessionError = useCashierSessionGuard();
+  const expenseIdempotency = usePayloadIdempotencyKey();
+  const floatIdempotency = usePayloadIdempotencyKey();
   const expenseApprovalRef = useRef<CachedApproval | null>(null);
 
   const [floatOpen, setFloatOpen] = useState(false);
@@ -676,9 +682,6 @@ function SesiOpenPanel({
   const floatApprovalRef = useRef<CachedApproval | null>(null);
 
   const [counting, setCounting] = useState(false);
-
-  const expenseIdempotencyRef = useRef<string>(newIdempotencyKey());
-  const floatIdempotencyRef = useRef<string>(newIdempotencyKey());
 
   const openExpense = () => {
     setExpenseAmount("");
@@ -722,10 +725,17 @@ function SesiOpenPanel({
         category: expenseCategory,
         note: expenseNote.trim(),
         approvalId,
-        idempotencyKey: expenseIdempotencyRef.current,
+        idempotencyKey: expenseIdempotency.get({
+          cashSessionId: detail.cashSessionId,
+          amount,
+          category: expenseCategory,
+          note: expenseNote.trim(),
+          approvalId,
+          cashierSession: cashierSession ?? null,
+        }),
         cashierSession,
       });
-      expenseIdempotencyRef.current = newIdempotencyKey();
+      expenseIdempotency.reset();
       expenseApprovalRef.current = null;
       setExpenseOpen(false);
       if (result) onChanged();
@@ -794,10 +804,15 @@ function SesiOpenPanel({
         cashSessionId: detail.cashSessionId,
         amount: floatAmount.trim(),
         approvalId,
-        idempotencyKey: floatIdempotencyRef.current,
+        idempotencyKey: floatIdempotency.get({
+          cashSessionId: detail.cashSessionId,
+          amount: floatAmount.trim(),
+          approvalId,
+          cashierSession: cashierSession ?? null,
+        }),
         cashierSession,
       });
-      floatIdempotencyRef.current = newIdempotencyKey();
+      floatIdempotency.reset();
       floatApprovalRef.current = null;
       setFloatOpen(false);
       onChanged();
@@ -1086,7 +1101,7 @@ function HitungKasPanel({
   const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const handleSessionError = useCashierSessionGuard();
-  const idempotencyKeyRef = useRef<string>(newIdempotencyKey());
+  const idempotencyKey = usePayloadIdempotencyKey();
 
   const denominationTotal = DENOMINATIONS.reduce((sum, item) => {
     const raw = counts[String(item.value)] ?? "";
@@ -1150,10 +1165,15 @@ function HitungKasPanel({
         cashSessionId: detail.cashSessionId,
         countedAmount: validated.amount,
         denominations: validated.denominations,
-        idempotencyKey: idempotencyKeyRef.current,
+        idempotencyKey: idempotencyKey.get({
+          cashSessionId: detail.cashSessionId,
+          countedAmount: validated.amount,
+          denominations: validated.denominations,
+          cashierSession: cashierSession ?? null,
+        }),
         cashierSession,
       });
-      idempotencyKeyRef.current = newIdempotencyKey();
+      idempotencyKey.reset();
       setConfirmOpen(false);
       onSubmitted();
     } catch (cause) {
@@ -1314,7 +1334,7 @@ function SesiCountedPanel({
   const [submitting, setSubmitting] = useState(false);
   const [lockSeconds, setLockSeconds] = useState(0);
   const handleSessionError = useCashierSessionGuard();
-  const idempotencyKeyRef = useRef<string>(newIdempotencyKey());
+  const idempotencyKey = usePayloadIdempotencyKey();
 
   const expected = detail.expectedAmount ?? "0";
   const counted = detail.countedAmount ?? "0";
@@ -1350,10 +1370,15 @@ function SesiCountedPanel({
         cashSessionId: detail.cashSessionId,
         pin: enteredPin,
         reason: needsReason ? reason.trim() : null,
-        idempotencyKey: idempotencyKeyRef.current,
+        idempotencyKey: idempotencyKey.get({
+          cashSessionId: detail.cashSessionId,
+          pin: enteredPin,
+          reason: needsReason ? reason.trim() : null,
+          cashierSession: cashierSession ?? null,
+        }),
         cashierSession,
       });
-      idempotencyKeyRef.current = newIdempotencyKey();
+      idempotencyKey.reset();
       onClosed({
         closedAt: result.closedAt,
         expectedAmount: result.expectedAmount,

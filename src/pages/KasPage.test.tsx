@@ -25,6 +25,8 @@ const mocks = vi.hoisted(() => ({
   cashCountSubmit: vi.fn(),
   cashSessionClose: vi.fn(),
   newIdempotencyKey: vi.fn(),
+  usePayloadIdempotencyKey: vi.fn(),
+  _hookIndex: { value: 0 },
   from: vi.fn(),
 }));
 
@@ -68,9 +70,51 @@ vi.mock("../services/cashierService", () => ({
 vi.mock("../lib/supabase", () => ({
   supabase: { from: mocks.from },
 }));
-vi.mock("../utils/idempotency", () => ({
+vi.mock("../utils/idempotency", () => {
+  let instance: { sig: string | null; key: string | null } | null = null;
+  return {
   newIdempotencyKey: mocks.newIdempotencyKey,
-}));
+  payloadSignature: (payload: unknown) => JSON.stringify(payload),
+  createPayloadBoundKey: (createKey = mocks.newIdempotencyKey) => {
+    let signature: string | null = null;
+    let key: string | null = null;
+    return {
+      get: (payload: unknown) => {
+        const next = JSON.stringify(payload);
+        if (key === null || signature !== next) {
+          signature = next;
+          key = createKey();
+        }
+        return key;
+      },
+      reset: () => {
+        signature = null;
+        key = null;
+      },
+    };
+  },
+  usePayloadIdempotencyKey: () => {
+    if (!instance) {
+      instance = { sig: null, key: null };
+    }
+    const state = instance;
+      return {
+        get: (payload: unknown) => {
+          const next = JSON.stringify(payload);
+          if (state.key === null || state.sig !== next) {
+            state.sig = next;
+            state.key = mocks.newIdempotencyKey();
+          }
+          return state.key;
+        },
+        reset: () => {
+          state.sig = null;
+          state.key = null;
+        },
+      };
+    },
+  };
+});
 
 const OPEN_DETAIL: CashSessionDetail = {
   cashSessionId: "sess-1",
@@ -771,7 +815,7 @@ describe("KasPage - pengeluaran & tambah modal", () => {
     await waitFor(() => expect(mocks.approvalGrant).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(mocks.cashExpenseRecord).toHaveBeenCalledTimes(2));
     expect(mocks.cashExpenseRecord.mock.calls[1][0].approvalId).toBe("apr-2");
-    expect(mocks.cashExpenseRecord.mock.calls[1][0].idempotencyKey).toBe("idem-1");
+    expect(mocks.cashExpenseRecord.mock.calls[1][0].idempotencyKey).toBe("idem-2");
   });
 
   it("tambah modal selalu meminta persetujuan CASH_SESSION bahkan untuk OWNER", async () => {

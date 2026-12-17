@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { KeyRound, Lock } from "lucide-react";
+import { useAuth } from "../auth/useAuth";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { TextField } from "../components/ui/FormFields";
@@ -35,6 +36,9 @@ function validateSixDigits(value: string, label: string): string | null {
 }
 
 export function AturPinPage() {
+  const { user } = useAuth();
+  const actorRole = user?.role;
+  const canManageUsers = actorRole === "OWNER" || actorRole === "ADMIN";
   const [status, setStatus] = useState<PinStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -397,6 +401,24 @@ export function AturPinPage() {
           </form>
         </Card>
       )}
+
+      {canManageUsers ? (
+        <Card className="border-warning/40 bg-warning-container/40 p-3">
+          <h2 className="text-lg font-semibold text-on-surface mb-2">
+            Kelola PIN pengguna
+          </h2>
+          <p className="text-sm text-on-surface-variant mb-3">
+            Reset PIN pengguna lain agar mereka membuat PIN baru setelah login.
+          </p>
+          <Link
+            to="/akun/reset-pin"
+            className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-warning px-4 font-semibold text-on-warning hover:bg-warning-container"
+          >
+            <KeyRound aria-hidden="true" size={17} />
+            Reset PIN Pengguna
+          </Link>
+        </Card>
+      ) : null}
 
       <p className="text-sm text-on-surface-variant">
         <Link to="/" className="underline">

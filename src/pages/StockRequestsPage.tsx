@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Send, X } from "lucide-react";
 import { useAuth } from "../auth/useAuth";
@@ -10,11 +10,11 @@ import { Modal } from "../components/ui/Modal";
 import { SelectField, TextField, TextareaField } from "../components/ui/FormFields";
 import { Skeleton } from "../components/ui/Skeleton";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import { usePayloadIdempotencyKey } from "../utils/idempotency";
 import {
   createStockTransferRequest,
   listStockSummary,
   listStockTransferRequests,
-  newIdempotencyKey,
   rejectStockTransferRequest,
   StockServiceError,
   type StockSummaryItem,
@@ -63,7 +63,7 @@ export function StockRequestsPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [formNotice, setFormNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const idempotencyKeyRef = useRef<string>(newIdempotencyKey());
+  const idempotencyKey = usePayloadIdempotencyKey();
 
   useEffect(() => {
     if (!isCashier || product) return;
@@ -203,12 +203,15 @@ export function StockRequestsPage() {
     }
     setSubmitting(true);
     try {
-      const result = await createStockTransferRequest({
+      const payload = {
         items: [{ productId: product.productId, quantity: qtyText }],
         note: note.trim() || null,
-        idempotencyKey: idempotencyKeyRef.current,
+      };
+      const result = await createStockTransferRequest({
+        ...payload,
+        idempotencyKey: idempotencyKey.get(payload),
       });
-      idempotencyKeyRef.current = newIdempotencyKey();
+      idempotencyKey.reset();
       setFormNotice(`Permintaan ${result.requestNumber} diajukan dan menunggu persetujuan admin.`);
       setProduct(null);
       setProductQuery("");

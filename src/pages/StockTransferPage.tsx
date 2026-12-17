@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Eye, PackagePlus, Plus, Trash2 } from "lucide-react";
 import { Button } from "../components/ui/Button";
@@ -6,6 +6,7 @@ import { Card } from "../components/ui/Card";
 import { ErrorState } from "../components/ui/ErrorState";
 import { TextField, TextareaField } from "../components/ui/FormFields";
 import { Skeleton } from "../components/ui/Skeleton";
+import { usePayloadIdempotencyKey } from "../utils/idempotency";
 import {
   getProduct,
   getProductLookups,
@@ -17,7 +18,6 @@ import {
 import {
   createStockTransfer,
   listStockTransferRequests,
-  newIdempotencyKey,
   previewStockTransfer,
   StockServiceError,
   type StockTransferDirection,
@@ -178,7 +178,7 @@ export function StockTransferPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [success, setSuccess] = useState<StockTransferResult | null>(null);
-  const idempotencyKeyRef = useRef<string>(newIdempotencyKey());
+  const idempotencyKey = usePayloadIdempotencyKey();
 
   useEffect(() => {
     let active = true;
@@ -341,7 +341,7 @@ export function StockTransferPage() {
     if (!canSave) return;
     setSubmitting(true);
     try {
-      const result = await createStockTransfer({
+      const payload = {
         direction,
         items: rows.map((row) => ({
           productId: row.product?.id ?? "",
@@ -349,10 +349,13 @@ export function StockTransferPage() {
         })),
         note: note.trim() || null,
         requestId: fromRequest ? requestId : null,
-        idempotencyKey: idempotencyKeyRef.current,
+      };
+      const result = await createStockTransfer({
+        ...payload,
+        idempotencyKey: idempotencyKey.get(payload),
       });
       setSuccess(result);
-      idempotencyKeyRef.current = newIdempotencyKey();
+      idempotencyKey.reset();
       setPreview(null);
     } catch (error) {
       const serviceError = error instanceof StockServiceError ? error : null;

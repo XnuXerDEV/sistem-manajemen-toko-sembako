@@ -22,7 +22,7 @@ import {
   type ReceivableCustomerDetail,
   type ReceivablePaymentResult,
 } from "../services/receivableService";
-import { newIdempotencyKey } from "../utils/idempotency";
+import { usePayloadIdempotencyKey } from "../utils/idempotency";
 import { formatDateTimeWIB, formatRupiah } from "../utils/formatters";
 import { CashierSessionRequired } from "./ReceivablesPage";
 
@@ -103,7 +103,7 @@ function ReceivableDetailContent({
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [result, setResult] = useState<ReceivablePaymentResult | null>(null);
   const approvalRef = useRef<CachedApproval | null>(null);
-  const idempotencyKeyRef = useRef<string>(newIdempotencyKey());
+  const idempotencyKey = usePayloadIdempotencyKey();
 
   const reload = useCallback(() => setReloadTick((value) => value + 1), []);
 
@@ -195,10 +195,17 @@ function ReceivableDetailContent({
         method,
         approvalId,
         note: note.trim() || null,
-        idempotencyKey: idempotencyKeyRef.current,
+        idempotencyKey: idempotencyKey.get({
+          customerId: detail.customerId,
+          amount: amountText,
+          method,
+          approvalId,
+          note: note.trim() || null,
+          cashierSession: cashierSession ?? null,
+        }),
         cashierSession,
       });
-      idempotencyKeyRef.current = newIdempotencyKey();
+      idempotencyKey.reset();
       approvalRef.current = null;
       setResult(saved);
       setAmount("");

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, PackagePlus, Plus, Trash2 } from "lucide-react";
 import { Button } from "../components/ui/Button";
@@ -9,6 +9,7 @@ import { SelectField, TextField, TextareaField } from "../components/ui/FormFiel
 import { DateField } from "../components/ui/DateField";
 import { Skeleton } from "../components/ui/Skeleton";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import { usePayloadIdempotencyKey } from "../utils/idempotency";
 import {
   getProductConversions,
   getProductLookups,
@@ -25,7 +26,6 @@ import {
 } from "../services/supplierService";
 import {
   createPurchase,
-  newIdempotencyKey,
   previewPurchase,
   PurchaseServiceError,
   type PurchaseCreateResult,
@@ -118,7 +118,7 @@ export function PurchaseCreatePage() {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<PurchaseCreateResult | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const idempotencyKeyRef = useRef<string>(newIdempotencyKey());
+  const idempotencyKey = usePayloadIdempotencyKey();
 
   useEffect(() => {
     let active = true;
@@ -367,7 +367,7 @@ export function PurchaseCreatePage() {
     }
     setSubmitting(true);
     try {
-      const result = await createPurchase({
+      const payload = {
         supplierId: supplierMode === "fixed" ? selectedSupplier?.id ?? null : null,
         supplierName: supplierMode === "temporary" ? temporaryName.trim() : null,
         supplierInvoice: supplierInvoice.trim() || null,
@@ -384,11 +384,14 @@ export function PurchaseCreatePage() {
         paidAmount: String(paidParsed),
         paymentMethod: paymentChoice === "TEMPO" ? null : paymentChoice,
         note: note.trim() || null,
-        idempotencyKey: idempotencyKeyRef.current,
+      };
+      const result = await createPurchase({
+        ...payload,
+        idempotencyKey: idempotencyKey.get(payload),
       });
       setSuccess(result);
+      idempotencyKey.reset();
       setConfirmOpen(false);
-      idempotencyKeyRef.current = newIdempotencyKey();
       setPreview(null);
     } catch (error) {
       const serviceError = error instanceof PurchaseServiceError ? error : null;

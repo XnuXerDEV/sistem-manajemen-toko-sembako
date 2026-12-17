@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { KeyRound } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
 import { ROLE_LABELS } from "../components/RoleRoute";
 import { Button } from "../components/ui/Button";
@@ -220,6 +221,14 @@ export function ResetPinPage() {
           </div>
         </form>
       </Modal>
+      <p className="text-sm text-on-surface-variant">
+        <Link
+          to="/akun/pin"
+          className="inline-flex min-h-11 items-center underline font-semibold"
+        >
+          Kembali ke Atur PIN
+        </Link>
+      </p>
     </div>
   );
 }

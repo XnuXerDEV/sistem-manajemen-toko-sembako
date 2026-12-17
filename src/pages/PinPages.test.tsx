@@ -107,7 +107,7 @@ describe("AturPinPage", () => {
       }),
     );
     expect(await screen.findByText("PIN berhasil disimpan.")).toBeInTheDocument();
-    expect(screen.getByText(/PIN aktif sejak/)).toBeInTheDocument();
+    expect(await screen.findByText(/PIN aktif sejak/)).toBeInTheDocument();
     expect(screen.getByLabelText("PIN saat ini")).toBeInTheDocument();
   });
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ClipboardList, Eye, Play } from "lucide-react";
 import { useAuth } from "../auth/useAuth";
@@ -10,9 +10,9 @@ import { Modal } from "../components/ui/Modal";
 import { SelectField, TextareaField } from "../components/ui/FormFields";
 import { Skeleton } from "../components/ui/Skeleton";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import { usePayloadIdempotencyKey } from "../utils/idempotency";
 import {
   listStockCounts,
-  newIdempotencyKey,
   startStockCount,
   StockServiceError,
   type StockCountListItem,
@@ -96,7 +96,7 @@ export function StockCountsPage() {
   const [startError, setStartError] = useState<string | null>(null);
   const [runningLink, setRunningLink] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
-  const startKeyRef = useRef<string>(newIdempotencyKey());
+  const startKey = usePayloadIdempotencyKey();
 
   useEffect(() => {
     let active = true;
@@ -135,12 +135,15 @@ export function StockCountsPage() {
     }
     setStarting(true);
     try {
-      const result = await startStockCount({
+      const payload = {
         location: startLocation,
         note: startNote.trim() || null,
-        idempotencyKey: startKeyRef.current,
+      };
+      const result = await startStockCount({
+        ...payload,
+        idempotencyKey: startKey.get(payload),
       });
-      startKeyRef.current = newIdempotencyKey();
+      startKey.reset();
       setStartOpen(false);
       setStartNote("");
       void navigate(`/stok/opname/${result.countId}`);

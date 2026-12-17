@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Check, Save, X } from "lucide-react";
 import { useAuth } from "../auth/useAuth";
@@ -9,6 +9,7 @@ import { ErrorState } from "../components/ui/ErrorState";
 import { Modal } from "../components/ui/Modal";
 import { SelectField, TextareaField } from "../components/ui/FormFields";
 import { Skeleton } from "../components/ui/Skeleton";
+import { usePayloadIdempotencyKey } from "../utils/idempotency";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import {
   getProduct,
@@ -18,7 +19,6 @@ import {
   approveStockCount,
   cancelStockCount,
   getStockCount,
-  newIdempotencyKey,
   saveStockCount,
   StockServiceError,
   type StockCountApproveResult,
@@ -93,7 +93,7 @@ export function StockCountDetailPage() {
   const [approveError, setApproveError] = useState<string | null>(null);
   const [approveResult, setApproveResult] = useState<StockCountApproveResult | null>(null);
   const [approving, setApproving] = useState(false);
-  const approveKeyRef = useRef<string>(newIdempotencyKey());
+  const approveKey = usePayloadIdempotencyKey();
 
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
@@ -279,11 +279,13 @@ export function StockCountDetailPage() {
     setApproveError(null);
     setApproving(true);
     try {
+      const payload = { countId };
       const result = await approveStockCount({
-        countId,
-        idempotencyKey: approveKeyRef.current,
+        ...payload,
+        idempotencyKey: approveKey.get(payload),
       });
       setApproveResult(result);
+      approveKey.reset();
       setApproveOpen(false);
       setNotice(`Opname disetujui. Total selisih nilai ${signedValue(Number(result.totalDifferenceValue))}.`);
       setReload((c) => c + 1);
