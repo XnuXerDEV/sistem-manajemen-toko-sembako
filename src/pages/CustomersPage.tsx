@@ -23,6 +23,10 @@ import {
   type CustomerStatus,
 } from "../services/customerService";
 import { formatDateTimeWIB } from "../utils/formatters";
+const CustomerReceivableLink = lazy(async () => ({
+  default: (await import("../components/CustomerReceivableLink"))
+    .CustomerReceivableLink,
+}));
 
 const PAGE_SIZE = 50;
 const CATEGORIES: CustomerCategory[] = ["UMUM", "LANGGANAN", "GROSIR"];
@@ -793,6 +797,10 @@ function CustomerDetailPage({ customerId }: { customerId: string }) {
           ) : null}
         </div>
       </div>
+
+      <Suspense fallback={null}>
+        <CustomerReceivableLink customerId={customer.id} />
+      </Suspense>
 
       <Card className="p-4 sm:p-5">
         <dl className="grid gap-3 sm:grid-cols-2">

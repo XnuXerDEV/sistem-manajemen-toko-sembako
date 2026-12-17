@@ -9,7 +9,10 @@ describe("menu berbasis peran", () => {
       "home",
       "cashier",
       "customers",
+      "kas",
       "stock",
+      "receivables",
+      "pin",
     ]);
     expect(cashierMenu.some(({ id }) => id === "special-prices")).toBe(false);
     for (const id of ["products", "suppliers", "special-prices"] as const) {
@@ -36,13 +39,40 @@ describe("menu berbasis peran", () => {
     });
   });
 
+  it("menampilkan kas, piutang, dan atur PIN untuk semua peran", () => {
+    for (const role of ["OWNER", "ADMIN", "CASHIER"] as const) {
+      const ids = getMenuItemsForRole(role).map(({ id }) => id);
+      expect(ids).toContain("kas");
+      expect(ids).toContain("receivables");
+      expect(ids).toContain("pin");
+    }
+    expect(getMenuItem("kas")).toMatchObject({
+      available: true,
+      path: "/kas",
+      roles: ["OWNER", "ADMIN", "CASHIER"],
+    });
+    expect(getMenuItem("receivables")).toMatchObject({
+      available: true,
+      path: "/piutang",
+      roles: ["OWNER", "ADMIN", "CASHIER"],
+    });
+    expect(getMenuItem("pin")).toMatchObject({
+      available: true,
+      path: "/akun/pin",
+      roles: ["OWNER", "ADMIN", "CASHIER"],
+    });
+  });
+
   it("menyimpan modul masa depan tetapi tidak menampilkannya", () => {
-    for (const id of ["special-prices", "receivables", "reports"]) {
+    for (const id of ["special-prices", "reports"]) {
       expect(APP_MENU.find((item) => item.id === id)?.available).toBe(false);
       expect(getMenuItemsForRole("OWNER").some((item) => item.id === id)).toBe(
         false,
       );
     }
+    expect(APP_MENU.find((item) => item.id === "receivables")?.available).toBe(
+      true,
+    );
 
     expect(getMenuItemsForRole("ADMIN").map(({ id }) => id)).toContain("products");
     expect(getMenuItemsForRole("ADMIN").map(({ id }) => id)).toContain("suppliers");

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import {
+  Banknote,
   Home,
+  KeyRound,
   LogOut,
   Menu,
   Package,
@@ -32,6 +34,7 @@ const MENU_ICONS = {
   suppliers: Truck,
   customers: Users,
   cashier: ShoppingCart,
+  kas: Banknote,
   management: Settings,
   "special-prices": Wallet,
   stock: Package,
@@ -39,6 +42,7 @@ const MENU_ICONS = {
   receivables: Wallet,
   reports: Settings,
   settings: Settings,
+  pin: KeyRound,
 } as const;
 
 function NavigationLinks({

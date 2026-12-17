@@ -7,13 +7,15 @@ type MenuIcon =
   | "suppliers"
   | "customers"
   | "cashier"
+  | "kas"
   | "management"
   | "special-prices"
   | "stock"
   | "purchases"
   | "receivables"
   | "reports"
-  | "settings";
+  | "settings"
+  | "pin";
 
 type MenuId =
   | "home"
@@ -21,13 +23,15 @@ type MenuId =
   | "suppliers"
   | "customers"
   | "cashier"
+  | "kas"
   | "management"
   | "special-prices"
   | "stock"
   | "purchases"
   | "receivables"
   | "reports"
-  | "settings";
+  | "settings"
+  | "pin";
 
 export interface AppMenuItem {
   id: MenuId;
@@ -82,6 +86,14 @@ export const APP_MENU: readonly AppMenuItem[] = [
     available: true,
   },
   {
+    id: "kas",
+    label: "Kas",
+    path: "/kas",
+    icon: "kas",
+    roles: ALL_ROLES,
+    available: true,
+  },
+  {
     id: "management",
     label: "Manajemen",
     path: "/admin",
@@ -118,8 +130,8 @@ export const APP_MENU: readonly AppMenuItem[] = [
     label: "Piutang",
     path: "/piutang",
     icon: "receivables",
-    roles: MANAGEMENT_ROLES,
-    available: false,
+    roles: ALL_ROLES,
+    available: true,
   },
   {
     id: "reports",
@@ -136,6 +148,14 @@ export const APP_MENU: readonly AppMenuItem[] = [
     icon: "settings",
     roles: ["OWNER"],
     available: false,
+  },
+  {
+    id: "pin",
+    label: "Atur PIN",
+    path: "/akun/pin",
+    icon: "pin",
+    roles: ALL_ROLES,
+    available: true,
   },
 ];
 
