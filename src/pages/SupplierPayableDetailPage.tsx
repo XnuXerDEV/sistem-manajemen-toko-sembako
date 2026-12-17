@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Wallet } from "lucide-react";
 import { useAuth } from "../auth/useAuth";
@@ -15,7 +15,6 @@ import {
   listSupplierPayableSummary,
   listSupplierPayables,
   listSupplierPayments,
-  newIdempotencyKey,
   PurchaseServiceError,
   type PurchasePaymentMethod,
   type SupplierPayableItem,
@@ -23,6 +22,7 @@ import {
   type SupplierPaymentListItem,
 } from "../services/purchaseService";
 import { formatDateTimeWIB, formatRupiah } from "../utils/formatters";
+import { usePayloadIdempotencyKey } from "../utils/idempotency";
 import { paymentStatusBadge } from "./PurchasesPage";
 import { PurchaseTabs } from "./PurchaseTabs";
 
@@ -71,7 +71,7 @@ export function SupplierPayableDetailPage() {
   const [paying, setPaying] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [success, setSuccess] = useState<SupplierPaymentAllocateResult | null>(null);
-  const idempotencyKeyRef = useRef<string>(newIdempotencyKey());
+  const idempotencyKey = usePayloadIdempotencyKey();
 
   useEffect(() => {
     let active = true;
@@ -170,15 +170,18 @@ export function SupplierPayableDetailPage() {
     setPaying(true);
     setPayError(null);
     try {
-      const result = await allocateSupplierPayment({
+      const payload = {
         supplierId,
         amount: String(amountParsed),
         method,
         note: note.trim() || null,
-        idempotencyKey: idempotencyKeyRef.current,
+      };
+      const result = await allocateSupplierPayment({
+        ...payload,
+        idempotencyKey: idempotencyKey.get(payload),
       });
       setSuccess(result);
-      idempotencyKeyRef.current = newIdempotencyKey();
+      idempotencyKey.reset();
       setConfirmOpen(false);
       setAmount("");
       setOffset(0);

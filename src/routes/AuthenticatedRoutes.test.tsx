@@ -67,6 +67,15 @@ vi.mock("../pages/SupplierPayablesPage", () => ({
 vi.mock("../pages/SupplierPayableDetailPage", () => ({
   SupplierPayableDetailPage: marker("HALAMAN DETAIL UTANG SUPPLIER"),
 }));
+vi.mock("../pages/KasPage", () => ({ KasPage: marker("HALAMAN KAS") }));
+vi.mock("../pages/ReceivablesPage", () => ({
+  ReceivablesPage: marker("HALAMAN PIUTANG"),
+}));
+vi.mock("../pages/ReceivableDetailPage", () => ({
+  ReceivableDetailPage: marker("HALAMAN DETAIL PIUTANG"),
+}));
+vi.mock("../pages/AturPinPage", () => ({ AturPinPage: marker("HALAMAN ATUR PIN") }));
+vi.mock("../pages/ResetPinPage", () => ({ ResetPinPage: marker("HALAMAN RESET PIN") }));
 
 function renderAt(path: string) {
   return render(
@@ -153,5 +162,46 @@ describe("rute pembelian per peran", () => {
 
     renderAt("/pembelian");
     expect(await screen.findByText("HALAMAN PEMBELIAN")).toBeInTheDocument();
+  });
+});
+
+describe("rute kas, piutang, dan PIN per peran", () => {
+  it("semua peran dapat membuka /kas, /piutang, detail piutang, dan /akun/pin", async () => {
+    for (const role of ["OWNER", "ADMIN", "CASHIER"] as const) {
+      mocks.useAuth.mockReturnValue({ status: "authenticated", user: { role } });
+
+      const kas = renderAt("/kas");
+      expect(await screen.findByText("HALAMAN KAS")).toBeInTheDocument();
+      kas.unmount();
+
+      const list = renderAt("/piutang");
+      expect(await screen.findByText("HALAMAN PIUTANG")).toBeInTheDocument();
+      list.unmount();
+
+      const detail = renderAt("/piutang/c-1");
+      expect(await screen.findByText("HALAMAN DETAIL PIUTANG")).toBeInTheDocument();
+      detail.unmount();
+
+      const pin = renderAt("/akun/pin");
+      expect(await screen.findByText("HALAMAN ATUR PIN")).toBeInTheDocument();
+      pin.unmount();
+    }
+  });
+
+  it("hanya OWNER dan ADMIN yang boleh membuka /akun/reset-pin", async () => {
+    mocks.useAuth.mockReturnValue({ status: "authenticated", user: { role: "CASHIER" } });
+    const denied = renderAt("/akun/reset-pin");
+    expect(
+      await screen.findByText(/Anda tidak memiliki akses ke data ini\./i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("HALAMAN RESET PIN")).not.toBeInTheDocument();
+    denied.unmount();
+
+    for (const role of ["OWNER", "ADMIN"] as const) {
+      mocks.useAuth.mockReturnValue({ status: "authenticated", user: { role } });
+      const allowed = renderAt("/akun/reset-pin");
+      expect(await screen.findByText("HALAMAN RESET PIN")).toBeInTheDocument();
+      allowed.unmount();
+    }
   });
 });

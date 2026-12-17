@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import { ALL_ROLES } from "../auth/types";
+import { CashierSessionProvider } from "../components/CashierSessionContext";
 import { LoadingScreen } from "../components/LoadingScreen";
 import { getMenuItem } from "../navigation/menu";
 
@@ -85,12 +86,28 @@ const SupplierPayablesPage = lazy(async () => ({
 const SupplierPayableDetailPage = lazy(async () => ({
   default: (await import("../pages/SupplierPayableDetailPage")).SupplierPayableDetailPage,
 }));
+const KasPage = lazy(async () => ({
+  default: (await import("../pages/KasPage")).KasPage,
+}));
+const ReceivablesPage = lazy(async () => ({
+  default: (await import("../pages/ReceivablesPage")).ReceivablesPage,
+}));
+const ReceivableDetailPage = lazy(async () => ({
+  default: (await import("../pages/ReceivableDetailPage")).ReceivableDetailPage,
+}));
+const AturPinPage = lazy(async () => ({
+  default: (await import("../pages/AturPinPage")).AturPinPage,
+}));
+const ResetPinPage = lazy(async () => ({
+  default: (await import("../pages/ResetPinPage")).ResetPinPage,
+}));
 
 export function AuthenticatedRoutes() {
   return (
-    <Suspense fallback={<LoadingScreen label="Memuat halaman..." />}>
-      <Routes>
-        <Route element={<AppShell />}>
+    <CashierSessionProvider>
+      <Suspense fallback={<LoadingScreen label="Memuat halaman..." />}>
+        <Routes>
+          <Route element={<AppShell />}>
           <Route
             path="/"
             element={
@@ -284,6 +301,46 @@ export function AuthenticatedRoutes() {
             }
           />
           <Route
+            path="/kas"
+            element={
+              <RoleRoute allow={getMenuItem("kas").roles}>
+                <KasPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/piutang"
+            element={
+              <RoleRoute allow={getMenuItem("receivables").roles}>
+                <ReceivablesPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/piutang/:customerId"
+            element={
+              <RoleRoute allow={getMenuItem("receivables").roles}>
+                <ReceivableDetailPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/akun/pin"
+            element={
+              <RoleRoute allow={ALL_ROLES}>
+                <AturPinPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/akun/reset-pin"
+            element={
+              <RoleRoute allow={["OWNER", "ADMIN"]}>
+                <ResetPinPage />
+              </RoleRoute>
+            }
+          />
+          <Route
             path="/harga-khusus"
             element={
               <RoleRoute allow={getMenuItem("special-prices").roles}>
@@ -297,6 +354,7 @@ export function AuthenticatedRoutes() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
-    </Suspense>
+      </Suspense>
+    </CashierSessionProvider>
   );
 }

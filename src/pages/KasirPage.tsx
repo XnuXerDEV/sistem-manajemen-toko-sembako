@@ -12,6 +12,7 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { formatDateTimeWIB } from "../utils/formatters";
+import { useCashierSession } from "../components/CashierSessionContext";
 
 /**
  * KasirPage: Halaman operasional kasir.
@@ -24,6 +25,7 @@ export function KasirPage() {
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const { status: connectionStatus } = useConnectionIndicator();
+  const { setActive: setActiveCashierSession } = useCashierSession();
 
   useEffect(() => {
     void checkSession();
@@ -36,14 +38,18 @@ export function KasirPage() {
     try {
       const activeSession = await validateCashierSession();
       setSession(activeSession);
+      setActiveCashierSession({
+        sessionId: activeSession.session_id,
+        epoch: activeSession.epoch,
+      });
     } catch (err) {
+      setSession(null);
+      setActiveCashierSession(null);
       if (err instanceof CashierSessionError) {
         if (
-          err.info.kind === "cashier-session-conflict" ||
-          err.info.kind === "cashier-session-expired"
+          err.info.kind !== "cashier-session-conflict" &&
+          err.info.kind !== "cashier-session-expired"
         ) {
-          setSession(null);
-        } else {
           setError(err.info.message);
         }
       } else {
@@ -61,7 +67,13 @@ export function KasirPage() {
     try {
       const newSession = await openCashierSession();
       setSession(newSession);
+      setActiveCashierSession({
+        sessionId: newSession.session_id,
+        epoch: newSession.epoch,
+      });
     } catch (err) {
+      setSession(null);
+      setActiveCashierSession(null);
       if (
         err instanceof CashierSessionError &&
         err.code &&
@@ -87,7 +99,10 @@ export function KasirPage() {
     try {
       await releaseCashierSession();
       setSession(null);
+      setActiveCashierSession(null);
     } catch (err) {
+      setSession(null);
+      setActiveCashierSession(null);
       if (err instanceof CashierSessionError) {
         setError(err.info.message);
       } else {

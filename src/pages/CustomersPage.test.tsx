@@ -10,9 +10,13 @@ const mocks = vi.hoisted(() => ({
   getCustomer: vi.fn(),
   upsertCustomer: vi.fn(),
   addCustomerNote: vi.fn(),
+  receivableCustomerGet: vi.fn(),
 }));
 
 vi.mock("../auth/useAuth", () => ({ useAuth: mocks.useAuth }));
+vi.mock("../services/receivableService", () => ({
+  receivableCustomerGet: mocks.receivableCustomerGet,
+}));
 vi.mock("../services/customerService", () => ({
   CustomerServiceError: class CustomerServiceError extends Error {
     code?: string;
@@ -80,6 +84,17 @@ beforeEach(() => {
   mocks.getCustomer.mockResolvedValue({ ...customer, notes: [note] });
   mocks.upsertCustomer.mockResolvedValue(customer);
   mocks.addCustomerNote.mockResolvedValue(note);
+  mocks.receivableCustomerGet.mockResolvedValue({
+    customerId: "customer-1",
+    customerName: "Warung Sari",
+    customerPhone: "0812",
+    customerCategory: "GROSIR",
+    customerIsActive: true,
+    outstanding: "0",
+    openReceivableCount: 0,
+    receivables: [],
+    payments: [],
+  });
 });
 
 describe("CustomersPage", () => {
@@ -305,6 +320,41 @@ describe("CustomersPage", () => {
     expect(
       screen.queryByRole("tab", { name: "Riwayat Harga Khusus" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("menampilkan baris piutang di detail pelanggan hanya bila saldo > 0", async () => {
+    mocks.receivableCustomerGet.mockResolvedValueOnce({
+      customerId: "customer-1",
+      customerName: "Warung Sari",
+      customerPhone: "0812",
+      customerCategory: "GROSIR",
+      customerIsActive: true,
+      outstanding: "15000",
+      openReceivableCount: 1,
+      receivables: [],
+      payments: [],
+    });
+    const first = renderDetail("CASHIER");
+    const link = await screen.findByRole("link", {
+      name: /Piutang Rp15\.000 — Lihat/,
+    });
+    expect(link).toHaveAttribute("href", "/piutang/customer-1");
+    first.unmount();
+
+    const second = renderDetail("OWNER");
+    await screen.findByText("Hanya baca");
+    await waitFor(() =>
+      expect(mocks.receivableCustomerGet).toHaveBeenCalledTimes(2),
+    );
+    expect(screen.queryByRole("link", { name: /Piutang Rp/ })).not.toBeInTheDocument();
+    second.unmount();
+  });
+
+  it("kegagalan memuat piutang tidak merusak halaman detail pelanggan", async () => {
+    mocks.receivableCustomerGet.mockRejectedValueOnce(new Error("RPC gagal."));
+    renderDetail("ADMIN");
+    expect(await screen.findByText("Siti Kasir · 10-12-2026, 10:00 WIB")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Piutang Rp/ })).not.toBeInTheDocument();
   });
 
   it("menonaktifkan tombol catatan ketika jumlah karakter melebihi 1000", async () => {

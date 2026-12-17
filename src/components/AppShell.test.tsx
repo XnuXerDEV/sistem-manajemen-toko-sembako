@@ -47,6 +47,9 @@ describe("AppShell", () => {
     expect(screen.queryByRole("link", { name: "Produk" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Supplier" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Pelanggan" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "Kas" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "Piutang" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "Atur PIN" })).toHaveLength(2);
     expect(
       screen.queryByRole("link", { name: "Harga Khusus" }),
     ).not.toBeInTheDocument();

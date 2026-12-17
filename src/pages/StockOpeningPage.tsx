@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { PackagePlus, Plus, Trash2 } from "lucide-react";
 import { Button } from "../components/ui/Button";
@@ -8,6 +8,7 @@ import { ErrorState } from "../components/ui/ErrorState";
 import { SelectField, TextField } from "../components/ui/FormFields";
 import { DateField } from "../components/ui/DateField";
 import { Skeleton } from "../components/ui/Skeleton";
+import { usePayloadIdempotencyKey } from "../utils/idempotency";
 import {
   getProductLookups,
   listProductMaster,
@@ -16,7 +17,6 @@ import {
   type Unit,
 } from "../services/productService";
 import {
-  newIdempotencyKey,
   recordStockOpening,
   StockServiceError,
   type OpeningResult,
@@ -174,7 +174,7 @@ export function StockOpeningPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [success, setSuccess] = useState<OpeningResult | null>(null);
-  const idempotencyKeyRef = useRef<string>(newIdempotencyKey());
+  const idempotencyKey = usePayloadIdempotencyKey();
 
   useEffect(() => {
     let active = true;
@@ -263,7 +263,7 @@ export function StockOpeningPage() {
 
     setSubmitting(true);
     try {
-      const result = await recordStockOpening({
+      const payload = {
         items: rows.map((row) => ({
           productId: row.product?.id ?? "",
           locationCode: row.locationCode,
@@ -271,10 +271,13 @@ export function StockOpeningPage() {
           unitCost: row.unitCost.trim(),
           ...(row.expiresAt ? { expiresAt: row.expiresAt } : {}),
         })),
-        idempotencyKey: idempotencyKeyRef.current,
+      };
+      const result = await recordStockOpening({
+        ...payload,
+        idempotencyKey: idempotencyKey.get(payload),
       });
       setSuccess(result);
-      idempotencyKeyRef.current = newIdempotencyKey();
+      idempotencyKey.reset();
       setRows([emptyRow()]);
     } catch (error) {
       const serviceError =

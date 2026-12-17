@@ -14,6 +14,54 @@ const mocks = vi.hoisted(() => ({
   newIdempotencyKey: vi.fn(),
 }));
 
+
+
+vi.mock("../utils/idempotency", () => {
+  let instance: { sig: string | null; key: string | null } | null = null;
+  return {
+    newIdempotencyKey: mocks.newIdempotencyKey,
+    payloadSignature: (payload: unknown) => JSON.stringify(payload),
+    createPayloadBoundKey: (createKey = mocks.newIdempotencyKey) => {
+      let signature: string | null = null;
+      let key: string | null = null;
+      return {
+        get: (payload: unknown) => {
+          const next = JSON.stringify(payload);
+          if (key === null || signature !== next) {
+            signature = next;
+            key = createKey();
+          }
+          return key;
+        },
+        reset: () => {
+          signature = null;
+          key = null;
+        },
+      };
+    },
+    usePayloadIdempotencyKey: () => {
+      if (!instance) {
+        instance = { sig: null, key: null };
+      }
+      const state: { sig: string | null; key: string | null } = instance;
+      return {
+        get: (payload: unknown) => {
+          const next = JSON.stringify(payload);
+          if (state.key === null || state.sig !== next) {
+            state.sig = next;
+            state.key = mocks.newIdempotencyKey();
+          }
+          return state.key;
+        },
+        reset: () => {
+          state.sig = null;
+          state.key = null;
+        },
+      };
+    },
+  };
+});
+
 vi.mock("../services/productService", () => ({
   ProductServiceError: class ProductServiceError extends Error {
     code?: string;

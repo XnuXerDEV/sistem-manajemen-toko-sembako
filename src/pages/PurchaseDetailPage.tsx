@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Wallet } from "lucide-react";
 import { useAuth } from "../auth/useAuth";
@@ -10,9 +10,9 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
 import { Skeleton } from "../components/ui/Skeleton";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import { usePayloadIdempotencyKey } from "../utils/idempotency";
 import {
   getPurchase,
-  newIdempotencyKey,
   PurchaseServiceError,
   recordSupplierPayment,
   type PurchaseDetail,
@@ -42,7 +42,7 @@ export function PurchaseDetailPage() {
   const [payError, setPayError] = useState<string | null>(null);
   const [payNotice, setPayNotice] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
-  const payKeyRef = useRef<string>(newIdempotencyKey());
+  const payKey = usePayloadIdempotencyKey();
 
   useEffect(() => {
     let active = true;
@@ -122,14 +122,17 @@ export function PurchaseDetailPage() {
     }
     setPaying(true);
     try {
-      const result = await recordSupplierPayment({
+      const payload = {
         purchaseId: detail.purchaseId,
         amount: amountText,
         method: payMethod,
         note: payNote.trim() || null,
-        idempotencyKey: payKeyRef.current,
+      };
+      const result = await recordSupplierPayment({
+        ...payload,
+        idempotencyKey: payKey.get(payload),
       });
-      payKeyRef.current = newIdempotencyKey();
+      payKey.reset();
       setPayOpen(false);
       setPayNotice(
         `Pembayaran ${formatRupiah(result.amount)} tercatat. Sisa utang ${formatRupiah(result.remaining)}.`,

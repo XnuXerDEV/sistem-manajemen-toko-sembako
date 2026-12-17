@@ -1,6 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import { KasirPage } from "./KasirPage";
+import {
+  CashierSessionProvider,
+  useCashierSession,
+} from "../components/CashierSessionContext";
 import {
   validateCashierSession,
   openCashierSession,
@@ -43,7 +48,59 @@ beforeEach(() => {
   });
 });
 
+function SessionProbe() {
+  const { active } = useCashierSession();
+  return (
+    <div>
+      Sesi konteks: {active ? `${active.sessionId}:${active.epoch}` : "KOSONG"}
+    </div>
+  );
+}
+
+function renderWithSession(initialSession: {
+  sessionId: string;
+  epoch: number;
+} | null = null) {
+  return render(
+    <MemoryRouter>
+      <CashierSessionProvider initialSession={initialSession}>
+        <KasirPage />
+        <SessionProbe />
+      </CashierSessionProvider>
+    </MemoryRouter>,
+  );
+}
+
 describe("KasirPage", () => {
+  it("mempublikasikan sesi aktif ke konteks", async () => {
+    mockedValidate.mockResolvedValue({
+      session_id: "cs-9",
+      epoch: 3,
+      status: "ACTIVE",
+      started_at: "2026-12-05T00:00:00Z",
+      expires_at: "2026-12-06T00:00:00Z",
+    });
+
+    renderWithSession();
+
+    expect(await screen.findByText("Sesi konteks: cs-9:3")).toBeInTheDocument();
+  });
+
+  it("mengosongkan sesi konteks saat validasi gagal", async () => {
+    mockedValidate.mockRejectedValue(
+      new CashierSessionError({
+        kind: "cashier-session-conflict",
+        message: "Tidak ada sesi kasir aktif untuk pengguna ini.",
+      }),
+    );
+
+    renderWithSession({ sessionId: "cs-lama", epoch: 1 });
+
+    expect(
+      await screen.findByText("Sesi konteks: KOSONG"),
+    ).toBeInTheDocument();
+  });
+
   it("tidak menampilkan klaim berhasil disimpan", async () => {
     mockedValidate.mockRejectedValue(
       new CashierSessionError({
