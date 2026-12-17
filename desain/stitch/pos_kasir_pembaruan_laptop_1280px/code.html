@@ -1,0 +1,368 @@
+<!DOCTYPE html><html lang="id" class="light"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>POS Kasir Pembaruan — Toko Sembako (Laptop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#00514D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F6B66',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#486461',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CAE9E5',
+        'light-on-secondary-container': '#193533',
+        'light-success': '#146C2E',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#D3F2D8',
+        'light-on-success-container': '#0A3817',
+        'light-warning': '#8C5000',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFE8C2',
+        'light-on-warning-container': '#4A2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#690005',
+        'light-background': '#F7FAF8',
+        'light-on-background': '#181C1C',
+        'light-surface': '#F7FAF8',
+        'light-surface-dim': '#D7DBD9',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4F3',
+        'light-surface-container': '#EBEEED',
+        'light-surface-container-high': '#E6E9E7',
+        'light-surface-container-highest': '#E0E3E2',
+        'light-on-surface': '#181C1C',
+        'light-surface-variant': '#DAE5E3',
+        'light-on-surface-variant': '#3F4947',
+        'light-outline': '#6F7978',
+        'light-outline-variant': '#BEC9C7',
+        'light-inverse-surface': '#2D3131',
+        'light-inverse-on-surface': '#EEF1F0',
+        'light-inverse-primary': '#87D4CE',
+        'dark-primary': '#87D4CE',
+        'dark-on-primary': '#003734',
+        'dark-primary-container': '#0F6B66',
+        'dark-on-primary-container': '#E0F7F5',
+        'dark-secondary': '#AFCCC9',
+        'dark-on-secondary': '#193533',
+        'dark-secondary-container': '#304C49',
+        'dark-on-secondary-container': '#E0F2F0',
+        'dark-success': '#7CDA8D',
+        'dark-on-success': '#003912',
+        'dark-success-container': '#0F5223',
+        'dark-on-success-container': '#C8F7D0',
+        'dark-warning': '#FFB951',
+        'dark-on-warning': '#462A00',
+        'dark-warning-container': '#653E00',
+        'dark-on-warning-container': '#FFE8C2',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101414',
+        'dark-on-background': '#E0E3E2',
+        'dark-surface': '#101414',
+        'dark-surface-dim': '#101414',
+        'dark-surface-bright': '#363A39',
+        'dark-surface-container-lowest': '#0B0F0E',
+        'dark-surface-container-low': '#181C1C',
+        'dark-surface-container': '#1C2020',
+        'dark-surface-container-high': '#272B2A',
+        'dark-surface-container-highest': '#323635',
+        'dark-on-surface': '#E0E3E2',
+        'dark-surface-variant': '#3F4947',
+        'dark-on-surface-variant': '#BEC9C7',
+        'dark-outline': '#889391',
+        'dark-outline-variant': '#3F4947',
+        'dark-inverse-surface': '#E0E3E2',
+        'dark-inverse-on-surface': '#2D3131',
+        'dark-inverse-primary': '#0C6A65',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant px-xl py-sm">
+      <div class="flex items-center justify-between gap-md min-h-[48px]">
+        <div class="flex items-center gap-md">
+          <div class="w-10 h-10 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">point_of_sale</span>
+          </div>
+          <div>
+            <span class="font-title text-title-md">Toko Sembako — Penjualan (Kasir)</span>
+            <p class="font-label text-label-md text-light-on-surface-variant">Siti Rahma · Sesi Kas Aktif · 16-12-2026, 09:20 WIB</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-sm">
+          <button type="button" onclick="setPosState(&#39;aktif&#39;)" data-ps="aktif" class="ps-tab min-h-[40px] px-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md">POS Aktif &amp; Masalah</button>
+          <button type="button" onclick="setPosState(&#39;tutup&#39;)" data-ps="tutup" class="ps-tab min-h-[40px] px-md rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-md">Belum Buka Kas</button>
+          <button type="button" onclick="setPosState(&#39;hasil&#39;)" data-ps="hasil" class="ps-tab min-h-[40px] px-md rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-md">Hasil &amp; Gagal</button>
+          <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-success-container text-light-on-success-container font-label text-label-md">
+            <span class="w-2 h-2 rounded-full bg-light-success"></span><span>Terhubung</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- STATE 1: POS AKTIF -->
+    <main id="pos-aktif" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-lg p-xl max-w-7xl w-full mx-auto tabular-nums">
+      <!-- Left: Keranjang (7 cols) -->
+      <section class="lg:col-span-7 flex flex-col gap-md">
+        <!-- Customer & Debt Reminder -->
+        <div class="p-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-md">
+            <label class="font-label text-label-md text-light-on-surface-variant">Pelanggan</label>
+            <select class="flex-1 min-h-[44px] px-md rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md">
+              <option selected>Ibu Sari (Langganan)</option>
+              <option>Pembeli Umum (Tanpa Akun)</option>
+            </select>
+          </div>
+          <div class="p-sm rounded-md bg-light-warning-container text-light-on-warning-container flex items-center justify-between gap-sm">
+            <span class="font-body text-body-md">Ibu Sari masih punya piutang Rp350.000</span>
+            <a href="#" class="font-label text-label-md underline shrink-0">Lihat piutang</a>
+          </div>
+        </div>
+
+        <!-- Below-cost Warning Banner (NO modal number!) -->
+        <div class="p-md rounded-md bg-light-warning-container text-light-on-warning-container flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">warning</span>
+          <span class="font-body text-body-md font-medium">Harga di bawah modal. Perlu persetujuan Pemilik/Admin.</span>
+        </div>
+
+        <!-- Cart Row 1: Normal + Grosir toggle + Diskon -->
+        <div class="p-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-md">
+            <div>
+              <div class="flex items-center gap-sm flex-wrap">
+                <h2 class="font-title text-title-md">Beras Pandan Wangi</h2>
+                <span class="px-sm py-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Normal</span>
+              </div>
+              <p class="font-label text-label-md text-light-on-surface-variant mt-xs">Rp12.300 / kg · Diskon: -Rp1.500 (Disetujui)</p>
+            </div>
+            <div class="flex items-center gap-xs">
+              <button type="button" class="min-h-[44px] px-md rounded-md bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">Beri Diskon</button>
+              <button type="button" aria-label="Hapus item" class="min-w-[44px] min-h-[44px] rounded-md text-light-error hover:bg-light-surface-container flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">delete</span></button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-md pt-xs border-t border-light-outline-variant">
+            <div class="flex items-center gap-sm">
+              <select aria-label="Satuan" class="min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant font-body text-body-md"><option>kg</option><option>karung 25 kg</option></select>
+              <input type="number" value="1" aria-label="Jumlah" class="w-20 min-h-[44px] px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-right">
+            </div>
+            <div class="flex items-center gap-sm">
+              <label class="inline-flex items-center gap-xs text-label-md text-light-on-surface-variant">
+                <input type="checkbox" disabled class="rounded border-light-outline-variant">
+                <span>Pakai harga grosir (Grosir mulai 10 kg)</span>
+              </label>
+              <span class="font-title text-title-md">Rp12.300</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cart Row 2: Stock Shortage Inline Problem -->
+        <div class="p-md rounded-md bg-light-surface-container-lowest border border-light-error flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-md">
+            <div>
+              <div class="flex items-center gap-sm">
+                <h2 class="font-title text-title-md">Gula Pasir Gulaku</h2>
+                <span class="px-sm py-xs rounded-full bg-light-success-container text-light-on-success-container font-label text-label-sm">Grosir</span>
+              </div>
+              <p class="font-label text-label-md text-light-on-surface-variant mt-xs">12 kg × Rp16.500</p>
+            </div>
+            <span class="font-title text-title-md">Rp198.000</span>
+          </div>
+          <div class="p-sm rounded bg-light-error-container text-light-on-error-container flex flex-wrap items-center justify-between gap-sm">
+            <span class="font-label text-label-md">Stok Toko hanya 5 kg. Minta pemindahan dari Gudang.</span>
+            <button type="button" class="min-h-[40px] px-md rounded-md bg-light-surface-container-lowest text-light-on-surface font-label text-label-md">Ajukan Permintaan Stok</button>
+          </div>
+          <p class="font-label text-label-sm text-light-warning">Diskon hanya untuk harga normal.</p>
+        </div>
+
+        <!-- Cart Row 3: Missing Price Inline Problem -->
+        <div class="p-md rounded-md bg-light-surface-container-lowest border border-light-error flex flex-col gap-xs">
+          <div class="flex items-center justify-between">
+            <h2 class="font-title text-title-md">Kecap Manis Bango 520ml (dus)</h2>
+            <span class="px-sm py-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Harga Pelanggan</span>
+          </div>
+          <p class="font-label text-label-md text-light-error">Harga jual belum diatur untuk satuan ini.</p>
+        </div>
+      </section>
+
+      <!-- Right: Pembayaran & Ringkasan (5 cols) -->
+      <section class="lg:col-span-5 p-lg rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex flex-col gap-md h-fit">
+        <h2 class="font-title text-title-lg">Pembayaran (Contoh Campuran &amp; Pembulatan)</h2>
+
+        <div class="grid grid-cols-5 gap-xs">
+          <button type="button" class="min-h-[44px] rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm">Tunai</button>
+          <button type="button" class="min-h-[44px] rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm">QRIS</button>
+          <button type="button" class="min-h-[44px] rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm">Transfer</button>
+          <button type="button" class="min-h-[44px] rounded-md bg-light-primary text-light-on-primary font-label text-label-sm">Campuran</button>
+          <button type="button" class="min-h-[44px] rounded-md bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm">Kredit</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <div>
+            <label class="font-label text-label-md">Bagian QRIS</label>
+            <input type="text" value="Rp5.000" class="w-full min-h-[44px] mt-xs px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-right">
+          </div>
+          <div>
+            <label class="font-label text-label-md">Uang tunai diterima</label>
+            <input type="text" value="Rp10.000" class="w-full min-h-[44px] mt-xs px-sm rounded-md bg-light-surface-container-low border border-light-outline-variant text-right">
+          </div>
+        </div>
+
+        <!-- Always-visible Summary -->
+        <div class="p-md rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-xs text-body-md">
+          <div class="flex justify-between"><span>Subtotal</span><span>Rp12.300</span></div>
+          <div class="flex justify-between"><span>Diskon</span><span>Rp0</span></div>
+          <div class="flex justify-between"><span>Pembulatan (kelipatan Rp500)</span><span>+Rp200</span></div>
+          <div class="flex justify-between font-title text-title-md border-t border-light-outline-variant pt-xs"><span>Total akhir</span><span>Rp12.500</span></div>
+          <div class="flex justify-between"><span>Bagian tunai ditagihkan</span><strong>Rp7.500</strong></div>
+          <div class="flex justify-between"><span>Uang diterima (Tunai)</span><span>Rp10.000</span></div>
+          <div class="flex justify-between text-light-success font-semibold"><span>Kembalian</span><span>Rp2.500</span></div>
+        </div>
+
+        <!-- Kredit & Error Examples -->
+        <div class="p-sm rounded bg-light-surface-container-low text-label-md flex flex-col gap-xs">
+          <span>Kredit: Uang muka Rp5.000 → Sisa dicatat sebagai piutang Rp7.500</span>
+          <span class="text-light-on-surface-variant">Bila tanpa pelanggan: Pilih pelanggan terdaftar untuk menjual kredit.</span>
+          <span class="text-light-error">Validasi: Pembayaran tidak seimbang. · Uang tunai diterima kurang.</span>
+        </div>
+
+        <button type="button" disabled class="w-full min-h-[44px] rounded-md bg-light-surface-container-high text-light-on-surface-variant font-label text-label-lg cursor-not-allowed">Simpan Transaksi (Perbaiki 2 masalah baris)</button>
+      </section>
+    </main>
+
+    <!-- STATE 2: BELUM BUKA KAS -->
+    <main id="pos-tutup" class="hidden flex-1 flex-col items-center justify-center p-xl">
+      <div class="max-w-md w-full p-xl rounded-lg bg-light-surface-container-lowest border border-light-outline-variant text-center flex flex-col items-center gap-md">
+        <span class="material-symbols-outlined text-[40px] text-light-warning" aria-hidden="true">lock</span>
+        <h1 class="font-headline text-headline-md">Buka kas terlebih dahulu</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant">Seluruh layar POS dinonaktifkan sampai sesi kas hari ini dibuka.</p>
+        <button type="button" class="min-h-[44px] px-xl rounded-md bg-light-primary text-light-on-primary font-label text-label-lg">Buka Kas</button>
+      </div>
+    </main>
+
+    <!-- STATE 3: HASIL & GAGAL -->
+    <main id="pos-hasil" class="hidden flex-1 flex-col p-xl gap-lg max-w-4xl w-full mx-auto tabular-nums">
+      <section class="p-xl rounded-md bg-light-success-container text-light-on-success-container flex flex-col gap-md">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">check_circle</span>
+          <h1 class="font-headline text-headline-md">Transaksi Tersimpan</h1>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-md">
+          <div><p class="text-label-md">Nomor</p><p class="font-mono text-mono-sm font-semibold">SAL-202612-014</p></div>
+          <div><p class="text-label-md">Total</p><p class="font-title text-title-md">Rp12.500</p></div>
+          <div><p class="text-label-md">Metode</p><p class="font-title text-title-md">Campuran</p></div>
+          <div><p class="text-label-md">Kembalian</p><p class="font-title text-title-md">Rp2.500</p></div>
+          <div><p class="text-label-md">Piutang</p><p class="font-title text-title-md">Rp0</p></div>
+        </div>
+        <button type="button" onclick="setPosState(&#39;aktif&#39;)" class="self-start min-h-[44px] px-xl rounded-md bg-light-primary text-light-on-primary font-label text-label-lg">Transaksi Baru</button>
+      </section>
+
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-md">
+        <div class="p-lg rounded-md bg-light-error-container text-light-on-error-container">
+          <h2 class="font-title text-title-md">Gagal Menyimpan (Stok)</h2>
+          <p class="font-body text-body-md mt-xs">Stok Toko berubah, periksa keranjang.</p>
+        </div>
+        <div class="p-lg rounded-md bg-light-error-container text-light-on-error-container">
+          <h2 class="font-title text-title-md">Gagal Menyimpan (Harga)</h2>
+          <p class="font-body text-body-md mt-xs">Harga berubah, ulangi.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function setPosState(s) {
+      ['aktif', 'tutup', 'hasil'].forEach(k => {
+        const el = document.getElementById(`pos-${k}`);
+        el.classList.toggle('hidden', k !== s);
+        if (k === 'aktif') el.classList.toggle('grid', k === s);
+        else el.classList.toggle('flex', k === s);
+      });
+      document.querySelectorAll('.ps-tab').forEach(b => {
+        const on = b.dataset.ps === s;
+        b.className = on ? 'ps-tab min-h-[40px] px-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md' : 'ps-tab min-h-[40px] px-md rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-md';
+      });
+    }
+  </script>
+
+
+</body></html>
