@@ -201,8 +201,8 @@ function makePreview(
     totalExact: "12300",
     totalIfCash: "12500",
     roundingIfCash: "200",
-    totalFinal: "12500",
-    rounding: "200",
+    totalFinal: null,
+    rounding: null,
     payment: {
       cashReceived: "10000",
       qris: "5000",
@@ -493,7 +493,6 @@ describe("PosPage", () => {
         makePreview({
           lines: [{ ...BASE_LINE, quantity: "1.5", lineNet: "18450" }],
           subtotal: "18450",
-          totalFinal: "18500",
           payment: {
             ...makePreview().payment!,
             totalFinal: "18500",
@@ -514,6 +513,42 @@ describe("PosPage", () => {
     });
     expect(within(ringkasan).getAllByText("Rp18.500").length).toBeGreaterThanOrEqual(2);
     expect(within(ringkasan).queryByText("Rp12.500")).not.toBeInTheDocument();
+  });
+
+  it("menampilkan total dari blok payment saat total_final tingkat atas absen", async () => {
+    mocks.salePreview.mockResolvedValue(
+      makePreview({
+        totalFinal: null,
+        rounding: null,
+        payment: {
+          cashReceived: "10000",
+          qris: "5000",
+          transfer: "0",
+          credit: null,
+          nonCash: "5000",
+          totalFinal: "12500",
+          rounding: "200",
+          cashDue: "7500",
+          change: "2500",
+          paymentValid: true,
+          paymentIssue: null,
+        },
+      }),
+    );
+    renderPos();
+    await addBeras();
+
+    const ringkasan = await screen.findByLabelText(
+      "Ringkasan pembayaran",
+      {},
+      { timeout: 4000 },
+    );
+    expect(within(ringkasan).getByText("Rp12.500")).toBeInTheDocument();
+    expect(within(ringkasan).getByText("Rp7.500")).toBeInTheDocument();
+    expect(within(ringkasan).getByText("Rp2.500")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Format total_final dari server tidak valid."),
+    ).not.toBeInTheDocument();
   });
 
   it("menampilkan angka pembayaran dari pratinjau server termasuk kembalian", async () => {

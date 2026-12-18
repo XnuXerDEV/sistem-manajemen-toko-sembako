@@ -44,8 +44,6 @@ const PREVIEW_DATA = {
     total_exact: 18450,
     total_if_cash: 18500,
     rounding_if_cash: 50,
-    total_final: 18500,
-    rounding: 50,
     payment: {
       cash_received: 20000,
       qris: 0,
@@ -111,7 +109,10 @@ describe("saleService", () => {
       p_cashier_session_id: "cs-1",
       p_epoch: "3",
     });
-    expect(result.totalFinal).toBe("18500");
+    expect(result.totalFinal).toBeNull();
+    expect(result.rounding).toBeNull();
+    expect(result.payment?.totalFinal).toBe("18500");
+    expect(result.payment?.rounding).toBe("50");
     expect(result.payment?.change).toBe("1500");
     expect(result.payment?.paymentValid).toBe(true);
     expect(result.approvalsRequired[0]).toEqual({
@@ -119,6 +120,54 @@ describe("saleService", () => {
       subject: { product_id: "p-1", line_net: 18450 },
       amount: "18450",
     });
+  });
+
+  it("sale_preview membaca total_final dan rounding tingkat atas saat payment NULL", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: {
+        ok: true,
+        data: {
+          ...PREVIEW_DATA.data,
+          payment: null,
+          total_final: 18500,
+          rounding: 50,
+        },
+      },
+      error: null,
+    });
+
+    const result = await salePreview({
+      lines: [
+        {
+          productId: "p-1",
+          unitId: "u-kg",
+          quantity: "1.5",
+          useWholesale: false,
+          discountAmount: "0",
+        },
+      ],
+      customerId: null,
+      payment: null,
+    });
+
+    expect(mocks.rpc).toHaveBeenCalledWith("sale_preview", {
+      p_lines: [
+        {
+          product_id: "p-1",
+          unit_id: "u-kg",
+          quantity: "1.5",
+          use_wholesale: false,
+          discount_amount: 0,
+        },
+      ],
+      p_customer_id: null,
+      p_payment: null,
+      p_cashier_session_id: null,
+      p_epoch: null,
+    });
+    expect(result.payment).toBeNull();
+    expect(result.totalFinal).toBe("18500");
+    expect(result.rounding).toBe("50");
   });
 
   it("menolak nominal pembayaran yang bukan bilangan bulat Rupiah", async () => {

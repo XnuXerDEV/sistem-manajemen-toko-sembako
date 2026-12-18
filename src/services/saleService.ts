@@ -168,8 +168,9 @@ export interface SalePreviewResult {
   totalExact: string;
   totalIfCash: string;
   roundingIfCash: string;
-  totalFinal: string;
-  rounding: string;
+  /** Hanya dikirim server saat p_payment NULL; saat payment dikirim nilainya ada di payment. */
+  totalFinal: string | null;
+  rounding: string | null;
   payment: SalePreviewPayment | null;
   canCheckout: boolean;
   cashSessionOpen: boolean;
@@ -232,8 +233,8 @@ function parseSalePreview(record: Record<string, unknown>): SalePreviewResult {
     totalExact: reqMoney(record, "total_exact"),
     totalIfCash: reqMoney(record, "total_if_cash"),
     roundingIfCash: reqMoney(record, "rounding_if_cash"),
-    totalFinal: reqMoney(record, "total_final"),
-    rounding: reqMoney(record, "rounding"),
+    totalFinal: optMoney(record, "total_final"),
+    rounding: optMoney(record, "rounding"),
     payment:
       record.payment === null || record.payment === undefined
         ? null
