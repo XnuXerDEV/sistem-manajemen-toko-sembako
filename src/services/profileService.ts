@@ -22,6 +22,36 @@ export class ProfileUnavailableError extends Error {
   }
 }
 
+export interface CashierProfileOption {
+  userId: string;
+  fullName: string;
+}
+
+/**
+ * Daftar kasir aktif untuk filter riwayat penjualan (OWNER/ADMIN).
+ * RLS `profiles_select_self_or_manager` mengizinkan manajer membaca semua profil.
+ */
+export async function listCashierProfiles(): Promise<CashierProfileOption[]> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("user_id, full_name, role_code, is_active")
+    .eq("role_code", "CASHIER")
+    .eq("is_active", true)
+    .order("full_name");
+
+  if (error) {
+    throw new Error("Gagal memuat daftar kasir.");
+  }
+
+  return ((data ?? []) as Array<Record<string, unknown>>)
+    .map((row) => {
+      const userId = typeof row.user_id === "string" ? row.user_id : "";
+      const rawName = typeof row.full_name === "string" ? row.full_name : "";
+      return { userId, fullName: rawName.trim() || "Kasir" };
+    })
+    .filter((row) => row.userId !== "");
+}
+
 export async function fetchOwnProfile(userId: string): Promise<AppProfile> {
   const { data, error } = await supabase
     .from("profiles")

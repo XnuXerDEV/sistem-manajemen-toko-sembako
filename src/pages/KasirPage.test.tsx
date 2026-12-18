@@ -35,6 +35,10 @@ vi.mock("../components/connectionContext", () => ({
   useConnectionIndicator: vi.fn(),
 }));
 
+vi.mock("./PosPage", () => ({
+  PosPage: () => <div data-testid="pos-page" />,
+}));
+
 const mockedValidate = vi.mocked(validateCashierSession);
 const mockedOpen = vi.mocked(openCashierSession);
 const mockedUseConnectionIndicator = vi.mocked(useConnectionIndicator);
