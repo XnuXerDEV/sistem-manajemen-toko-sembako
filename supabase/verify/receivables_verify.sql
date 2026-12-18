@@ -265,8 +265,9 @@ GRANT EXECUTE ON FUNCTION pg_temp.rv_appr_ref(UUID) TO authenticated;
 -- ---------------------------------------------------------------------------
 -- 1-2. Struktur tabel baru.
 -- ---------------------------------------------------------------------------
-SELECT pg_temp.catat(1, 'Struktur receivables: 8 kolom, PK, unique sale_id, 3 FK, CHECK, indeks',
-  'kolom=8 notnull=8 pk=1 uniq_sale=1 fk=3 check>=4 idx_customer=1 idx_status=1',
+-- Diperbarui pada 8a: receivables bertambah kolom returned_total (9 kolom).
+SELECT pg_temp.catat(1, 'Struktur receivables: 9 kolom, PK, unique sale_id, 3 FK, CHECK, indeks',
+  'kolom=9 notnull=9 pk=1 uniq_sale=1 fk=3 check>=5 idx_customer=1 idx_status=1',
   q.aktual, q.ok)
 FROM (
   SELECT format('kolom=%s notnull=%s pk=%s uniq_sale=%s fk=%s check=%s idx_customer=%s idx_status=%s',
@@ -290,9 +291,9 @@ FROM (
       WHERE schemaname = 'public' AND tablename = 'receivables'
         AND indexdef LIKE '%(status)%')) AS aktual,
     (SELECT count(*) FROM information_schema.columns
-      WHERE table_schema = 'public' AND table_name = 'receivables') = 8
+      WHERE table_schema = 'public' AND table_name = 'receivables') = 9
     AND (SELECT count(*) FROM information_schema.columns
-      WHERE table_schema = 'public' AND table_name = 'receivables' AND is_nullable = 'NO') = 8
+      WHERE table_schema = 'public' AND table_name = 'receivables' AND is_nullable = 'NO') = 9
     AND (SELECT count(*) FROM pg_constraint
       WHERE conrelid = 'public.receivables'::REGCLASS AND contype = 'p') = 1
     AND (SELECT count(*) FROM pg_constraint
@@ -301,7 +302,7 @@ FROM (
     AND (SELECT count(*) FROM pg_constraint
       WHERE conrelid = 'public.receivables'::REGCLASS AND contype = 'f') = 3
     AND (SELECT count(*) FROM pg_constraint
-      WHERE conrelid = 'public.receivables'::REGCLASS AND contype = 'c') >= 4
+      WHERE conrelid = 'public.receivables'::REGCLASS AND contype = 'c') >= 5
     AND (SELECT count(*) FROM pg_indexes
       WHERE schemaname = 'public' AND tablename = 'receivables'
         AND indexdef LIKE '%(customer_id, created_at, id)%') = 1
