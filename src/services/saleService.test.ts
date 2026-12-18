@@ -265,14 +265,95 @@ describe("saleService", () => {
       },
       p_approvals: {
         discount_approval_id: "appr-disc",
-        below_cost_approval_id: null,
       },
       p_idempotency_key: "key-1",
       p_cashier_session_id: "cs-1",
       p_epoch: "3",
     });
+    const sent = mocks.rpc.mock.calls[0][1];
+    expect(sent.p_approvals).not.toHaveProperty("below_cost_approval_id");
     expect(saved.saleId).toBe("sale-1");
     expect(saved.changeGiven).toBe("2500");
+  });
+
+  it("sale_create tanpa approval mengirim p_approvals objek kosong", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: {
+        ok: true,
+        data: {
+          sale_id: "sale-1",
+          sale_number: "SAL-202612-014",
+          sold_at: "2026-12-16T02:22:00Z",
+          total_exact: 12300,
+          rounding_amount: 200,
+          total_final: 12500,
+          cash_received: 10000,
+          cash_due: 7500,
+          change_given: 2500,
+          qris_amount: 5000,
+          transfer_amount: 0,
+          credit_amount: 0,
+          lines: [],
+          idempotency_key: "key-1",
+        },
+      },
+      error: null,
+    });
+
+    await saleCreate({
+      lines: [],
+      customerId: null,
+      payment: { cashReceived: "10000", qris: "5000", transfer: "0", credit: "0" },
+      approvals: { discountApprovalId: null, belowCostApprovalId: null },
+      idempotencyKey: "key-1",
+    });
+
+    const sent = mocks.rpc.mock.calls[0][1];
+    expect(sent.p_approvals).toEqual({});
+    expect(sent.p_approvals).not.toHaveProperty("discount_approval_id");
+    expect(sent.p_approvals).not.toHaveProperty("below_cost_approval_id");
+  });
+
+  it("sale_create dengan kedua approval mengirim kedua kunci", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: {
+        ok: true,
+        data: {
+          sale_id: "sale-1",
+          sale_number: "SAL-202612-014",
+          sold_at: "2026-12-16T02:22:00Z",
+          total_exact: 12300,
+          rounding_amount: 200,
+          total_final: 12500,
+          cash_received: 10000,
+          cash_due: 7500,
+          change_given: 2500,
+          qris_amount: 5000,
+          transfer_amount: 0,
+          credit_amount: 0,
+          lines: [],
+          idempotency_key: "key-1",
+        },
+      },
+      error: null,
+    });
+
+    await saleCreate({
+      lines: [],
+      customerId: null,
+      payment: { cashReceived: "10000", qris: "5000", transfer: "0", credit: "0" },
+      approvals: {
+        discountApprovalId: "appr-disc",
+        belowCostApprovalId: "appr-cost",
+      },
+      idempotencyKey: "key-1",
+    });
+
+    const sent = mocks.rpc.mock.calls[0][1];
+    expect(sent.p_approvals).toEqual({
+      discount_approval_id: "appr-disc",
+      below_cost_approval_id: "appr-cost",
+    });
   });
 
   it("meneruskan details issues & payment_issue pada galat SAL01", async () => {

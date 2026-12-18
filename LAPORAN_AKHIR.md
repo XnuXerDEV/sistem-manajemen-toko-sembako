@@ -1,3 +1,23 @@
+## 2026-12-18 14:20 WIB — Perbaikan 7e-2 tahap 2: fokus kolom diskon & `p_approvals` tanpa nilai `null` (HANYA frontend)
+- Agen: DeepSeek V4.1 Flash Free via OpenCode
+- Cabang & commit terakhir: agent/31-ui-pos-7e2 @ 1e203ff (perubahan tugas ini BELUM di-commit/di-push; 4 file `src/` berubah, tanpa migration/SQL, tanpa PR/merge/`db push`)
+- Penyebab & perbaikan:
+  - `saleCreate` mengirim `p_approvals: { discount_approval_id: <id|null>, below_cost_approval_id: <id|null> }`. Server memeriksa `p_approvals ? 'discount_approval_id' AND p_approvals -> 'discount_approval_id' IS NOT NULL`, sehingga JSON `null` dianggap ada lalu ditolak `discount_approval_id tidak valid.`/`below_cost_approval_id tidak valid.`. Diperbaiki di `src/services/saleService.ts`: objek `p_approvals` dibangun kondisional hanya dari nilai string tidak kosong; tanpa approval mengirim `{}`, hanya diskon mengirim `{ discount_approval_id }`, keduanya mengirim kedua kunci. Nilai approval pada signature idempotensi di POS tidak diubah (semantik tetap).
+  - Kolom diskon sebelumnya hanya dirender bila `previewLine?.priceSource === "NORMAL"`, sedangkan `previewLine` berasal dari `effectivePreview` yang menjadi `null` selama pratinjau baru dihitung (debounce 400 ms). Akibatnya input ter-unmount/remount dan fokus hilang setiap ketikan. Di `src/pages/PosPage.tsx` ditambahkan state `lastPreview` (hasil pratinjau valid terakhir) dan `displayPreview = effectivePreview ?? lastPreview` untuk sumber harga/ringkasan selama "Menghitung…". Kolom diskon tetap ter-mount selama `line.discountOpen` bila belum ada pratinjau atau pratinjau terakhir masih NORMAL; bila respons valid terbaru memastikan `priceSource` bukan NORMAL, kolom disembunyikan dan `discountAmount` baris dikosongkan (`discountOpen` ditutup). Tombol Simpan/`canPay` tetap hanya memakai `effectivePreview` yang cocok signature, jadi tetap nonaktif selama pratinjau dihitung ulang.
+  - Audit payload RPC JSONB di `src/services/*.ts`: satu-satunya kunci opsional bernilai `null` di dalam objek adalah `saleCreate.p_approvals`; `p_payment`/`p_customer_id` tingkat atas yang `null` memang parameter nullable dan tidak diubah, sedangkan objek baris (`p_lines`, `p_items`) memakai kunci kondisional.
+- Tes (bertambah 6: 419 → 425):
+  - `saleService.test.ts`: cek objek yang benar-benar dikirim ke mock `supabase.rpc` — tanpa approval `p_approvals` `{}`, hanya diskon hanya `discount_approval_id` (tanpa `below_cost_approval_id`), keduanya mengirim kedua kunci.
+  - `PosPage.test.tsx`: `userEvent.type` berurutan `"1","5","0","0"` dengan `salePreview` tertunda; elemen input tetap referensi yang sama, tetap `document.activeElement`, nilai akhir `"1500"`, tanpa klik ulang. Ditambah tes kolom diskon disembunyikan/dikosongkan saat harga terbaru bukan NORMAL, tes simpan tanpa diskon mengirim `approvals` kosong, dan tes diskon ber-approval hanya mengisi `discountApprovalId`.
+- Bukti verifikasi (angka asli):
+  - `npx tsc --noEmit`: exit 0.
+  - `npx vitest run` penuh DUA putaran terakhir: masing-masing **66 file lulus, 425 tes lulus, 0 gagal** (220,40 dtk dan 255,65 dtk). Dua putaran sebelumnya sempat gagal 1 tes tidak terkait (`AuthenticatedRoutes`/`ProductsPage`) karena timeout 1 dtk di bawah beban mesin; masing-masing lulus saat dijalankan sendiri, dan dua putaran penuh terakhir lulus penuh.
+  - `npm run build`: berhasil (`built in 8.57s`); entry `dist/assets/index-BMgFuUQr.js` **263,53 kB (gzip 84,17 kB)** — di bawah 500 kB.
+  - `git diff --check`: exit 0 tanpa kesalahan whitespace.
+  - `git grep -nE "eyJ|sb_secret|service_role|postgres://|PGPASSWORD" -- src`: **0 temuan** (exit 1 karena tidak ada baris cocok).
+- Kejujuran & batasan:
+  - Semua tes memakai layanan Supabase di-mock (Vitest + jsdom); **belum diuji terhadap database Supabase nyata atau browser nyata**. Tidak ada perubahan migration/SQL/server, tidak ada `.env`, keranjang tetap hanya di state React.
+  - Perubahan tugas ini **belum di-commit dan belum di-push**; menunggu izin pemilik. Tidak ada PR/merge/`db push`.
+
 ## 2026-12-18 10:35 WIB — Perbaikan 7e-2: `sale_preview` tanpa `total_final` tingkat atas saat payment dikirim (HANYA frontend)
 - Agen: DeepSeek V4.1 Flash Free via OpenCode
 - Cabang & commit terakhir: agent/31-ui-pos-7e2 @ sudah di-commit dan di-push di atas commit 858db91 (tanpa migration/SQL, tanpa PR/merge/`db push`)

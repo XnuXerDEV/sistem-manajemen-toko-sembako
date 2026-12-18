@@ -373,6 +373,19 @@ export interface SaleCreateResult {
 export async function saleCreate(
   input: SaleCreateInput,
 ): Promise<SaleCreateResult> {
+  const pApprovals: Record<string, string> = {};
+  if (
+    typeof input.approvals.discountApprovalId === "string" &&
+    input.approvals.discountApprovalId !== ""
+  ) {
+    pApprovals.discount_approval_id = input.approvals.discountApprovalId;
+  }
+  if (
+    typeof input.approvals.belowCostApprovalId === "string" &&
+    input.approvals.belowCostApprovalId !== ""
+  ) {
+    pApprovals.below_cost_approval_id = input.approvals.belowCostApprovalId;
+  }
   const { data, error } = await supabase.rpc("sale_create", {
     p_lines: input.lines.map((line) => ({
       product_id: line.productId,
@@ -391,10 +404,7 @@ export async function saleCreate(
       transfer: rpcMoneyNumber(input.payment.transfer, "transfer"),
       credit: rpcMoneyNumber(input.payment.credit, "credit"),
     },
-    p_approvals: {
-      discount_approval_id: input.approvals.discountApprovalId,
-      below_cost_approval_id: input.approvals.belowCostApprovalId,
-    },
+    p_approvals: pApprovals,
     p_idempotency_key: input.idempotencyKey,
     ...cashierArgs(input.cashierSession),
   });

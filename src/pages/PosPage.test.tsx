@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { CashierSessionProvider } from "../components/CashierSessionContext";
@@ -899,6 +900,144 @@ describe("PosPage", () => {
     expect(
       await screen.findByRole("heading", { name: "Transaksi Tersimpan" }),
     ).toBeInTheDocument();
+  });
+
+  it("mempertahankan input diskon yang sama dan fokusnya saat pratinjau tertunda", async () => {
+    const user = userEvent.setup();
+    mocks.salePreview
+      .mockResolvedValueOnce(makePreview())
+      .mockImplementation(() => new Promise<SalePreviewResult>(() => {}));
+    renderPos();
+    await addBeras();
+    const diskonButton = await screen.findByRole(
+      "button",
+      { name: "Beri Diskon" },
+      { timeout: 4000 },
+    );
+    await user.click(diskonButton);
+    const input = screen.getByLabelText("Diskon (Rp) Beras Pandan Wangi");
+    await user.click(input);
+    await user.clear(input);
+    for (const digit of ["1", "5", "0", "0"]) {
+      await user.type(input, digit, { skipClick: true });
+      expect(
+        screen.getByLabelText("Diskon (Rp) Beras Pandan Wangi"),
+      ).toBe(input);
+      expect(document.activeElement).toBe(input);
+    }
+    expect(input).toHaveValue("1500");
+  });
+
+  it("menyembunyikan dan mengosongkan diskon saat harga terbaru bukan NORMAL", async () => {
+    mocks.salePreview.mockImplementation(
+      (request: {
+        lines: Array<{
+          productId: string;
+          discountAmount: string;
+          useWholesale: boolean;
+        }>;
+      }) =>
+        Promise.resolve(
+          makePreview({
+            lines: request.lines.map((line) => ({
+              ...BASE_LINE,
+              productId: line.productId,
+              priceSource: line.useWholesale ? "WHOLESALE" : "NORMAL",
+              discountAmount: line.discountAmount,
+            })),
+            approvalsRequired: [],
+          }),
+        ),
+    );
+    renderPos();
+    await addBeras();
+    const diskonButton = await screen.findByRole(
+      "button",
+      { name: "Beri Diskon" },
+      { timeout: 4000 },
+    );
+    fireEvent.click(diskonButton);
+    fireEvent.change(
+      screen.getByLabelText("Diskon (Rp) Beras Pandan Wangi"),
+      { target: { value: "1500" } },
+    );
+    await waitFor(
+      () =>
+        expect(mocks.salePreview).toHaveBeenCalledWith(
+          expect.objectContaining({
+            lines: [expect.objectContaining({ discountAmount: "1500" })],
+          }),
+        ),
+      { timeout: 4000 },
+    );
+    fireEvent.click(screen.getByLabelText("Pakai harga grosir"));
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByLabelText("Diskon (Rp) Beras Pandan Wangi"),
+        ).not.toBeInTheDocument(),
+      { timeout: 4000 },
+    );
+    await waitFor(
+      () =>
+        expect(mocks.salePreview).toHaveBeenCalledWith(
+          expect.objectContaining({
+            lines: [
+              expect.objectContaining({
+                discountAmount: "0",
+                useWholesale: true,
+              }),
+            ],
+          }),
+        ),
+      { timeout: 4000 },
+    );
+  });
+
+  it("menyimpan tanpa diskon memanggil saleCreate dengan approvals kosong", async () => {
+    renderPos();
+    await addBeras();
+    await openConfirmAndApprove();
+    await waitFor(() => expect(mocks.saleCreate).toHaveBeenCalledTimes(1));
+    expect(mocks.saleCreate.mock.calls[0][0].approvals).toEqual({
+      discountApprovalId: null,
+      belowCostApprovalId: null,
+    });
+  });
+
+  it("mengirim hanya discountApprovalId saat diskon membutuhkan persetujuan", async () => {
+    const approval: SaleApprovalRequired = {
+      action: "DISCOUNT",
+      subject: { product_id: "p-1", discount_amount: 1500 },
+      amount: "1500",
+    };
+    mocks.salePreview.mockResolvedValue(
+      makePreview({
+        lines: [{ ...BASE_LINE, priceSource: "NORMAL" }],
+        approvalsRequired: [approval],
+      }),
+    );
+    renderPos();
+    await addBeras();
+    const diskonButton = await screen.findByRole(
+      "button",
+      { name: "Beri Diskon" },
+      { timeout: 4000 },
+    );
+    fireEvent.click(diskonButton);
+    fireEvent.change(
+      screen.getByLabelText("Diskon (Rp) Beras Pandan Wangi"),
+      { target: { value: "1500" } },
+    );
+    await openConfirmAndApprove();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Setujui Persetujuan" }),
+    );
+    await waitFor(() => expect(mocks.saleCreate).toHaveBeenCalledTimes(1));
+    expect(mocks.saleCreate.mock.calls[0][0].approvals).toEqual({
+      discountApprovalId: "apr-1",
+      belowCostApprovalId: null,
+    });
   });
 
   it("menangani SAL03 dan STK02 dengan memicu pratinjau ulang", async () => {

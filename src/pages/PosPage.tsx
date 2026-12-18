@@ -266,6 +266,9 @@ export function PosPage() {
     signature: string;
     result: SalePreviewResult;
   } | null>(null);
+  const [lastPreview, setLastPreview] = useState<SalePreviewResult | null>(
+    null,
+  );
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewReloadTick, setPreviewReloadTick] = useState(0);
@@ -544,6 +547,7 @@ export function PosPage() {
     let cancelled = false;
     if (lines.length === 0 || hasInvalidQuantity) {
       setPreviewState(null);
+      setLastPreview(null);
       setPreviewLoading(false);
       setPreviewError(null);
       return;
@@ -556,11 +560,33 @@ export function PosPage() {
         .then((result) => {
           if (cancelled || sequence !== previewSeqRef.current) return;
           setPreviewState({ signature: previewSignature, result });
+          setLastPreview(result);
           setSubmitIssues([]);
+          const nonNormalProductIds = new Set(
+            result.lines
+              .filter((line) => line.priceSource !== "NORMAL")
+              .map((line) => line.productId),
+          );
+          if (nonNormalProductIds.size > 0) {
+            setLines((current) => {
+              const needsReset = current.some(
+                (line) =>
+                  nonNormalProductIds.has(line.productId) &&
+                  (line.discountAmount !== "0" || line.discountOpen),
+              );
+              if (!needsReset) return current;
+              return current.map((line) =>
+                nonNormalProductIds.has(line.productId)
+                  ? { ...line, discountAmount: "0", discountOpen: false }
+                  : line,
+              );
+            });
+          }
         })
         .catch((cause: unknown) => {
           if (cancelled || sequence !== previewSeqRef.current) return;
           setPreviewState(null);
+          setLastPreview(null);
           if (handleSessionError(cause)) {
             setSessionNotice(
               "Sesi kasir berakhir. Transaksi BELUM tersimpan.",
@@ -594,17 +620,18 @@ export function PosPage() {
     previewState && previewState.signature === previewSignature
       ? previewState.result
       : null;
+  const displayPreview = effectivePreview ?? lastPreview;
 
   const previewLineByProduct = useMemo(() => {
     const map = new Map<
       string,
       SalePreviewResult["lines"][number]
     >();
-    for (const line of effectivePreview?.lines ?? []) {
+    for (const line of displayPreview?.lines ?? []) {
       map.set(line.productId, line);
     }
     return map;
-  }, [effectivePreview]);
+  }, [displayPreview]);
 
   const hasBelowCost =
     effectivePreview?.lines.some((line) => line.belowCost === true) ?? false;
@@ -785,6 +812,7 @@ export function PosPage() {
       setSelectedCustomer(null);
       setReceivableBanner(null);
       setPreviewState(null);
+      setLastPreview(null);
       setPreviewError(null);
       setSubmitError(null);
       setSubmitErrorCode(null);
@@ -1006,6 +1034,7 @@ export function PosPage() {
     setSubmitRetryable(false);
     setSubmitIssues([]);
     setPreviewState(null);
+    setLastPreview(null);
     setPreviewError(null);
     setLines([]);
     setMode("CASH");
@@ -1152,7 +1181,7 @@ export function PosPage() {
     );
   }
 
-  const payment = effectivePreview?.payment ?? null;
+  const payment = displayPreview?.payment ?? null;
   const confirmPayment = effectivePreview?.payment ?? null;
 
   return (
@@ -1620,7 +1649,8 @@ export function PosPage() {
                       </div>
 
                       {line.discountOpen &&
-                      previewLine?.priceSource === "NORMAL" ? (
+                      (previewLine === undefined ||
+                        previewLine.priceSource === "NORMAL") ? (
                         <TextField
                           label={`Diskon (Rp) ${line.productName}`}
                           value={line.discountAmount}
@@ -1783,7 +1813,7 @@ export function PosPage() {
               )}
             </div>
 
-            {effectivePreview && payment ? (
+            {displayPreview && payment ? (
               <div
                 aria-label="Ringkasan pembayaran"
                 className="space-y-2 rounded-sm border border-outline-variant bg-surface-container-low p-3 text-sm"
@@ -1792,13 +1822,13 @@ export function PosPage() {
                   <div className="flex justify-between gap-2">
                     <dt className="text-on-surface-variant">Subtotal</dt>
                     <dd className="tabular-nums text-on-surface">
-                      {formatRupiah(effectivePreview.subtotal)}
+                      {formatRupiah(displayPreview.subtotal)}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-on-surface-variant">Diskon</dt>
                     <dd className="tabular-nums text-on-surface">
-                      -{formatRupiah(effectivePreview.discountTotal)}
+                      -{formatRupiah(displayPreview.discountTotal)}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
@@ -1806,7 +1836,7 @@ export function PosPage() {
                       Total sebelum pembulatan
                     </dt>
                     <dd className="tabular-nums text-on-surface">
-                      {formatRupiah(effectivePreview.totalExact)}
+                      {formatRupiah(displayPreview.totalExact)}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
