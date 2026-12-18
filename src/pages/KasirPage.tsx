@@ -12,6 +12,7 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { formatDateTimeWIB } from "../utils/formatters";
+import { PosPage } from "./PosPage";
 import { useCashierSession } from "../components/CashierSessionContext";
 
 /**
@@ -200,21 +201,7 @@ export function KasirPage() {
         </div>
       </Card>
 
-      {error ? (
-        <div
-          role="alert"
-          className="rounded-sm border border-error/30 bg-error-container p-3 text-sm text-on-error-container"
-        >
-          {error}
-        </div>
-      ) : null}
-
-      <Card>
-        <h2 className="text-lg font-semibold text-on-surface">Informasi POS</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-on-surface-variant">
-          Fitur kasir (POS) akan tersedia setelah modul produk dan stok selesai.
-        </p>
-      </Card>
+      <PosPage />
     </div>
   );
 }

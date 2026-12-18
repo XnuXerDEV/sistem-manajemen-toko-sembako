@@ -101,6 +101,12 @@ const AturPinPage = lazy(async () => ({
 const ResetPinPage = lazy(async () => ({
   default: (await import("../pages/ResetPinPage")).ResetPinPage,
 }));
+const SalesHistoryPage = lazy(async () => ({
+  default: (await import("../pages/SalesHistoryPage")).SalesHistoryPage,
+}));
+const SaleDetailPage = lazy(async () => ({
+  default: (await import("../pages/SaleDetailPage")).SaleDetailPage,
+}));
 
 export function AuthenticatedRoutes() {
   return (
@@ -121,6 +127,22 @@ export function AuthenticatedRoutes() {
             element={
               <RoleRoute allow={getMenuItem("cashier").roles}>
                 <KasirPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/penjualan"
+            element={
+              <RoleRoute allow={getMenuItem("cashier").roles}>
+                <SalesHistoryPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/penjualan/:saleId"
+            element={
+              <RoleRoute allow={getMenuItem("cashier").roles}>
+                <SaleDetailPage />
               </RoleRoute>
             }
           />
