@@ -800,7 +800,7 @@ DO $guard3$
 DECLARE v_blocked BOOLEAN := false;
 BEGIN
   BEGIN
-    TRUNCATE public.stock_movements;
+    TRUNCATE public.stock_movements CASCADE;
   EXCEPTION WHEN insufficient_privilege THEN v_blocked := true;
   END;
   PERFORM pg_temp.catat(63, 'TRUNCATE stock_movements ditolak', 'append-only', v_blocked, v_blocked);
