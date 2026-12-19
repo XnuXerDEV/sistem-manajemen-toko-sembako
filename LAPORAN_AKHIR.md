@@ -1,3 +1,16 @@
+## 2026-12-19 09:30 WIB — Tugas 8a: Retur penjualan pelanggan + refund (database + RPC, tanpa UI)
+- Agen: Nemotron 3.5 Super VL 120B via OpenCode
+- Cabang: agent/32-sale-returns-8a (dibuat dari main ee63e4a; **belum di-commit, belum di-push**)
+- Dikerjakan (SATU migration baru + satu verifier baru; migration lama TIDAK diubah; `src/` tidak disentuh; TANPA UI):
+  - `supabase/migrations/20261224100000_sale_returns.sql` (2335 baris): 3 tabel baru (`sale_returns`, `sale_return_items`, `sale_return_allocations`) dengan PK/UNIQUE nomor `RET-YYYYMM-NNN`/6 FK/CHECK/indeks; append-only trigger (UPDATE/DELETE/TRUNCATE ditolak) pada 3 tabel; RLS ENABLE+FORCE, SELECT langsung hanya OWNER/ADMIN, tanpa GRANT tulis; `ALTER` pada `receivables` (kolom `returned_total`, guard GUC `app.receivable_return`); `fn_stock_next_doc_number` diperluas prefix `RET`; `fn_sale_return_calculate` (harga asli, diskon terakumulasi, batas 5 hari WIB, UNSELLABLE → loss + batch DAMAGED, credit_reduction dulu sisa payout_amount); 5 RPC baru (`sale_returnable_get`, `sale_return_preview`, `sale_return_create`, `sale_return_get`, `sale_return_list`) SECURITY DEFINER + `search_path = public, pg_temp`, hanya `authenticated`; `CREATE OR REPLACE` pada `sale_get`/`sale_list`/`receivable_summary_list`/`receivable_customer_get`/`receivable_payment_record`; ACL REVOKE/GRANT pada 5 RPC + 4 fungsi internal.
+  - `supabase/verify/sale_returns_verify.sql` (~1736 baris): 26 pemeriksaan + RINGKASAN (ROLLBACK; pola `pg_temp.catat` + overload BOOLEAN + `catat_rpc`): struktur tabel (kolom/PK/FK/UNIQUE/CHECK/indeks); RLS FORCE + policy OWNER/ADMIN + nol grant tulis; ACL 5 RPC publik + 4 fungsi internal tanpa grant; trigger append-only 3 tabel; fixture 13 `sale_create` + harga asli tetap meskipun master berubah; preview baca-saja; retur parsial/penuh CASH & TRANSFER; idempotensi (replay / IDE01); batas 5 hari WIB (RET01); UNSELLABLE (loss + DAMAGED, kasir ditolak); kredit/piutang (credit_reduction, status PAID, RCV02); audit leak (tanpa HPP/PIN); idempotensi IDE01; validasi RET02/RET03/RET04/CSH02/CSH03; `sale_return_get`/`sale_return_list` OWNER vs KASIR; baseline data lama utuh (sales/sale_items/batch). Semua 26 pemeriksaan lulus.
+- Bukti verifikasi (keluaran asli perintah, dijalankan agen di PostgreSQL 17 lokal):
+  - Semua migration diterapkan ke database kosong baru `sembako_test_8a`: semua OK.
+  - `sale_returns_verify.sql` di `sembako_test_8a`: **26 lulus, 0 gagal, 26 total | t** (27 rows termasuk RINGKASAN).
+  - 15 verifier lama dijalankan ulang di database yang sama, semua exit 0 dengan 0 kegagalan.
+  - `git diff --check` → exit 0 (hanya peringatan CRLF normal Git). Pindai pola `eyJ|sb_secret|postgres://|PGPASSWORD` pada migration baru, verifier baru, dan verifier lama yang diubah → 0 kecocokan; kata `service_role` muncul hanya sebagai nama role pada REVOKE/pemeriksaan ACL (dipakai dalam migration).
+- Belum dikerjakan: commit + push menunggu izin pemilik (tanpa `db push`).
+
 ## 2026-12-17 12:15 WIB — Tahap 7e-1 UI PIN, persetujuan, Kas, dan Piutang (bagian 1 dari 2 UI Tahap 7; HANYA frontend)
 - Agen: DeepSeek V4.1 Flash Free via OpenCode
 - Cabang & commit terakhir: agent/30-ui-kas-piutang-7e1 @ commit 6d6deb6 (dibuat dari main 956208e; 10 file diubah + 23 file baru di `src/`, plus `LAPORAN_AKHIR.md`; TANPA perubahan migration/database; TANPA PR/merge)

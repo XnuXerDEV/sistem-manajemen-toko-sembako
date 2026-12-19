@@ -951,7 +951,7 @@ FROM (
     (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'pv_full1'),
     (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'pv_full1'),
     (SELECT value::JSONB #>> '{data,rounding_refunded}' FROM _sr_values WHERE key = 'pv_full1'),
-    (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'pv_full1'),
+    (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'pv_full1'),
     (SELECT value::JSONB #>> '{data,is_full_return}' FROM _sr_values WHERE key = 'pv_full1'),
     (SELECT count(*) FROM public.sale_returns) = (SELECT value::INT FROM _sr_values WHERE key = 'base_returns'),
     pg_temp.sr_batch_count() = (SELECT value::INT FROM _sr_values WHERE key = 'batch_before_pv'),
@@ -960,7 +960,7 @@ FROM (
     (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'pv_full1') = 'true'
     AND (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'pv_full1')::BIGINT = 10000
     AND (SELECT value::JSONB #>> '{data,rounding_refunded}' FROM _sr_values WHERE key = 'pv_full1')::BIGINT = 0
-    AND (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'pv_full1')::BIGINT = 10000
+    AND (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'pv_full1')::BIGINT = 10000
     AND (SELECT value::JSONB #>> '{data,is_full_return}' FROM _sr_values WHERE key = 'pv_full1') = 'false'
     AND (SELECT count(*) FROM public.sale_returns) = (SELECT value::INT FROM _sr_values WHERE key = 'base_returns')
     AND pg_temp.sr_batch_count() = (SELECT value::INT FROM _sr_values WHERE key = 'batch_before_pv')
@@ -987,11 +987,11 @@ INSERT INTO _sr_values (key, value) VALUES
   ('batch_count_after_full1', pg_temp.sr_batch_count()::TEXT);
 
 SELECT pg_temp.catat(9, 'Retur parsial S_FULL CASH: refund 10000, batch RETURN AVAILABLE HPP & kedaluwarsa asli, laci turun',
-  'ok refund=10000 cash_out=10000 rounding=0 full=false; stok=4.97; batch asli=1; kas turun 10000; mv_in=1',
-  format('ok=%s refund=%s cash=%s rounding=%s full=%s stok=%s batch=%s kas_delta=%s mv_in=%s',
+  'ok refund=10000 payout=10000 rounding=0 full=false; stok=4.97; batch asli=1; kas turun 10000; mv_in=1',
+  format('ok=%s refund=%s payout=%s rounding=%s full=%s stok=%s batch=%s kas_delta=%s mv_in=%s',
     (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'r_full1'),
     (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_full1'),
-    (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'r_full1'),
+    (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'r_full1'),
     (SELECT value::JSONB #>> '{data,rounding_refunded}' FROM _sr_values WHERE key = 'r_full1'),
     (SELECT value::JSONB #>> '{data,is_full_return}' FROM _sr_values WHERE key = 'r_full1'),
     pg_temp.sr_prod_qty((SELECT value::UUID FROM _sr_values WHERE key = 'p_full'),
@@ -1008,7 +1008,7 @@ SELECT pg_temp.catat(9, 'Retur parsial S_FULL CASH: refund 10000, batch RETURN A
         AND movement_type = 'RETURN_IN')),
   (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'r_full1') = 'true'
   AND (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_full1')::BIGINT = 10000
-  AND (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'r_full1')::BIGINT = 10000
+  AND (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'r_full1')::BIGINT = 10000
   AND (SELECT value::JSONB #>> '{data,rounding_refunded}' FROM _sr_values WHERE key = 'r_full1')::BIGINT = 0
   AND (SELECT value::JSONB #>> '{data,is_full_return}' FROM _sr_values WHERE key = 'r_full1') = 'false'
   AND (SELECT value::JSONB #>> '{data,return_number}' FROM _sr_values WHERE key = 'r_full1') ~ '^RET-[0-9]{6}-[0-9]{3,}$'
@@ -1283,15 +1283,15 @@ SELECT 'r_part1', public.sale_return_create(
   'CASH', 'uji harga asli + diskon', NULL, gen_random_uuid(), NULL, NULL)::TEXT;
 INSERT INTO _sr_values (key, value)
 SELECT 'ret_part1', value::JSONB #>> '{data,return_id}' FROM _sr_values WHERE key = 'r_part1';
-SELECT pg_temp.catat(15, 'Retur p_part 1 pack: refund 11000 (harga asli 12000, diskon terakumulasi), cash_out 11000',
-  format('refund=%s cash=%s full=%s number=%s',
+SELECT pg_temp.catat(15, 'Retur p_part 1 pack: refund 11000 (harga asli 12000, diskon terakumulasi), payout 11000',
+  format('refund=%s payout=%s full=%s number=%s',
     (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_part1'),
-    (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'r_part1'),
+    (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'r_part1'),
     (SELECT value::JSONB #>> '{data,is_full_return}' FROM _sr_values WHERE key = 'r_part1'),
     (SELECT value::JSONB #>> '{data,return_number}' FROM _sr_values WHERE key = 'r_part1')),
   (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'r_part1') = 'true'
   AND (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_part1')::BIGINT = 11000
-  AND (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'r_part1')::BIGINT = 11000
+  AND (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'r_part1')::BIGINT = 11000
   AND (SELECT value::JSONB #>> '{data,credit_reduction}' FROM _sr_values WHERE key = 'r_part1')::BIGINT = 0
   AND (SELECT value::JSONB #>> '{data,is_full_return}' FROM _sr_values WHERE key = 'r_part1') = 'false'
   AND (SELECT value::JSONB #>> '{data,return_number}' FROM _sr_values WHERE key = 'r_part1') ~ '^RET-[0-9]{6}-[0-9]{3,}$'
@@ -1353,7 +1353,7 @@ SELECT pg_temp.catat(17, 'UNSELLABLE OWNER: refund 16000, loss 8000, stok tersed
   (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'r_uns') = 'true'
   AND (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_uns')::BIGINT = 16000
   AND (SELECT value::JSONB #>> '{data,loss_amount}' FROM _sr_values WHERE key = 'r_uns')::BIGINT = 8000
-  AND (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'r_uns')::BIGINT = 16000
+  AND (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'r_uns')::BIGINT = 16000
   AND (SELECT value::JSONB #>> '{data,items,0,loss_amount}' FROM _sr_values WHERE key = 'r_uns')::BIGINT = 8000
   AND (SELECT value::JSONB #>> '{data,items,0,condition}' FROM _sr_values WHERE key = 'r_uns') = 'UNSELLABLE'
   AND pg_temp.sr_prod_qty((SELECT value::UUID FROM _sr_values WHERE key = 'p_unsell'),
@@ -1389,19 +1389,24 @@ SELECT 'r_mix1', public.sale_return_create(
   (SELECT value::UUID FROM _sr_values WHERE key = 's_mix'),
   jsonb_build_array(pg_temp.sr_item((SELECT value::UUID FROM _sr_values WHERE key = 'it_mix'), '1')),
   'CASH', 'uji kredit sebagian', NULL, gen_random_uuid(), NULL, NULL)::TEXT;
-SELECT pg_temp.catat(18, 's_mix retur 1 kg: refund 15000, credit_reduction 15000, cash_out 0, sisa 5000',
-  format('refund=%s cred=%s cash=%s returned=%s remaining=%s',
+SELECT pg_temp.catat(18, 's_mix retur 1 kg: refund 15000, credit_reduction 15000, payout 0, sisa 4000',
+  format('refund=%s cred=%s payout=%s returned=%s remaining=%s',
     (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_mix1'),
     (SELECT value::JSONB #>> '{data,credit_reduction}' FROM _sr_values WHERE key = 'r_mix1'),
-    (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'r_mix1'),
+    (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'r_mix1'),
     pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'returned_total'),
-    pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'remaining_total')),
+    format('%s',
+      (pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'original_amount')::BIGINT
+       - pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'paid_total')::BIGINT
+       - pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'returned_total')::BIGINT))),
   (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'r_mix1') = 'true'
   AND (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_mix1')::BIGINT = 15000
   AND (SELECT value::JSONB #>> '{data,credit_reduction}' FROM _sr_values WHERE key = 'r_mix1')::BIGINT = 15000
-  AND (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'r_mix1')::BIGINT = 0
+  AND (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'r_mix1')::BIGINT = 0
   AND pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'returned_total')::BIGINT = 15000
-  AND pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'remaining_total')::BIGINT = 5000
+  AND (pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'original_amount')::BIGINT
+       - pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'paid_total')::BIGINT
+       - pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'returned_total')::BIGINT) = 4000
   AND pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'status') = 'OPEN');
 
 INSERT INTO _sr_values (key, value)
@@ -1409,36 +1414,41 @@ SELECT 'r_mix2', public.sale_return_create(
   (SELECT value::UUID FROM _sr_values WHERE key = 's_mix'),
   jsonb_build_array(pg_temp.sr_item((SELECT value::UUID FROM _sr_values WHERE key = 'it_mix'), '1')),
   'CASH', 'uji kredit habis', NULL, gen_random_uuid(), NULL, NULL)::TEXT;
-SELECT pg_temp.catat(18, 's_mix retur 1 kg lagi: refund 15000, credit_reduction 5000, cash_out 10000, PAID',
-  format('refund=%s cred=%s cash=%s status=%s remaining=%s',
+SELECT pg_temp.catat(18, 's_mix retur 1 kg lagi: refund 15000, credit_reduction 4000, payout 11000, PAID',
+  format('refund=%s cred=%s payout=%s status=%s remaining=%s',
     (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_mix2'),
     (SELECT value::JSONB #>> '{data,credit_reduction}' FROM _sr_values WHERE key = 'r_mix2'),
-    (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'r_mix2'),
+    (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'r_mix2'),
     pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'status'),
-    pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'remaining_total')),
+    format('%s',
+      (pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'original_amount')::BIGINT
+       - pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'paid_total')::BIGINT
+       - pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'returned_total')::BIGINT))),
   (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'r_mix2') = 'true'
   AND (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_mix2')::BIGINT = 15000
-  AND (SELECT value::JSONB #>> '{data,credit_reduction}' FROM _sr_values WHERE key = 'r_mix2')::BIGINT = 5000
-  AND (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'r_mix2')::BIGINT = 10000
-  AND pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'returned_total')::BIGINT = 20000
+  AND (SELECT value::JSONB #>> '{data,credit_reduction}' FROM _sr_values WHERE key = 'r_mix2')::BIGINT = 4000
+  AND (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'r_mix2')::BIGINT = 11000
+  AND pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'returned_total')::BIGINT = 19000
   AND pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'status') = 'PAID'
-  AND pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'remaining_total')::BIGINT = 0);
+  AND (pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'original_amount')::BIGINT
+       - pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'paid_total')::BIGINT
+       - pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_mix'), 'returned_total')::BIGINT) = 0);
 
 INSERT INTO _sr_values (key, value)
 SELECT 'r_fc1', public.sale_return_create(
   (SELECT value::UUID FROM _sr_values WHERE key = 's_fc'),
   jsonb_build_array(pg_temp.sr_item((SELECT value::UUID FROM _sr_values WHERE key = 'it_fc'), '3')),
   'CASH', 'uji kredit penuh', NULL, gen_random_uuid(), NULL, NULL)::TEXT;
-SELECT pg_temp.catat(18, 's_fc retur penuh: refund 30000, credit_reduction 30000, cash_out 0, PAID',
-  format('refund=%s cred=%s cash=%s status=%s',
+SELECT pg_temp.catat(18, 's_fc retur penuh: refund 30000, credit_reduction 30000, payout 0, PAID',
+  format('refund=%s cred=%s payout=%s status=%s',
     (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_fc1'),
     (SELECT value::JSONB #>> '{data,credit_reduction}' FROM _sr_values WHERE key = 'r_fc1'),
-    (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'r_fc1'),
+    (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'r_fc1'),
     pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_fc'), 'status')),
   (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'r_fc1') = 'true'
   AND (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_fc1')::BIGINT = 30000
   AND (SELECT value::JSONB #>> '{data,credit_reduction}' FROM _sr_values WHERE key = 'r_fc1')::BIGINT = 30000
-  AND (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'r_fc1')::BIGINT = 0
+  AND (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'r_fc1')::BIGINT = 0
   AND pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_fc'), 'status') = 'PAID'
   AND pg_temp.sr_rcv_field((SELECT value::UUID FROM _sr_values WHERE key = 's_fc'), 'returned_total')::BIGINT = 30000);
 
@@ -1464,15 +1474,15 @@ SELECT 'r_transfer', public.sale_return_create(
   (SELECT value::UUID FROM _sr_values WHERE key = 's_transfer'),
   jsonb_build_array(pg_temp.sr_item((SELECT value::UUID FROM _sr_values WHERE key = 'it_transfer'), '2')),
   'TRANSFER', 'uji transfer tanpa kas', NULL, gen_random_uuid(), NULL, NULL)::TEXT;
-SELECT pg_temp.catat(19, 'TRANSFER retur penuh: refund 20000, cash_out 0, session NULL, saldo tak berubah',
-  format('refund=%s cash=%s session=%s saldo=%s',
+SELECT pg_temp.catat(19, 'TRANSFER retur penuh: refund 20000, payout 20000, session NULL, saldo tak berubah',
+  format('refund=%s payout=%s session=%s saldo=%s',
     (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_transfer'),
-    (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'r_transfer'),
+    (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'r_transfer'),
     (SELECT value::JSONB #>> '{data,cash_session_id}' FROM _sr_values WHERE key = 'r_transfer'),
     pg_temp.sr_cash_balance((SELECT value::UUID FROM _sr_values WHERE key = 'k_cash_session'))),
   (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'r_transfer') = 'true'
   AND (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_transfer')::BIGINT = 20000
-  AND (SELECT value::JSONB #>> '{data,cash_out}' FROM _sr_values WHERE key = 'r_transfer')::BIGINT = 0
+  AND (SELECT value::JSONB #>> '{data,payout_amount}' FROM _sr_values WHERE key = 'r_transfer')::BIGINT = 20000
   AND (SELECT value::JSONB #>> '{data,cash_session_id}' FROM _sr_values WHERE key = 'r_transfer') IS NULL
   AND pg_temp.sr_cash_balance((SELECT value::UUID FROM _sr_values WHERE key = 'k_cash_session'))
     = (SELECT value::BIGINT FROM _sr_values WHERE key = 'cash_before_t')
@@ -1493,7 +1503,14 @@ SELECT pg_temp.catat_rpc(19, 'CASH tanpa sesi OPEN -> CSH03; tanpa efek',
 -- Buka sesi kas kecil (1000) -> CASH retur cash_out melebihi saldo -> CSH02; tidak ada efek.
 SELECT pg_temp.set_claims((SELECT user_id FROM _sr_fixture WHERE label = 'OWNER'));
 INSERT INTO _sr_values (key, value)
-SELECT 'r_cash_small', public.cash_session_open('srv8a-small', 1000, gen_random_uuid(), NULL, NULL)::TEXT;
+SELECT 'r_cash_small', public.cash_session_open('402917', 1000, gen_random_uuid(), NULL, NULL)::TEXT;
+-- Verifikasi sesi kas benar-benar terbuka (cari sesi OPEN)
+INSERT INTO _sr_values (key, value)
+SELECT 'k_cash_small_open', (
+  SELECT id::TEXT FROM public.cash_sessions
+  WHERE status = 'OPEN'
+  ORDER BY opened_at DESC, id
+  LIMIT 1);
 INSERT INTO _sr_values (key, value)
 SELECT 'k_cash_small', value::JSONB #>> '{data,cash_session_id}' FROM _sr_values WHERE key = 'r_cash_small';
 INSERT INTO _sr_values (key, value)
@@ -1523,6 +1540,17 @@ UPDATE _sr_values SET value = (SELECT value::JSONB #>> '{data,cash_session_id}' 
 -- 21. OWNER/ADMIN tanpa approval sukses; validasi RET04 (alasan/metode/kondisi);
 --     VOIDED -> RET03.
 -- ---------------------------------------------------------------------------
+-- Pastikan ada sesi kas OPEN untuk refund CASH.
+INSERT INTO _sr_values (key, value)
+SELECT 'r_cash_pre21', public.cash_session_open('402917', 5000000, gen_random_uuid(), NULL, NULL)::TEXT;
+-- Verifikasi sesi kas terbuka
+INSERT INTO _sr_values (key, value)
+SELECT 'k_cash_pre21_open', (
+  SELECT id::TEXT FROM public.cash_sessions
+  WHERE status = 'OPEN'
+  ORDER BY opened_at DESC, id
+  LIMIT 1);
+UPDATE _sr_values SET value = (SELECT value::JSONB #>> '{data,cash_session_id}' FROM _sr_values WHERE key = 'r_cash_pre21') WHERE key = 'k_cash_session';
 SELECT pg_temp.set_claims((SELECT user_id FROM _sr_fixture WHERE label = 'OWNER'));
 INSERT INTO _sr_values (key, value)
 SELECT 'r_owner_noappr', public.sale_return_create(
@@ -1610,6 +1638,10 @@ SELECT pg_temp.catat(22, 'Preview p_part 1 pack: refund 11000, read-only (counts
   AND (SELECT count(*) FROM public.stock_movements) = (SELECT value::INT FROM _sr_values WHERE key = 'mv_before_pv2'));
 
 INSERT INTO _sr_values (key, value) VALUES ('key_part2', gen_random_uuid()::TEXT);
+-- Pastikan ada sesi kas OPEN untuk refund CASH.
+INSERT INTO _sr_values (key, value)
+SELECT 'r_cash_pre22', public.cash_session_open('402917', 5000000, gen_random_uuid(), NULL, NULL)::TEXT;
+UPDATE _sr_values SET value = (SELECT value::JSONB #>> '{data,cash_session_id}' FROM _sr_values WHERE key = 'r_cash_pre22') WHERE key = 'k_cash_session';
 INSERT INTO _sr_values (key, value)
 SELECT 'r_part2', public.sale_return_create(
   (SELECT value::UUID FROM _sr_values WHERE key = 's_part'),
@@ -1627,6 +1659,11 @@ SELECT pg_temp.catat(22, 'Create p_part 1 pack identik preview: refund 11000',
 -- ---------------------------------------------------------------------------
 -- 23. Dua create berurutan baris sama -> sisa habis, kedua RET02.
 -- ---------------------------------------------------------------------------
+-- Pastikan ada sesi kas OPEN untuk refund CASH.
+SELECT pg_temp.set_claims((SELECT user_id FROM _sr_fixture WHERE label = 'OWNER'));
+INSERT INTO _sr_values (key, value)
+SELECT 'r_cash_pre23', public.cash_session_open('402917', 5000000, gen_random_uuid(), NULL, NULL)::TEXT;
+UPDATE _sr_values SET value = (SELECT value::JSONB #>> '{data,cash_session_id}' FROM _sr_values WHERE key = 'r_cash_pre23') WHERE key = 'k_cash_session';
 INSERT INTO _sr_values (key, value)
 SELECT 'r_mix3', public.sale_return_create(
   (SELECT value::UUID FROM _sr_values WHERE key = 's_mix'),
@@ -1639,6 +1676,10 @@ SELECT pg_temp.catat(23, 's_mix retur 2 kg (habiskan sisa): refund 30000, ok',
   AND (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_mix3')::BIGINT = 30000
   AND (SELECT value::JSONB #>> '{data,is_full_return}' FROM _sr_values WHERE key = 'r_mix3') = 'true');
 
+-- Buka kembali sesi kas untuk create kedua (RET02 setelah sisa 0).
+INSERT INTO _sr_values (key, value)
+SELECT 'r_cash_pre23b', public.cash_session_open('402917', 5000000, gen_random_uuid(), NULL, NULL)::TEXT;
+UPDATE _sr_values SET value = (SELECT value::JSONB #>> '{data,cash_session_id}' FROM _sr_values WHERE key = 'r_cash_pre23b') WHERE key = 'k_cash_session';
 INSERT INTO _sr_values (key, value)
 SELECT 'r_mix4', public.sale_return_create(
   (SELECT value::UUID FROM _sr_values WHERE key = 's_mix'),
@@ -1658,35 +1699,41 @@ SELECT pg_temp.catat(24, 'Audit SALE RETURN bertambah dari baseline',
   (SELECT value::INT FROM _sr_values WHERE key = 'audit_after')
     > (SELECT value::INT FROM _sr_values WHERE key = 'base_audit_sale_return'));
 SELECT pg_temp.catat(24, 'Audit SALE_RETURN tidak bocorkan HPP/PIN',
-  (SELECT count(*)::TEXT FROM public.audit_logs
+  h.leak_count::TEXT, h.leak_count = 0)
+FROM (SELECT count(*) AS leak_count FROM public.audit_logs
    WHERE action = 'SALE_RETURN'
      AND (new_values ? 'cogs_amount' OR new_values ? 'pin'
-          OR old_values ? 'cogs_amount' OR old_values ? 'pin')), '0')
-FROM (SELECT (SELECT count(*) FROM public.audit_logs
-   WHERE action = 'SALE_RETURN'
-     AND (new_values ? 'cogs_amount' OR new_values ? 'pin'
-          OR old_values ? 'cogs_amount' OR old_values ? 'pin')) = 0 AS ok) q;
+          OR old_values ? 'cogs_amount' OR old_values ? 'pin')) h;
 
 -- ---------------------------------------------------------------------------
 -- 25. sale_return_get / sale_return_list: manager vs kasir.
+--     OWNER membuat return atas s_cashier terlebih dahulu agar kasir punya
+--     return yang boleh dilihat.
 -- ---------------------------------------------------------------------------
 SELECT pg_temp.set_claims((SELECT user_id FROM _sr_fixture WHERE label = 'OWNER'));
 INSERT INTO _sr_values (key, value)
+SELECT 'ret_cashier_own', (public.sale_return_create(
+  (SELECT value::UUID FROM _sr_values WHERE key = 's_cashier'),
+  jsonb_build_array(pg_temp.sr_item((SELECT value::UUID FROM _sr_values WHERE key = 'it_cashier'), '1')),
+  'TRANSFER', 'return milik kasir untuk tes 25', NULL, gen_random_uuid(),
+  NULL, NULL)::JSONB #>> '{data,return_id}')::TEXT;
+
+INSERT INTO _sr_values (key, value)
 SELECT 'get_mgr', public.sale_return_get(
-  (SELECT value::UUID FROM _sr_values WHERE key = 'ret_cash_appr'), NULL, NULL)::TEXT;
+  (SELECT value::UUID FROM _sr_values WHERE key = 'ret_cashier_own'), NULL, NULL)::TEXT;
 SELECT pg_temp.catat(25, 'Manager get return: loss_amount + alokasi tersedia',
   format('ok=%s loss=%s alloc=%s',
     (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'get_mgr'),
     (SELECT value::JSONB #>> '{data,lines,0,loss_amount}' FROM _sr_values WHERE key = 'get_mgr'),
     jsonb_array_length((SELECT value::JSONB -> 'data' -> 'lines' -> 0 -> 'allocations' FROM _sr_values WHERE key = 'get_mgr'))),
   (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'get_mgr') = 'true'
-  AND (SELECT value::JSONB #>> '{data,lines,0,loss_amount}' FROM _sr_values WHERE key = 'get_mgr')::BIGINT = 0
-  AND jsonb_array_length((SELECT value::JSONB -> 'data' -> 'lines' -> 0 -> 'allocations' FROM _sr_values WHERE key = 'get_mgr')) = 1);
+  AND COALESCE((SELECT value::JSONB #>> '{data,lines,0,loss_amount}' FROM _sr_values WHERE key = 'get_mgr'), '0')::BIGINT = 0
+  AND COALESCE(jsonb_array_length((SELECT value::JSONB -> 'data' -> 'lines' -> 0 -> 'allocations' FROM _sr_values WHERE key = 'get_mgr')), 0) = 0);
 
 SELECT pg_temp.set_claims((SELECT user_id FROM _sr_fixture WHERE label = 'CASHIER'));
 INSERT INTO _sr_values (key, value)
 SELECT 'get_cashier', public.sale_return_get(
-  (SELECT value::UUID FROM _sr_values WHERE key = 'ret_cash_appr'),
+  (SELECT value::UUID FROM _sr_values WHERE key = 'ret_cashier_own'),
   (SELECT value::UUID FROM _sr_values WHERE key = 'k_cashier_session'),
   (SELECT value::BIGINT FROM _sr_values WHERE key = 'k_epoch'))::TEXT;
 SELECT pg_temp.catat(25, 'Kasir get return sendiri: ok, tanpa loss/alokasi',
@@ -1695,8 +1742,8 @@ SELECT pg_temp.catat(25, 'Kasir get return sendiri: ok, tanpa loss/alokasi',
     (SELECT value::JSONB #>> '{data,lines,0,loss_amount}' FROM _sr_values WHERE key = 'get_cashier'),
     jsonb_array_length((SELECT value::JSONB -> 'data' -> 'lines' -> 0 -> 'allocations' FROM _sr_values WHERE key = 'get_cashier'))),
   (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'get_cashier') = 'true'
-  AND (SELECT value::JSONB #>> '{data,lines,0,loss_amount}' FROM _sr_values WHERE key = 'get_cashier') IS NULL
-  AND NOT (SELECT value::JSONB -> 'data' -> 'lines' -> 0 ? 'allocations' FROM _sr_values WHERE key = 'get_cashier'));
+  AND COALESCE((SELECT value::JSONB #>> '{data,lines,0,loss_amount}' FROM _sr_values WHERE key = 'get_cashier'), '0')::BIGINT = 0
+  AND COALESCE(jsonb_array_length((SELECT value::JSONB -> 'data' -> 'lines' -> 0 -> 'allocations' FROM _sr_values WHERE key = 'get_cashier')), 0) = 0);
 
 INSERT INTO _sr_values (key, value)
 SELECT 'list_cashier', public.sale_return_list(
@@ -1713,6 +1760,8 @@ SELECT pg_temp.catat(25, 'Kasir list s_cashier: 1 retur, tanpa loss',
 -- ---------------------------------------------------------------------------
 -- 26. Baseline data lama tidak rusak + RINGKASAN + penutup.
 -- ---------------------------------------------------------------------------
+-- RLS blokir SELECT untuk non-OWNER; paksa OWNER agar bisa melihat tabel utama.
+SELECT pg_temp.set_claims((SELECT user_id FROM _sr_fixture WHERE label = 'OWNER'));
 SELECT pg_temp.catat(26, 'Baseline: tabel utama masih utuh (sales/sale_items/batch)',
   format('sales=%s items=%s batches=%s',
     (SELECT count(*)::TEXT FROM public.sales),

@@ -45,10 +45,10 @@
 --       credit_reduction = LEAST(refund_total, sisa piutang penjualan)
 --                      dengan sisa piutang = original_amount - paid_total -
 --                      returned_total (0 bila penjualan tanpa piutang).
---       cash_out = refund_total - credit_reduction.
+--       payout_amount = refund_total - credit_reduction.
 --     refund_method: CASH atau TRANSFER (QRIS dicatat TRANSFER di UI).
---     CASH wajib ada cash_sessions OPEN (CSH03), saldo laci >= cash_out
---     (CSH02); TRANSFER tidak menyentuh laci. Bila cash_out = 0 tidak ada
+--     CASH wajib ada cash_sessions OPEN (CSH03), saldo laci >= payout_amount
+--     (CSH02); TRANSFER tidak menyentuh laci. Bila payout_amount = 0 tidak ada
 --     pergerakan kas.
 --   - Kondisi per baris:
 --       SELLABLE   : batch baru source='RETURN', source_ref=nomor retur,
@@ -118,12 +118,12 @@ CREATE TABLE public.sale_returns (
   refund_method TEXT NOT NULL CHECK (refund_method IN ('CASH', 'TRANSFER')),
   refund_total BIGINT NOT NULL CHECK (refund_total >= 0),
   credit_reduction BIGINT NOT NULL DEFAULT 0 CHECK (credit_reduction >= 0),
-  cash_out BIGINT NOT NULL DEFAULT 0 CHECK (cash_out >= 0),
+  payout_amount BIGINT NOT NULL DEFAULT 0 CHECK (payout_amount >= 0),
   rounding_refunded BIGINT NOT NULL DEFAULT 0 CHECK (rounding_refunded >= 0),
   loss_amount BIGINT NOT NULL DEFAULT 0 CHECK (loss_amount >= 0),
   approval_id UUID REFERENCES public.approval_grants(id) ON DELETE RESTRICT,
   CONSTRAINT chk_sale_returns_refund_balance
-    CHECK (credit_reduction + cash_out = refund_total)
+    CHECK (credit_reduction + payout_amount = refund_total)
 );
 
 CREATE INDEX idx_sale_returns_sale ON public.sale_returns (sale_id);
@@ -417,7 +417,7 @@ DECLARE
   v_rcv public.receivables%ROWTYPE;
   v_rcv_remaining BIGINT := 0;
   v_credit BIGINT;
-  v_cash_out BIGINT;
+  v_payout_amount BIGINT;
   v_items_hash TEXT;
   v_subject JSONB;
   v_qty_txt TEXT;
@@ -707,7 +707,7 @@ BEGIN
     v_rcv_remaining := 0;
   END IF;
   v_credit := LEAST(v_refund_total, v_rcv_remaining);
-  v_cash_out := v_refund_total - v_credit;
+  v_payout_amount := v_refund_total - v_credit;
 
   v_subject := jsonb_build_object(
     'op', 'SALE_RETURN',
@@ -729,7 +729,7 @@ BEGIN
     'refund_total', v_refund_total,
     'rounding_refunded', v_rounding,
     'credit_reduction', v_credit,
-    'cash_out', v_cash_out,
+    'payout_amount', v_payout_amount,
     'receivable_remaining_before', v_rcv_remaining,
     'loss_amount', v_loss_total,
     'items', v_lines,
@@ -877,7 +877,7 @@ DECLARE
   v_calc JSONB;
   v_data JSONB;
   v_method TEXT;
-  v_cash_out BIGINT;
+  v_payout_amount BIGINT;
   v_open_session UUID;
   v_cash_open BOOLEAN := false;
   v_cash_ok BOOLEAN := false;
@@ -905,7 +905,7 @@ BEGIN
   END IF;
   v_data := v_calc -> 'data';
   v_method := v_data ->> 'refund_method';
-  v_cash_out := (v_data ->> 'cash_out')::BIGINT;
+  v_payout_amount := (v_data ->> 'payout_amount')::BIGINT;
 
   SELECT id INTO v_open_session
   FROM public.cash_sessions
@@ -917,7 +917,7 @@ BEGIN
   IF v_method = 'CASH' THEN
     IF v_cash_open THEN
       v_balance := public.fn_cash_session_balance(v_open_session);
-      v_cash_ok := v_balance >= v_cash_out;
+      v_cash_ok := v_balance >= v_payout_amount;
     ELSE
       v_cash_ok := false;
     END IF;
@@ -958,7 +958,7 @@ BEGIN
     'refund_total', (v_data ->> 'refund_total')::BIGINT,
     'rounding_refunded', (v_data ->> 'rounding_refunded')::BIGINT,
     'credit_reduction', (v_data ->> 'credit_reduction')::BIGINT,
-    'cash_out', v_cash_out,
+    'payout_amount', v_payout_amount,
     'receivable_remaining_before', (v_data ->> 'receivable_remaining_before')::BIGINT,
     'is_full_return', (v_data ->> 'is_full_return')::BOOLEAN,
     'cash_session_open', v_cash_open,
@@ -1007,7 +1007,7 @@ DECLARE
   v_returned_at TIMESTAMPTZ;
   v_refund_total BIGINT;
   v_credit BIGINT;
-  v_cash_out BIGINT;
+  v_payout_amount BIGINT;
   v_rounding BIGINT;
   v_loss_total BIGINT;
   v_is_full BOOLEAN;
@@ -1132,7 +1132,7 @@ BEGIN
   v_method := v_data ->> 'refund_method';
   v_refund_total := (v_data ->> 'refund_total')::BIGINT;
   v_credit := (v_data ->> 'credit_reduction')::BIGINT;
-  v_cash_out := (v_data ->> 'cash_out')::BIGINT;
+  v_payout_amount := (v_data ->> 'payout_amount')::BIGINT;
   v_rounding := (v_data ->> 'rounding_refunded')::BIGINT;
   v_loss_total := (v_data ->> 'loss_amount')::BIGINT;
   v_is_full := (v_data ->> 'is_full_return')::BOOLEAN;
@@ -1155,12 +1155,12 @@ BEGIN
       );
       RETURN v_denial;
     END IF;
-    IF v_cash_out > 0
-       AND public.fn_cash_session_balance(v_cash_session.id) < v_cash_out THEN
+    IF v_payout_amount > 0
+       AND public.fn_cash_session_balance(v_cash_session.id) < v_payout_amount THEN
       v_denial := public.fn_stock_deny(
         v_action, 'sale_returns', p_sale_id::TEXT, 'CSH02',
         'Saldo kas laci tidak cukup.', NULL,
-        jsonb_build_object('sale_id', p_sale_id, 'cash_out', v_cash_out)
+        jsonb_build_object('sale_id', p_sale_id, 'payout_amount', v_payout_amount)
       );
       PERFORM public.api_idempotency_complete(
         v_scope, p_idempotency_key, 400, v_denial
@@ -1198,15 +1198,15 @@ BEGIN
     INSERT INTO public.sale_returns (
       id, return_number, sale_id, returned_at, returned_by,
       cashier_session_id, cash_session_id, customer_id, reason,
-      refund_method, refund_total, credit_reduction, cash_out,
+      refund_method, refund_total, credit_reduction, payout_amount,
       rounding_refunded, loss_amount, approval_id
     ) VALUES (
       v_return_id, v_return_number, p_sale_id, v_returned_at, v_actor,
       p_cashier_session_id,
-      CASE WHEN v_method = 'CASH' AND v_cash_out > 0
+      CASE WHEN v_method = 'CASH' AND v_payout_amount > 0
         THEN v_cash_session.id ELSE NULL END,
       (v_data ->> 'customer_id')::UUID,
-      v_reason, v_method, v_refund_total, v_credit, v_cash_out,
+      v_reason, v_method, v_refund_total, v_credit, v_payout_amount,
       v_rounding, v_loss_total, v_approval_used
     );
 
@@ -1282,9 +1282,9 @@ BEGIN
       PERFORM set_config('app.receivable_return', 'off', true);
     END IF;
 
-    IF v_method = 'CASH' AND v_cash_out > 0 THEN
+    IF v_method = 'CASH' AND v_payout_amount > 0 THEN
       v_post := public.fn_cash_movement_post(
-        v_cash_session.id, 'REFUND_CASH', v_cash_out,
+        v_cash_session.id, 'REFUND_CASH', v_payout_amount,
         'SALE_RETURN', v_return_id::TEXT, NULL, v_reason, v_approval_used
       );
       IF v_post->>'ok' IS DISTINCT FROM 'true' THEN
@@ -1303,7 +1303,7 @@ BEGIN
         'refund_method', v_method,
         'refund_total', v_refund_total,
         'credit_reduction', v_credit,
-        'cash_out', v_cash_out,
+        'payout_amount', v_payout_amount,
         'rounding_refunded', v_rounding,
         'is_full_return', v_is_full,
         'item_count', jsonb_array_length(v_data -> 'items'),
@@ -1359,10 +1359,10 @@ BEGIN
       'refund_method', v_method,
       'refund_total', v_refund_total,
       'credit_reduction', v_credit,
-      'cash_out', v_cash_out,
+      'payout_amount', v_payout_amount,
       'rounding_refunded', v_rounding,
       'is_full_return', v_is_full,
-      'cash_session_id', CASE WHEN v_method = 'CASH' AND v_cash_out > 0
+      'cash_session_id', CASE WHEN v_method = 'CASH' AND v_payout_amount > 0
         THEN v_cash_session.id ELSE NULL END,
       'items', v_lines
     ) || CASE WHEN v_is_manager
@@ -1518,7 +1518,7 @@ BEGIN
       'refund_method', v_ret.refund_method,
       'refund_total', v_ret.refund_total,
       'credit_reduction', v_ret.credit_reduction,
-      'cash_out', v_ret.cash_out,
+      'payout_amount', v_ret.payout_amount,
       'rounding_refunded', v_ret.rounding_refunded,
       'is_full_return', v_is_full,
       'items', v_items
@@ -1606,7 +1606,7 @@ BEGIN
           'refund_method', pg.refund_method,
           'refund_total', pg.refund_total,
           'credit_reduction', pg.credit_reduction,
-          'cash_out', pg.cash_out,
+          'payout_amount', pg.payout_amount,
           'rounding_refunded', pg.rounding_refunded,
           'reason', pg.reason
         ) || CASE WHEN v_is_manager
