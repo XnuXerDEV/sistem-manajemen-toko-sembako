@@ -204,6 +204,10 @@ CREATE OR REPLACE FUNCTION pg_temp.sr_sale_count()
 RETURNS INTEGER LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT count(*)::INT FROM public.sales
 $$;
+CREATE OR REPLACE FUNCTION pg_temp.sr_sale_item_count()
+RETURNS INTEGER LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+  SELECT count(*)::INT FROM public.sale_items
+$$;
 CREATE OR REPLACE FUNCTION pg_temp.sr_return_count()
 RETURNS INTEGER LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT count(*)::INT FROM public.sale_returns
@@ -361,6 +365,7 @@ GRANT EXECUTE ON FUNCTION pg_temp.sr_sale_field(UUID, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION pg_temp.sr_rcv_field(UUID, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION pg_temp.sr_return_field(UUID, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION pg_temp.sr_sale_count() TO authenticated;
+GRANT EXECUTE ON FUNCTION pg_temp.sr_sale_item_count() TO authenticated;
 GRANT EXECUTE ON FUNCTION pg_temp.sr_return_count() TO authenticated;
 GRANT EXECUTE ON FUNCTION pg_temp.sr_item_count() TO authenticated;
 GRANT EXECUTE ON FUNCTION pg_temp.sr_batch_count() TO authenticated;
@@ -566,7 +571,10 @@ SELECT pg_temp.catat(6, 'Trigger append-only baru: UPDATE/DELETE per baris + TRU
         'public.sale_return_allocations'::REGCLASS)) = 6);
 
 -- ---------------------------------------------------------------------------
--- Fixture pengguna baru unik srv8a, PIN uji sekali pakai.
+-- Fixture pengguna (pola receivables_verify): pakai profil yang sudah ada
+-- untuk OWNER/ADMIN/CASHIER, buat baru hanya bila belum ada; CASHIER_B selalu
+-- baru (tidak bergantung pada jumlah kasir yang ada). PIN uji dipasang di dalam
+-- transaksi yang di-ROLLBACK; kredensial lama dipulihkan oleh ROLLBACK.
 -- ---------------------------------------------------------------------------
 DO $fixtures$
 DECLARE
@@ -575,18 +583,40 @@ DECLARE
   v_role_id UUID;
   v_role TEXT;
 BEGIN
-  FOREACH v_label IN ARRAY ARRAY['OWNER', 'ADMIN', 'CASHIER', 'CASHIER_B'] LOOP
-    v_role := CASE WHEN v_label = 'CASHIER_B' THEN 'CASHIER' ELSE v_label END;
-    v_uid := gen_random_uuid();
-    INSERT INTO auth.users (id, email, created_at, updated_at)
-    VALUES (v_uid, 'srv8a-' || lower(v_label) || '-' || replace(gen_random_uuid()::TEXT, '-', '') || '@verify.invalid', now(), now());
-    SELECT id INTO v_role_id FROM public.roles WHERE code = v_role;
-    INSERT INTO public.profiles (user_id, role_id, role_code, full_name, is_active)
-    VALUES (v_uid, v_role_id, v_role, 'Tahap 8a ' || v_label, true);
+  FOREACH v_label IN ARRAY ARRAY['OWNER', 'ADMIN', 'CASHIER'] LOOP
+    v_role := v_label;
+    SELECT user_id INTO v_uid FROM public.profiles
+    WHERE role_code = v_role ORDER BY user_id LIMIT 1;
+    IF v_uid IS NULL THEN
+      v_uid := gen_random_uuid();
+      INSERT INTO auth.users (id, email, created_at, updated_at)
+      VALUES (v_uid, 'srv8a-' || lower(v_label) || '-' || replace(gen_random_uuid()::TEXT, '-', '') || '@verify.invalid', now(), now());
+      SELECT id INTO v_role_id FROM public.roles WHERE code = v_role;
+      INSERT INTO public.profiles (user_id, role_id, role_code, full_name, is_active)
+      VALUES (v_uid, v_role_id, v_role, 'Tahap 8a ' || v_label, true);
+    ELSE
+      UPDATE public.profiles SET is_active = true WHERE user_id = v_uid;
+    END IF;
     INSERT INTO _sr_fixture VALUES (v_label, v_uid);
+    v_uid := NULL;
   END LOOP;
+
+  v_uid := gen_random_uuid();
+  INSERT INTO auth.users (id, email, created_at, updated_at)
+  VALUES (v_uid, 'srv8a-' || lower('CASHIER_B') || '-' || replace(gen_random_uuid()::TEXT, '-', '') || '@verify.invalid', now(), now());
+  SELECT id INTO v_role_id FROM public.roles WHERE code = 'CASHIER';
+  INSERT INTO public.profiles (user_id, role_id, role_code, full_name, is_active)
+  VALUES (v_uid, v_role_id, 'CASHIER', 'Tahap 8a CASHIER_B', true);
+  INSERT INTO _sr_fixture VALUES ('CASHIER_B', v_uid);
 END;
 $fixtures$;
+
+-- Bersihkan kredensial fixture (seperti receivables_verify) sebelum PIN uji
+-- dipasang, agar pengguna lama yang terkunci tetap dapat dipakai; ROLLBACK
+-- mengembalikan semuanya.
+UPDATE public.user_credentials
+SET pin_hash = NULL, pin_failed_attempts = 0, pin_locked_until = NULL, pin_updated_at = NULL
+WHERE user_id IN (SELECT user_id FROM _sr_fixture WHERE label IN ('OWNER', 'ADMIN', 'CASHIER'));
 
 UPDATE public.cashier_session_guard SET active_session_id = NULL WHERE id = true;
 UPDATE public.cashier_sessions
@@ -601,9 +631,11 @@ INSERT INTO _sr_values (key, value) VALUES
   ('phone4', '0813' || lpad((floor(random()*1000000000))::BIGINT::TEXT, 9, '0')),
   ('loc_store', (SELECT id::TEXT FROM public.stock_locations WHERE code = 'STORE')),
   ('base_sales', pg_temp.sr_sale_count()::TEXT),
+  ('base_sale_items', pg_temp.sr_sale_item_count()::TEXT),
   ('base_returns', pg_temp.sr_return_count()::TEXT),
-  ('base_ret_counter', pg_temp.sr_ret_counter()::TEXT),
-  ('base_cash_movements', (SELECT count(*)::TEXT FROM public.cash_movements));
+  ('base_return_items', pg_temp.sr_item_count()::TEXT),
+  ('base_batches', pg_temp.sr_batch_count()::TEXT),
+  ('base_ret_counter', pg_temp.sr_ret_counter()::TEXT);
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.set_claims((SELECT user_id FROM _sr_fixture WHERE label = 'OWNER'), 0);
@@ -1529,28 +1561,18 @@ SELECT pg_temp.catat(19, 'CSH02 tanpa efek: jumlah retur sama',
 FROM (SELECT (SELECT value::INT FROM _sr_values WHERE key = 'ret_count_after_csh02')
        = (SELECT value::INT FROM _sr_values WHERE key = 'ret_count_before_csh02') AS ok) q;
 
--- Tutup sesi kecil, buka kembali sesi utama OWNER.
+-- Tutup sesi kas kecil, buka kembali sesi utama OWNER (saldo terkendali).
 SELECT pg_temp.sr_close_cash_all((SELECT user_id FROM _sr_fixture WHERE label = 'OWNER'));
 SELECT pg_temp.set_claims((SELECT user_id FROM _sr_fixture WHERE label = 'OWNER'));
 INSERT INTO _sr_values (key, value)
-SELECT 'r_cash_reopen', public.cash_session_open('srv8a-main', 5000000, gen_random_uuid(), NULL, NULL)::TEXT;
+SELECT 'r_cash_reopen', public.cash_session_open('402917', 5000000, gen_random_uuid(), NULL, NULL)::TEXT;
 UPDATE _sr_values SET value = (SELECT value::JSONB #>> '{data,cash_session_id}' FROM _sr_values WHERE key = 'r_cash_reopen') WHERE key = 'k_cash_session';
 
 -- ---------------------------------------------------------------------------
 -- 21. OWNER/ADMIN tanpa approval sukses; validasi RET04 (alasan/metode/kondisi);
 --     VOIDED -> RET03.
 -- ---------------------------------------------------------------------------
--- Pastikan ada sesi kas OPEN untuk refund CASH.
-INSERT INTO _sr_values (key, value)
-SELECT 'r_cash_pre21', public.cash_session_open('402917', 5000000, gen_random_uuid(), NULL, NULL)::TEXT;
--- Verifikasi sesi kas terbuka
-INSERT INTO _sr_values (key, value)
-SELECT 'k_cash_pre21_open', (
-  SELECT id::TEXT FROM public.cash_sessions
-  WHERE status = 'OPEN'
-  ORDER BY opened_at DESC, id
-  LIMIT 1);
-UPDATE _sr_values SET value = (SELECT value::JSONB #>> '{data,cash_session_id}' FROM _sr_values WHERE key = 'r_cash_pre21') WHERE key = 'k_cash_session';
+-- Sesi kas utama OWNER dari r_cash_reopen tetap OPEN untuk refund CASH.
 SELECT pg_temp.set_claims((SELECT user_id FROM _sr_fixture WHERE label = 'OWNER'));
 INSERT INTO _sr_values (key, value)
 SELECT 'r_owner_noappr', public.sale_return_create(
@@ -1638,10 +1660,7 @@ SELECT pg_temp.catat(22, 'Preview p_part 1 pack: refund 11000, read-only (counts
   AND (SELECT count(*) FROM public.stock_movements) = (SELECT value::INT FROM _sr_values WHERE key = 'mv_before_pv2'));
 
 INSERT INTO _sr_values (key, value) VALUES ('key_part2', gen_random_uuid()::TEXT);
--- Pastikan ada sesi kas OPEN untuk refund CASH.
-INSERT INTO _sr_values (key, value)
-SELECT 'r_cash_pre22', public.cash_session_open('402917', 5000000, gen_random_uuid(), NULL, NULL)::TEXT;
-UPDATE _sr_values SET value = (SELECT value::JSONB #>> '{data,cash_session_id}' FROM _sr_values WHERE key = 'r_cash_pre22') WHERE key = 'k_cash_session';
+-- Sesi kas OPEN dari r_cash_reopen tetap tersedia untuk refund CASH.
 INSERT INTO _sr_values (key, value)
 SELECT 'r_part2', public.sale_return_create(
   (SELECT value::UUID FROM _sr_values WHERE key = 's_part'),
@@ -1659,11 +1678,8 @@ SELECT pg_temp.catat(22, 'Create p_part 1 pack identik preview: refund 11000',
 -- ---------------------------------------------------------------------------
 -- 23. Dua create berurutan baris sama -> sisa habis, kedua RET02.
 -- ---------------------------------------------------------------------------
--- Pastikan ada sesi kas OPEN untuk refund CASH.
+-- Sesi kas OPEN dari r_cash_reopen tetap tersedia untuk refund CASH.
 SELECT pg_temp.set_claims((SELECT user_id FROM _sr_fixture WHERE label = 'OWNER'));
-INSERT INTO _sr_values (key, value)
-SELECT 'r_cash_pre23', public.cash_session_open('402917', 5000000, gen_random_uuid(), NULL, NULL)::TEXT;
-UPDATE _sr_values SET value = (SELECT value::JSONB #>> '{data,cash_session_id}' FROM _sr_values WHERE key = 'r_cash_pre23') WHERE key = 'k_cash_session';
 INSERT INTO _sr_values (key, value)
 SELECT 'r_mix3', public.sale_return_create(
   (SELECT value::UUID FROM _sr_values WHERE key = 's_mix'),
@@ -1676,10 +1692,7 @@ SELECT pg_temp.catat(23, 's_mix retur 2 kg (habiskan sisa): refund 30000, ok',
   AND (SELECT value::JSONB #>> '{data,refund_total}' FROM _sr_values WHERE key = 'r_mix3')::BIGINT = 30000
   AND (SELECT value::JSONB #>> '{data,is_full_return}' FROM _sr_values WHERE key = 'r_mix3') = 'true');
 
--- Buka kembali sesi kas untuk create kedua (RET02 setelah sisa 0).
-INSERT INTO _sr_values (key, value)
-SELECT 'r_cash_pre23b', public.cash_session_open('402917', 5000000, gen_random_uuid(), NULL, NULL)::TEXT;
-UPDATE _sr_values SET value = (SELECT value::JSONB #>> '{data,cash_session_id}' FROM _sr_values WHERE key = 'r_cash_pre23b') WHERE key = 'k_cash_session';
+-- Sesi kas OPEN tetap ada untuk validasi RET02 (tidak perlu sesi baru).
 INSERT INTO _sr_values (key, value)
 SELECT 'r_mix4', public.sale_return_create(
   (SELECT value::UUID FROM _sr_values WHERE key = 's_mix'),
@@ -1762,20 +1775,39 @@ SELECT pg_temp.catat(25, 'Kasir list s_cashier: 1 retur, tanpa loss',
 -- ---------------------------------------------------------------------------
 -- RLS blokir SELECT untuk non-OWNER; paksa OWNER agar bisa melihat tabel utama.
 SELECT pg_temp.set_claims((SELECT user_id FROM _sr_fixture WHERE label = 'OWNER'));
-SELECT pg_temp.catat(26, 'Baseline: tabel utama masih utuh (sales/sale_items/batch)',
-  format('sales=%s items=%s batches=%s',
-    (SELECT count(*)::TEXT FROM public.sales),
-    (SELECT count(*)::TEXT FROM public.sale_items),
-    (SELECT count(*)::TEXT FROM public.inventory_batches)),
-  (SELECT count(*) FROM public.sales) >= 13
-  AND (SELECT count(*) FROM public.sale_items) >= 13
-  AND (SELECT count(*) FROM public.inventory_batches) >= 12);
+SELECT pg_temp.catat(26, 'Baseline data lama utuh: penjualan +13, item +13, retur +14, batch bertambah',
+  format('sales=%s(+%s) items=%s(+%s) returns=%s(+%s) ret_items=%s(+%s) batches=%s(+%s)',
+    (SELECT count(*) FROM public.sales),
+    (SELECT count(*)::INT FROM public.sales) - (SELECT value::INT FROM _sr_values WHERE key = 'base_sales'),
+    (SELECT count(*) FROM public.sale_items),
+    (SELECT count(*)::INT FROM public.sale_items) - (SELECT value::INT FROM _sr_values WHERE key = 'base_sale_items'),
+    (SELECT count(*) FROM public.sale_returns),
+    (SELECT count(*)::INT FROM public.sale_returns) - (SELECT value::INT FROM _sr_values WHERE key = 'base_returns'),
+    (SELECT count(*) FROM public.sale_return_items),
+    (SELECT count(*)::INT FROM public.sale_return_items) - (SELECT value::INT FROM _sr_values WHERE key = 'base_return_items'),
+    (SELECT count(*) FROM public.inventory_batches),
+    (SELECT count(*)::INT FROM public.inventory_batches) - (SELECT value::INT FROM _sr_values WHERE key = 'base_batches')),
+  (SELECT count(*) FROM public.sales)
+      = (SELECT value::INT FROM _sr_values WHERE key = 'base_sales') + 13
+  AND (SELECT count(*) FROM public.sale_items)
+      = (SELECT value::INT FROM _sr_values WHERE key = 'base_sale_items') + 13
+  AND (SELECT count(*) FROM public.sale_returns)
+      = (SELECT value::INT FROM _sr_values WHERE key = 'base_returns') + 14
+  AND (SELECT count(*) FROM public.sale_return_items)
+      = (SELECT value::INT FROM _sr_values WHERE key = 'base_return_items') + 14
+  AND (SELECT count(*) FROM public.inventory_batches)
+      >= (SELECT value::INT FROM _sr_values WHERE key = 'base_batches') + 12);
 
 -- RINGKASAN akhir (seluruhnya di dalam transaksi yang akan di-ROLLBACK).
 INSERT INTO pg_temp._verifikasi (urut, pemeriksaan, hasil_diharapkan, hasil_aktual, lulus)
-SELECT 999, 'RINGKASAN: Verifier 8a sale_returns selesai; semua tes dijalankan, transaksi dibatalkan',
-  format('total_tes=%s', (SELECT max(urut) FROM pg_temp._verifikasi)), 'true', true
-FROM (SELECT 1 AS dummy) d;
+SELECT 199, 'RINGKASAN', '0 gagal',
+  format('%s lulus, %s gagal, %s total',
+    count(*) FILTER (WHERE lulus),
+    count(*) FILTER (WHERE lulus IS DISTINCT FROM TRUE),
+    count(*)),
+  count(*) FILTER (WHERE lulus IS DISTINCT FROM TRUE) = 0 AND count(*) > 0
+FROM pg_temp._verifikasi
+WHERE urut < 199;
 
 -- Tampilkan semua hasil verifikasi.
 SELECT urut, pemeriksaan, hasil_diharapkan, hasil_aktual, lulus
