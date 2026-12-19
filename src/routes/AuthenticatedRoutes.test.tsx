@@ -76,6 +76,12 @@ vi.mock("../pages/ReceivableDetailPage", () => ({
 }));
 vi.mock("../pages/AturPinPage", () => ({ AturPinPage: marker("HALAMAN ATUR PIN") }));
 vi.mock("../pages/ResetPinPage", () => ({ ResetPinPage: marker("HALAMAN RESET PIN") }));
+vi.mock("../pages/SalesHistoryPage", () => ({
+  SalesHistoryPage: marker("HALAMAN RIWAYAT PENJUALAN"),
+}));
+vi.mock("../pages/SaleDetailPage", () => ({
+  SaleDetailPage: marker("HALAMAN DETAIL PENJUALAN"),
+}));
 
 function renderAt(path: string) {
   return render(
@@ -202,6 +208,30 @@ describe("rute kas, piutang, dan PIN per peran", () => {
       const allowed = renderAt("/akun/reset-pin");
       expect(await screen.findByText("HALAMAN RESET PIN")).toBeInTheDocument();
       allowed.unmount();
+    }
+  });
+});
+
+describe("rute kasir dan riwayat penjualan per peran", () => {
+  it("semua peran dapat membuka /kasir, /penjualan, dan detail penjualan", async () => {
+    for (const role of ["OWNER", "ADMIN", "CASHIER"] as const) {
+      mocks.useAuth.mockReturnValue({ status: "authenticated", user: { role } });
+
+      const kasir = renderAt("/kasir");
+      expect(await screen.findByText("HALAMAN KASIR")).toBeInTheDocument();
+      kasir.unmount();
+
+      const history = renderAt("/penjualan");
+      expect(
+        await screen.findByText("HALAMAN RIWAYAT PENJUALAN"),
+      ).toBeInTheDocument();
+      history.unmount();
+
+      const detail = renderAt("/penjualan/sale-1");
+      expect(
+        await screen.findByText("HALAMAN DETAIL PENJUALAN"),
+      ).toBeInTheDocument();
+      detail.unmount();
     }
   });
 });

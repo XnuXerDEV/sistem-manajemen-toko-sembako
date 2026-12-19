@@ -74,7 +74,7 @@ export const APP_MENU: readonly AppMenuItem[] = [
     label: "Kasir",
     path: "/kasir",
     icon: "cashier",
-    roles: ["CASHIER"],
+    roles: ALL_ROLES,
     available: true,
   },
   {
