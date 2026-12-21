@@ -419,7 +419,13 @@ describe("saleService", () => {
           sale_id: "sale-1",
           sale_number: "SAL-202612-014",
           sold_at: "2026-12-16T02:22:00Z",
-          status: "COMPLETED",
+          status: "POSTED",
+          void_number: null,
+          voided_at: null,
+          void_reason: null,
+          voided_by: null,
+          voided_by_name: null,
+          return_status: "NONE",
           cashier_user_id: "u-cashier",
           cashier_user_name: "Siti Rahma",
           cash_session_id: "cs-1",
@@ -451,6 +457,7 @@ describe("saleService", () => {
               unit_id: "u-kg",
               quantity: 1,
               base_quantity: 1,
+              returned_quantity: 0,
               price_source: "NORMAL",
               unit_price: 12300,
               line_subtotal: 12300,
@@ -468,6 +475,10 @@ describe("saleService", () => {
       p_sale_id: "sale-1",
     });
     expect(detail.grossProfit).toBeNull();
+    expect(detail.status).toBe("POSTED");
+    expect(detail.returnStatus).toBe("NONE");
+    expect(detail.voidNumber).toBeNull();
+    expect(detail.lines[0].returnedQuantity).toBe("0");
     expect(detail.lines[0].cogsAmount).toBeNull();
     expect(detail.lines[0].grossProfit).toBeNull();
     expect(detail.lines[0].belowCost).toBeNull();
@@ -482,7 +493,13 @@ describe("saleService", () => {
           sale_id: "sale-1",
           sale_number: "SAL-202612-014",
           sold_at: "2026-12-16T02:22:00Z",
-          status: "COMPLETED",
+          status: "VOIDED",
+          void_number: "VOID-202612-003",
+          voided_at: "2026-12-16T03:00:00Z",
+          void_reason: "Salah input jumlah barang",
+          voided_by: "u-admin",
+          voided_by_name: "Budi Admin",
+          return_status: "FULL",
           cashier_user_id: "u-cashier",
           cashier_user_name: "Siti Rahma",
           cash_session_id: "cs-1",
@@ -515,6 +532,7 @@ describe("saleService", () => {
               unit_id: "u-kg",
               quantity: "1.500",
               base_quantity: "1.500",
+              returned_quantity: "0.500",
               price_source: "NORMAL",
               unit_price: 12300,
               line_subtotal: 18450,
@@ -539,6 +557,12 @@ describe("saleService", () => {
     });
 
     const detail = await saleGet("sale-1");
+    expect(detail.status).toBe("VOIDED");
+    expect(detail.voidNumber).toBe("VOID-202612-003");
+    expect(detail.voidedByName).toBe("Budi Admin");
+    expect(detail.voidReason).toBe("Salah input jumlah barang");
+    expect(detail.returnStatus).toBe("FULL");
+    expect(detail.lines[0].returnedQuantity).toBe("0.5");
     expect(detail.grossProfit).toBe("1500");
     expect(detail.lines[0].quantity).toBe("1.5");
     expect(detail.lines[0].cogsAmount).toBe("13950");
@@ -562,7 +586,12 @@ describe("saleService", () => {
               sale_id: "sale-1",
               sale_number: "SAL-202612-014",
               sold_at: "2026-12-16T02:22:00Z",
-              status: "COMPLETED",
+              status: "POSTED",
+              void_number: null,
+              voided_at: null,
+              void_reason: null,
+              voided_by: null,
+              voided_by_name: null,
               cashier_user_id: "u-cashier",
               cashier_user_name: "Siti Rahma",
               cash_session_id: "cs-1",
@@ -596,6 +625,8 @@ describe("saleService", () => {
       p_offset: 0,
     });
     expect(page.total).toBe(1);
+    expect(page.items[0].status).toBe("POSTED");
+    expect(page.items[0].voidNumber).toBeNull();
     expect(page.items[0].cashAmount).toBeNull();
     expect(page.items[0].qrisAmount).toBeNull();
     expect(page.items[0].transferAmount).toBeNull();

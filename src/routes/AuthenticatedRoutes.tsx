@@ -107,6 +107,18 @@ const SalesHistoryPage = lazy(async () => ({
 const SaleDetailPage = lazy(async () => ({
   default: (await import("../pages/SaleDetailPage")).SaleDetailPage,
 }));
+const SaleReturnPage = lazy(async () => ({
+  default: (await import("../pages/SaleReturnPage")).SaleReturnPage,
+}));
+const SaleVoidPage = lazy(async () => ({
+  default: (await import("../pages/SaleVoidPage")).SaleVoidPage,
+}));
+const SaleReturnDetailPage = lazy(async () => ({
+  default: (await import("../pages/SaleReturnDetailPage")).SaleReturnDetailPage,
+}));
+const SaleVoidDetailPage = lazy(async () => ({
+  default: (await import("../pages/SaleVoidDetailPage")).SaleVoidDetailPage,
+}));
 
 export function AuthenticatedRoutes() {
   return (
@@ -135,6 +147,38 @@ export function AuthenticatedRoutes() {
             element={
               <RoleRoute allow={getMenuItem("cashier").roles}>
                 <SalesHistoryPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/penjualan/retur/:returnId"
+            element={
+              <RoleRoute allow={getMenuItem("cashier").roles}>
+                <SaleReturnDetailPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/penjualan/dibatalkan/:voidId"
+            element={
+              <RoleRoute allow={getMenuItem("cashier").roles}>
+                <SaleVoidDetailPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/penjualan/:saleId/retur"
+            element={
+              <RoleRoute allow={getMenuItem("cashier").roles}>
+                <SaleReturnPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/penjualan/:saleId/batal"
+            element={
+              <RoleRoute allow={getMenuItem("cashier").roles}>
+                <SaleVoidPage />
               </RoleRoute>
             }
           />
