@@ -605,6 +605,7 @@ describe("saleService", () => {
               has_discount: false,
               has_below_cost: false,
               gross_profit: 1500,
+              return_status: "NONE",
             },
           ],
           total: 1,
@@ -631,5 +632,45 @@ describe("saleService", () => {
     expect(page.items[0].qrisAmount).toBeNull();
     expect(page.items[0].transferAmount).toBeNull();
     expect(page.items[0].grossProfit).toBe("1500");
+    expect(page.items[0].returnStatus).toBe("NONE");
+  });
+
+  it("sale_list parse return_status NONE/PARTIAL/FULL dari server", async () => {
+    const items = ["NONE", "PARTIAL", "FULL"].map((status, i) => ({
+      sale_id: `sale-${i + 1}`,
+      sale_number: `SAL-202612-0${i + 14}`,
+      sold_at: "2026-12-16T02:22:00Z",
+      status: "POSTED",
+      void_number: null,
+      voided_at: null,
+      void_reason: null,
+      voided_by: null,
+      voided_by_name: null,
+      cashier_user_id: "u-cashier",
+      cashier_user_name: "Siti Rahma",
+      cash_session_id: "cs-1",
+      customer_id: null,
+      customer_name: null,
+      total_exact: 12300,
+      rounding_amount: 200,
+      total_final: 12500,
+      credit_amount: 0,
+      receivable_remaining: null,
+      has_discount: false,
+      has_below_cost: false,
+      gross_profit: 1500,
+      return_status: status,
+    }));
+    mocks.rpc.mockResolvedValue({
+      data: { ok: true, data: { items, total: 3, limit: 20, offset: 0 } },
+      error: null,
+    });
+
+    const page = await saleList({ limit: 20, offset: 0 });
+    expect(page.items.map((it) => it.returnStatus)).toEqual([
+      "NONE",
+      "PARTIAL",
+      "FULL",
+    ]);
   });
 });

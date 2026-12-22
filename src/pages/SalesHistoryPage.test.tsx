@@ -99,6 +99,7 @@ const ITEM_BASE = {
   voidReason: null,
   voidedBy: null,
   voidedByName: null,
+  returnStatus: "NONE" as const,
   cashierUserId: "u-k1",
   cashierUserName: "Siti Rahma",
   cashSessionId: "cs-1",

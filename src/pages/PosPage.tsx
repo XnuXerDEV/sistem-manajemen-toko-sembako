@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Search } from "lucide-react";
 import { ApprovalModal } from "../components/ApprovalModal";
+import { useAuth } from "../auth/useAuth";
 import { CashierNav } from "../components/CashierNav";
 import { useCashierSession } from "../components/CashierSessionContext";
 import { useCashierSessionGuard } from "../components/useCashierSessionGuard";
@@ -213,16 +214,21 @@ function buildUnitOption(
 }
 
 export function PosPage() {
+  const { user } = useAuth();
   const { active: cashierSession } = useCashierSession();
   const handleSessionError = useCashierSessionGuard();
+  const isOwnerOrAdmin = user?.role === "OWNER" || user?.role === "ADMIN";
   const cashierSessionId = cashierSession?.sessionId ?? null;
   const cashierEpoch = cashierSession?.epoch ?? null;
+  // OWNER/ADMIN tidak memerlukan sesi kasir perangkat; kasir tetap wajib.
   const cashierParams = useMemo(
     () =>
-      cashierSessionId !== null && cashierEpoch !== null
-        ? { cashierSessionId, epoch: cashierEpoch }
-        : null,
-    [cashierSessionId, cashierEpoch],
+      isOwnerOrAdmin
+        ? null
+        : cashierSessionId !== null && cashierEpoch !== null
+          ? { cashierSessionId, epoch: cashierEpoch }
+          : null,
+    [isOwnerOrAdmin, cashierSessionId, cashierEpoch],
   );
 
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
@@ -1115,10 +1121,13 @@ export function PosPage() {
     );
   }
 
-  const sessionBlocked =
-    !cashierSession ||
-    (!sessionLoading &&
-      (cashSession === null || cashSession.status !== "OPEN"));
+  const cashSessionBlocked =
+    !sessionLoading &&
+    (cashSession === null || cashSession.status !== "OPEN");
+  // OWNER/ADMIN tidak diblokir oleh absence sesi kasir perangkat;
+  // kasir tetap membutuhkan sesi kasir aktif.
+  const cashierSessionBlocked = !isOwnerOrAdmin && !cashierSession;
+  const sessionBlocked = cashSessionBlocked || cashierSessionBlocked;
 
   if (sessionBlocked) {
     return (

@@ -39,6 +39,17 @@ describe("menu berbasis peran", () => {
     });
   });
 
+  it("menampilkan menu Penjualan hanya untuk pemilik dan admin", () => {
+    expect(getMenuItemsForRole("OWNER").map(({ id }) => id)).toContain("sales");
+    expect(getMenuItemsForRole("ADMIN").map(({ id }) => id)).toContain("sales");
+    expect(getMenuItemsForRole("CASHIER").map(({ id }) => id)).not.toContain("sales");
+    expect(getMenuItem("sales")).toMatchObject({
+      available: true,
+      path: "/penjualan",
+      roles: ["OWNER", "ADMIN"],
+    });
+  });
+
   it("menampilkan kas, piutang, dan atur PIN untuk semua peran", () => {
     for (const role of ["OWNER", "ADMIN", "CASHIER"] as const) {
       const ids = getMenuItemsForRole(role).map(({ id }) => id);

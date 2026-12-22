@@ -48,6 +48,19 @@ const TABS: Array<{ key: HistoryTab; label: string; to: string }> = [
   { key: "dibatalkan", label: "Dibatalkan", to: "/penjualan?tab=dibatalkan" },
 ];
 
+function returnStatusBadge(
+  returnStatus: string | null | undefined,
+): React.ReactElement | null {
+  if (!returnStatus || returnStatus === "NONE") return null;
+  if (returnStatus === "PARTIAL") {
+    return <StatusBadge kind="warning">Retur sebagian</StatusBadge>;
+  }
+  if (returnStatus === "FULL") {
+    return <StatusBadge kind="neutral">Retur penuh</StatusBadge>;
+  }
+  return null;
+}
+
 function HistoryTabs({ active }: { active: HistoryTab }) {
   const base =
     "inline-flex min-h-11 items-center rounded-sm px-4 font-semibold";
@@ -238,6 +251,7 @@ function CashierSalesTab() {
                   {item.status === "VOIDED" ? (
                     <StatusBadge kind="error">Dibatalkan</StatusBadge>
                   ) : null}
+                  {returnStatusBadge(item.returnStatus)}
                   {isPositiveMoney(item.creditAmount) ? (
                     <StatusBadge kind="warning">Kredit</StatusBadge>
                   ) : null}
@@ -901,6 +915,7 @@ function AdminHistory({ activeTab }: { activeTab: HistoryTab }) {
       className="mx-auto max-w-6xl space-y-5"
       aria-labelledby="sales-history-title"
     >
+      <CashierNav />
       <div>
         <h1
           id="sales-history-title"
@@ -1093,6 +1108,11 @@ function AdminHistory({ activeTab }: { activeTab: HistoryTab }) {
                               <StatusBadge kind="error">Dibatalkan</StatusBadge>
                             </div>
                           ) : null}
+                          {returnStatusBadge(item.returnStatus) && (
+                            <div className="mt-1">
+                              {returnStatusBadge(item.returnStatus)}
+                            </div>
+                          )}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2 tabular-nums">
                           {formatDateTimeWIB(item.soldAt)}
@@ -1163,6 +1183,7 @@ function AdminHistory({ activeTab }: { activeTab: HistoryTab }) {
                           {item.status === "VOIDED" ? (
                             <StatusBadge kind="error">Dibatalkan</StatusBadge>
                           ) : null}
+                          {returnStatusBadge(item.returnStatus)}
                           {isPositiveMoney(item.creditAmount) ? (
                             <StatusBadge kind="warning">Kredit</StatusBadge>
                           ) : null}

@@ -611,6 +611,7 @@ export interface SaleListItem {
   voidReason: string | null;
   voidedBy: string | null;
   voidedByName: string | null;
+  returnStatus: SaleReturnStatus;
   cashierUserId: string;
   cashierUserName: string;
   cashSessionId: string | null;
@@ -671,6 +672,7 @@ export async function saleList(input?: {
         voidReason: optString(item, "void_reason"),
         voidedBy: optString(item, "voided_by"),
         voidedByName: optString(item, "voided_by_name"),
+        returnStatus: parseReturnStatus(item),
         cashierUserId: reqString(item, "cashier_user_id"),
         cashierUserName: reqString(item, "cashier_user_name"),
         cashSessionId: optString(item, "cash_session_id"),

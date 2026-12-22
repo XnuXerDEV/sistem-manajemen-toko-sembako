@@ -356,7 +356,7 @@ function SaleDetailContent({
       className="mx-auto max-w-4xl space-y-5"
       aria-labelledby="sale-detail-title"
     >
-      {isCashier ? <CashierNav /> : null}
+      <CashierNav />
       <div>
         <Link
           to="/penjualan"
