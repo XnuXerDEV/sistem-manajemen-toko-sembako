@@ -162,9 +162,10 @@ describe("saleService", () => {
       ],
       p_customer_id: null,
       p_payment: null,
-      p_cashier_session_id: null,
-      p_epoch: null,
     });
+    const previewArgs = mocks.rpc.mock.calls[0][1] as Record<string, unknown>;
+    expect(previewArgs).not.toHaveProperty("p_cashier_session_id");
+    expect(previewArgs).not.toHaveProperty("p_epoch");
     expect(result.payment).toBeNull();
     expect(result.totalFinal).toBe("18500");
     expect(result.rounding).toBe("50");
@@ -312,6 +313,9 @@ describe("saleService", () => {
     expect(sent.p_approvals).toEqual({});
     expect(sent.p_approvals).not.toHaveProperty("discount_approval_id");
     expect(sent.p_approvals).not.toHaveProperty("below_cost_approval_id");
+    // Tanpa sesi kasir perangkat (OWNER/ADMIN): kunci sesi dihilangkan, bukan null.
+    expect(sent).not.toHaveProperty("p_cashier_session_id");
+    expect(sent).not.toHaveProperty("p_epoch");
   });
 
   it("sale_create dengan kedua approval mengirim kedua kunci", async () => {

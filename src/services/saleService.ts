@@ -52,10 +52,25 @@ export interface CashierSessionParams {
   epoch: number | string | null;
 }
 
-function cashierArgs(params?: CashierSessionParams | null) {
+function cashierArgs(
+  params?: CashierSessionParams | null,
+): Record<string, string> {
+  // Kunci sesi kasir perangkat dihilangkan (bukan null) bila tidak ada,
+  // mis. OWNER/ADMIN yang tidak memakai sesi kasir perangkat.
+  if (
+    !params ||
+    params.cashierSessionId === null ||
+    params.cashierSessionId === undefined ||
+    params.epoch === null ||
+    params.epoch === undefined ||
+    params.cashierSessionId === "" ||
+    params.epoch === ""
+  ) {
+    return {};
+  }
   return {
-    p_cashier_session_id: params?.cashierSessionId ?? null,
-    p_epoch: params?.epoch == null ? null : String(params.epoch),
+    p_cashier_session_id: String(params.cashierSessionId),
+    p_epoch: String(params.epoch),
   };
 }
 

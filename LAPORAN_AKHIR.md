@@ -1,3 +1,35 @@
+## 2026-12-22 15:20 WIB — Tahap 8c-1 perbaikan tahap 3: Pemilik/Admin dapat membuka halaman Kasir dan input penjualan
+- Agen: DeepSeek V4.1 Flash Free via OpenCode
+- Cabang: `agent/35-ui-retur-void-8c1` (HEAD `c1786a9`, satu commit baru di atasnya nanti; tanpa cabang baru, tanpa migration baru, TANPA perubahan database). Perubahan HANYA di `src/` + `LAPORAN_AKHIR.md`, belum di-commit/push.
+- **Temuan uji manual pemilik**: setelah tahap 2, akun OWNER dan ADMIN masih tidak bisa membuka menu Kasir dan tidak bisa input transaksi.
+- **Akar masalah**: `src/pages/KasirPage.tsx` dipakai semua peran dan selalu memanggil `validateCashierSession()` lalu `openCashierSession()` (RPC `cashier_session_validate`/`cashier_session_open`) sebelum merender `PosPage`. Backend `cashier_session_open` menolak selain CASHIER (`AUTH2`), sehingga OWNER/ADMIN tertahan di kartu "Buka sesi kasir" dengan galat. Perbaikan tahap 2 hanya menyentuh `PosPage` yang tidak pernah tercapai oleh OWNER/ADMIN. Database sudah benar (`sale_preview`/`sale_create` mengizinkan OWNER/ADMIN tanpa sesi perangkat) dan TIDAK diubah.
+- Dikerjakan:
+  - `src/pages/KasirPage.tsx`: memakai `useAuth()`; untuk OWNER/ADMIN efek tidak memanggil `cashier_session_validate`/`open`/`release`/`force_takeover` sama sekali, mengosongkan sesi konteks, dan langsung `return <PosPage />` (tanpa layar loading, kartu "Buka sesi kasir"/"Sesi kasir aktif", ID sesi/epoch, atau tombol "Tutup Sesi"). KASIR: alur lama tetap sama (validate → buka sesi → POS, SES04 konflik).
+  - `src/pages/PosPage.tsx`: penjaga `useCashierSessionGuard` dibungkus agar OWNER/ADMIN tidak pernah diarahkan ulang (`SES02`/`SES03` hanya ditangani untuk kasir); signature pratinjau & kunci idempotensi memakai sesi efektif (`cashierParams`), sehingga sesi perangkat basi tidak bocor untuk OWNER/ADMIN; properti `cashierSession` tidak disertakan sama sekali bila null. Sesi KAS (laci) OPEN tetap wajib untuk semua peran dan pesan "Buka kas terlebih dahulu." dengan tautan `/kas` tetap terjangkau (CSH02/CSH03).
+  - `src/services/saleService.ts`: `cashierArgs()` sekarang **menghilangkan** kunci `p_cashier_session_id`/`p_epoch` (bukan mengirim null) bila sesi perangkat tidak ada; `sale_preview`/`sale_create` memakai nilai default SQL `NULL`. Kasir dengan sesi tetap mengirim `p_cashier_session_id` + `p_epoch`.
+  - **Halaman diperiksa** (pencarian `useCashierSession`, `useCashierSessionGuard`, `validateCashierSession`, `cashierService`):
+    - `KasirPage.tsx` → diubah (di atas).
+    - `PosPage.tsx` → diubah (di atas).
+    - `SaleReturnPage.tsx`, `SaleVoidPage.tsx`, `SaleDetailPage.tsx`, `SaleReturnDetailPage.tsx`, `SaleVoidDetailPage.tsx`, `SalesHistoryPage.tsx`: sudah memagari sesi perangkat hanya untuk `isCashier`; OWNER/ADMIN memakai `cashierSession: null` dan tidak memanggil RPC sesi perangkat. Tidak diubah; ditambah tes regresi untuk retur/batal.
+    - `KasPage.tsx`, `ReceivablesPage.tsx`, `ReceivableDetailPage.tsx`: sudah memagari `isCashier`; OWNER/ADMIN tidak dipaksa sesi perangkat. Tidak diubah.
+    - `CustomersPage.tsx`: tidak memakai sesi kasir perangkat. Tidak diubah.
+    - `AdminPage.tsx`: hanya `forceTakeoverSession` (manajemen konflik sesi kasir oleh OWNER/ADMIN), bukan sesi perangkat sendiri. Tidak diubah.
+    - `ApprovalModal.tsx`: hanya `getDeviceKey()` (metadata perangkat), bukan RPC sesi kasir. Tidak diubah.
+  - Tes:
+    - `src/pages/KasirPage.test.tsx`: tambah mock `useAuth` (default CASHIER); tes OWNER dan ADMIN langsung melihat POS + `validateCashierSession`/`openCashierSession`/`releaseCashierSession` tidak dipanggil + tidak ada kartu/tombol sesi; tes KASIR tetap memanggil validate dan menampilkan "Sesi kasir aktif"; tes SES04 lama tetap lulus.
+    - `src/pages/PosPage.test.tsx`: tes OWNER menyimpan penjualan sukses; input `salePreview`/`saleCreate` TANPA kunci `cashierSession`/`p_cashier_session_id`/`p_epoch` (bukan null).
+    - `src/services/saleService.test.ts`: `sale_create` tanpa sesi perangkat memanggil RPC tanpa `p_cashier_session_id`/`p_epoch`; `sale_preview` tanpa sesi juga tanpa kedua kunci.
+    - `src/pages/SaleReturnPage.test.tsx` + `src/pages/SaleVoidPage.test.tsx`: OWNER dan ADMIN tanpa sesi perangkat memuat halaman dan tidak memanggil RPC sesi kasir perangkat (`validate`/`open`/`release`/`force_takeover`), pratinjau menerima sesi null.
+- Catatan tahap 2: uji tahap 2 tidak menjangkau `KasirPage` (tes `PosPage` merender `PosPage` langsung; tes `KasirPage` hanya menguji alur kasir), sehingga gerbang sesi perangkat di `KasirPage` terlewat.
+- Catatan laci kas bersama (diulang): hanya ada SATU sesi kas OPEN (laci) untuk semua penjual. Penjualan tunai oleh Admin/Pemilik masuk ke laci sistem yang sama — bila uangnya tidak ditaruh di laci itu, hitungan fisik saat tutup kas akan selisih; penjualan non-tunai tidak terpengaruh.
+- Verifikasi akhir (angka asli dari perintah yang dijalankan):
+  - `npx tsc --noEmit`: exit 0.
+  - `npx vitest run` penuh dua kali: run 1 **71 file lulus / 578 tes lulus, 0 gagal** (mulai 15:13:15, durasi 252,85 dtk); run 2 **71 file lulus / 578 tes lulus, 0 gagal** (mulai 15:17:41, durasi 250,70 dtk). 578 = 570 + 8 tes baru (2 KasirPage OWNER/ADMIN, 1 KasirPage KASIR validate, 1 PosPage OWNER simpan tanpa sesi, 2 SaleReturnPage OWNER/ADMIN, 2 SaleVoidPage OWNER/ADMIN).
+  - `npm run build`: exit 0; entry `dist/assets/index-B_db5U1I.js` **263,53 kB** (gzip 84,16 kB) < 500 kB.
+  - `git diff --check`: exit 0 (hanya peringatan LF/CRLF normal Git di Windows).
+  - Pindai `git grep -nE "eyJ|sb_secret|service_role|postgres://|PGPASSWORD" -- src supabase`: 0 kecocokan token/secret asli; `service_role` hanya nama role ACL di migration/shim (diterima). Pindai `localStorage|sessionStorage|console.` pada berkas yang disentuh: 0 kecocokan. Pindai teks "saldo laci" di `src`: 0 kecocokan.
+- Belum dikerjakan: commit + push ke `agent/35-ui-retur-void-8c1` menunggu izin eksplisit pemilik. Tidak ada `db push`/perubahan database/migration baru/merge/PR.
+
 ## 2026-12-22 07:00 WIB — Tahap 8c-1 perbaikan tahap 2: menu Penjualan OWNER/ADMIN, POS tanpa sesi kasir perangkat, dan lencana status retur (8c-1 tahap 2)
 - Agen: Nemotron 3.5 Super VL 120B via OpenCode
 - Cabang: `agent/35-ui-retur-void-8c1` (HEAD `fa8b579`, tidak dibuat cabang baru); perubahan di `src/` + `supabase/migrations/20261227100000_sale_list_return_status.sql` (BARU) + `supabase/verify/sale_list_return_status_verify.sql` (BARU) + `LAPORAN_AKHIR.md`. Semua teks Bahasa Indonesia; Rupiah via `formatRupiah`; tanggal DD-MM-YYYY WIB.

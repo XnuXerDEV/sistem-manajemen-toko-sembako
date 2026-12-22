@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "../auth/useAuth";
 import {
   validateCashierSession,
   openCashierSession,
@@ -21,6 +22,8 @@ import { useCashierSession } from "../components/CashierSessionContext";
  */
 
 export function KasirPage() {
+  const { user } = useAuth();
+  const isOwnerOrAdmin = user?.role === "OWNER" || user?.role === "ADMIN";
   const [session, setSession] = useState<CashierSessionInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,8 +32,18 @@ export function KasirPage() {
   const { setActive: setActiveCashierSession } = useCashierSession();
 
   useEffect(() => {
+    // OWNER/ADMIN tidak memakai sesi kasir perangkat; jangan panggil RPC
+    // cashier_session_* sama sekali (backend menolak selain CASHIER).
+    if (isOwnerOrAdmin) {
+      setSession(null);
+      setActiveCashierSession(null);
+      setError(null);
+      setErrorCode(null);
+      setLoading(false);
+      return;
+    }
     void checkSession();
-  }, []);
+  }, [isOwnerOrAdmin]);
 
   async function checkSession() {
     setLoading(true);
@@ -112,6 +125,10 @@ export function KasirPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (isOwnerOrAdmin) {
+    return <PosPage />;
   }
 
   if (loading && !session) {

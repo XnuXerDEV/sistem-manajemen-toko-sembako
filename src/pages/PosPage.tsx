@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Search } from "lucide-react";
 import { ApprovalModal } from "../components/ApprovalModal";
@@ -216,8 +216,16 @@ function buildUnitOption(
 export function PosPage() {
   const { user } = useAuth();
   const { active: cashierSession } = useCashierSession();
-  const handleSessionError = useCashierSessionGuard();
   const isOwnerOrAdmin = user?.role === "OWNER" || user?.role === "ADMIN";
+  const guardSessionError = useCashierSessionGuard();
+  // OWNER/ADMIN tidak pernah diarahkan ulang oleh penjaga sesi kasir perangkat.
+  const handleSessionError = useCallback(
+    (cause: unknown) => {
+      if (isOwnerOrAdmin) return false;
+      return guardSessionError(cause);
+    },
+    [isOwnerOrAdmin, guardSessionError],
+  );
   const cashierSessionId = cashierSession?.sessionId ?? null;
   const cashierEpoch = cashierSession?.epoch ?? null;
   // OWNER/ADMIN tidak memerlukan sesi kasir perangkat; kasir tetap wajib.
@@ -230,6 +238,8 @@ export function PosPage() {
           : null,
     [isOwnerOrAdmin, cashierSessionId, cashierEpoch],
   );
+  const effectiveCashierSessionId = cashierParams?.cashierSessionId ?? null;
+  const effectiveCashierEpoch = cashierParams?.epoch ?? null;
 
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
   const [cashSession, setCashSession] = useState<CashSessionCurrent | null>(
@@ -526,15 +536,15 @@ export function PosPage() {
         })),
         customerId: selectedCustomer,
         payment: paymentPayload,
-        cashierSessionId,
-        epoch: cashierEpoch,
+        cashierSessionId: effectiveCashierSessionId,
+        epoch: effectiveCashierEpoch,
       }),
     [
       lines,
       selectedCustomer,
       paymentPayload,
-      cashierSessionId,
-      cashierEpoch,
+      effectiveCashierSessionId,
+      effectiveCashierEpoch,
     ],
   );
 
@@ -543,7 +553,7 @@ export function PosPage() {
       lines: linesPayload,
       customerId: selectedCustomer,
       payment: paymentPayload,
-      cashierSession: cashierParams,
+      ...(cashierParams ? { cashierSession: cashierParams } : {}),
     }),
     [linesPayload, selectedCustomer, paymentPayload, cashierParams],
   );
@@ -788,8 +798,8 @@ export function PosPage() {
       customerId: selectedCustomer,
       payment: requestPayment,
       approvals: requestApprovals,
-      cashierSessionId,
-      epoch: cashierEpoch,
+      cashierSessionId: effectiveCashierSessionId,
+      epoch: effectiveCashierEpoch,
     });
     submittingRef.current = true;
     setSubmitting(true);
@@ -804,7 +814,7 @@ export function PosPage() {
         payment: requestPayment,
         approvals: requestApprovals,
         idempotencyKey: key,
-        cashierSession: cashierParams,
+        ...(cashierParams ? { cashierSession: cashierParams } : {}),
       });
       idempotencyKey.reset();
       approvalCacheRef.current.clear();

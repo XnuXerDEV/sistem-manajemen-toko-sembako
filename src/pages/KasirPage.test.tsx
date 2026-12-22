@@ -9,8 +9,10 @@ import {
 import {
   validateCashierSession,
   openCashierSession,
+  releaseCashierSession,
   CashierSessionError,
 } from "../services/cashierService";
+import { useAuth } from "../auth/useAuth";
 import { useConnectionIndicator } from "../components/connectionContext";
 
 vi.mock("../services/cashierService", () => ({
@@ -39,12 +41,32 @@ vi.mock("./PosPage", () => ({
   PosPage: () => <div data-testid="pos-page" />,
 }));
 
+vi.mock("../auth/useAuth", () => ({ useAuth: vi.fn() }));
+
 const mockedValidate = vi.mocked(validateCashierSession);
 const mockedOpen = vi.mocked(openCashierSession);
+const mockedRelease = vi.mocked(releaseCashierSession);
+const mockedUseAuth = vi.mocked(useAuth);
 const mockedUseConnectionIndicator = vi.mocked(useConnectionIndicator);
+
+function setRole(role: "OWNER" | "ADMIN" | "CASHIER") {
+  mockedUseAuth.mockReturnValue({
+    status: "authenticated",
+    user: {
+      id: "u-1",
+      email: "u@example.test",
+      fullName: "Pengguna",
+      role,
+    },
+    unauthenticatedReason: null,
+    login: vi.fn().mockResolvedValue(undefined),
+    logout: vi.fn().mockResolvedValue(undefined),
+  });
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
+  setRole("CASHIER");
   mockedUseConnectionIndicator.mockReturnValue({
     browserOnline: true,
     status: "online",
@@ -76,6 +98,50 @@ function renderWithSession(initialSession: {
 }
 
 describe("KasirPage", () => {
+  it.each(["OWNER", "ADMIN"] as const)(
+    "%s langsung melihat POS tanpa memanggil RPC sesi kasir perangkat",
+    async (role) => {
+      setRole(role);
+      mockedValidate.mockResolvedValue({
+        session_id: "cs-9",
+        epoch: 3,
+        status: "ACTIVE",
+        started_at: "2026-12-05T00:00:00Z",
+        expires_at: "2026-12-06T00:00:00Z",
+      });
+
+      renderWithSession({ sessionId: "cs-lama", epoch: 1 });
+
+      expect(await screen.findByTestId("pos-page")).toBeInTheDocument();
+      expect(mockedValidate).not.toHaveBeenCalled();
+      expect(mockedOpen).not.toHaveBeenCalled();
+      expect(mockedRelease).not.toHaveBeenCalled();
+      expect(mockedUseConnectionIndicator).toBeDefined();
+      expect(screen.queryByText("Buka sesi kasir")).not.toBeInTheDocument();
+      expect(screen.queryByText("Sesi kasir aktif")).not.toBeInTheDocument();
+      expect(screen.queryByText(/ID sesi:/)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Tutup Sesi" })).not.toBeInTheDocument();
+      expect(screen.getByText("Sesi konteks: KOSONG")).toBeInTheDocument();
+    },
+  );
+
+  it("KASIR tetap memvalidasi sesi perangkat sebelum menampilkan POS", async () => {
+    mockedValidate.mockResolvedValue({
+      session_id: "cs-9",
+      epoch: 3,
+      status: "ACTIVE",
+      started_at: "2026-12-05T00:00:00Z",
+      expires_at: "2026-12-06T00:00:00Z",
+    });
+
+    renderWithSession();
+
+    expect(await screen.findByTestId("pos-page")).toBeInTheDocument();
+    expect(mockedValidate).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Sesi konteks: cs-9:3")).toBeInTheDocument();
+    expect(screen.getByText("Sesi kasir aktif")).toBeInTheDocument();
+  });
+
   it("mempublikasikan sesi aktif ke konteks", async () => {
     mockedValidate.mockResolvedValue({
       session_id: "cs-9",

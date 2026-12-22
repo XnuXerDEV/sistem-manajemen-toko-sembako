@@ -43,7 +43,15 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+const cashierMocks = vi.hoisted(() => ({
+  validateCashierSession: vi.fn(),
+  openCashierSession: vi.fn(),
+  releaseCashierSession: vi.fn(),
+  forceTakeoverSession: vi.fn(),
+}));
+
 vi.mock("../auth/useAuth", () => ({ useAuth: mocks.useAuth }));
+vi.mock("../services/cashierService", () => cashierMocks);
 vi.mock("../services/saleReturnService", () => ({
   SaleReturnServiceError: mocks.SaleReturnServiceError,
   saleReturnableGet: mocks.saleReturnableGet,
@@ -301,6 +309,22 @@ describe("SaleReturnPage akses & pemuatan", () => {
     ).toHaveAttribute("href", "/kasir");
     expect(mocks.saleReturnableGet).not.toHaveBeenCalled();
   });
+
+  it.each(["OWNER", "ADMIN"] as const)(
+    "%s tanpa sesi perangkat memuat retur tanpa RPC sesi kasir perangkat",
+    async (role) => {
+      setRole(role);
+      renderReturn(null);
+      expect(
+        await screen.findByRole("heading", { name: /Retur Barang/ }),
+      ).toBeInTheDocument();
+      expect(mocks.saleReturnableGet).toHaveBeenCalledWith("sale-1", null);
+      expect(cashierMocks.validateCashierSession).not.toHaveBeenCalled();
+      expect(cashierMocks.openCashierSession).not.toHaveBeenCalled();
+      expect(cashierMocks.releaseCashierSession).not.toHaveBeenCalled();
+      expect(cashierMocks.forceTakeoverSession).not.toHaveBeenCalled();
+    },
+  );
 
   it("menampilkan skeleton lalu data dan banner batas 5 hari", async () => {
     renderReturn();
