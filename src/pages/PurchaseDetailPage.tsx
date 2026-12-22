@@ -114,6 +114,14 @@ export function PurchaseDetailPage() {
 
   const remainingNum = Number(detail.remaining);
   const canPay = isAdmin && !detail.supplierIsTemporary && remainingNum > 0;
+  const returnDisabledReason = detail.supplierIsTemporary
+    ? "Pembelian supplier sementara tidak dapat diretur."
+    : detail.items.length === 0
+      ? "Tidak ada barang yang dapat diretur."
+      : detail.returnStatus === "FULL"
+        ? "Semua barang sudah diretur."
+        : null;
+  const canReturn = returnDisabledReason === null;
 
   const openPay = () => {
     setPayAmount(detail.remaining);
@@ -177,8 +185,8 @@ export function PurchaseDetailPage() {
         Kembali ke daftar pembelian
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <h1 id="purchase-detail-title" className="font-mono text-2xl font-semibold text-on-surface">
             {detail.docNumber}
           </h1>
@@ -186,31 +194,47 @@ export function PurchaseDetailPage() {
             {formatDate(detail.purchaseDate)} · Dicatat {formatDateTimeWIB(detail.createdAt)}
           </p>
         </div>
-        {paymentStatusBadge(detail.paymentStatus)}
-        {detail.returnStatus !== "NONE" ? (
-          <StatusBadge
-            kind={detail.returnStatus === "FULL" ? "success" : "warning"}
-          >
-            {detail.returnStatus === "FULL" ? "Retur Penuh" : "Retur Sebagian"}
-          </StatusBadge>
-        ) : null}
-        {canPay ? (
-          <Button icon={<Wallet aria-hidden="true" size={17} />} onClick={openPay}>
-            Bayar Utang
-          </Button>
-        ) : null}
-        <Link
-          to={`/pembelian/${purchaseId}/retur`}
-          className={
-            detail.returnStatus === "FULL" ||
-            detail.returnedTotal === "0" ||
-            detail.remaining === "0"
-              ? "inline-flex min-h-11 items-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-3 text-sm font-semibold text-on-surface-variant opacity-50 pointer-events-none"
-              : "inline-flex min-h-11 items-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-3 text-sm font-semibold text-on-surface hover:bg-surface-container-low"
-          }
-        >
-          Retur ke Supplier
-        </Link>
+        <div className="flex flex-col gap-2 sm:items-end">
+          <div className="flex flex-wrap items-center gap-2">
+            {paymentStatusBadge(detail.paymentStatus)}
+            {detail.returnStatus !== "NONE" ? (
+              <StatusBadge
+                kind={detail.returnStatus === "FULL" ? "success" : "warning"}
+              >
+                {detail.returnStatus === "FULL" ? "Retur Penuh" : "Retur Sebagian"}
+              </StatusBadge>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            {canPay ? (
+              <Button icon={<Wallet aria-hidden="true" size={17} />} onClick={openPay}>
+                Bayar Utang
+              </Button>
+            ) : null}
+            {canReturn ? (
+              <Link
+                to={`/pembelian/${purchaseId}/retur`}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-4 font-semibold text-on-surface hover:bg-surface-container-low"
+              >
+                Retur ke Supplier
+              </Link>
+            ) : (
+              <Button
+                variant="outlined"
+                disabled
+                aria-disabled="true"
+                title={returnDisabledReason ?? undefined}
+              >
+                Retur ke Supplier
+              </Button>
+            )}
+          </div>
+          {!canReturn && returnDisabledReason ? (
+            <p className="text-xs text-on-surface-variant sm:text-right">
+              {returnDisabledReason}
+            </p>
+          ) : null}
+        </div>
       </div>
 
       {payNotice ? (
