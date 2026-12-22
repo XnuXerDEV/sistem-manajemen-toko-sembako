@@ -138,6 +138,16 @@ function reqCount(record: Record<string, unknown>, key: string): number {
   return invalid(key);
 }
 
+function parsePurchaseReturnStatus(
+  record: Record<string, unknown>,
+): "NONE" | "PARTIAL" | "FULL" {
+  const value = reqString(record, "return_status");
+  if (value === "NONE" || value === "PARTIAL" || value === "FULL") {
+    return value;
+  }
+  return invalid("return_status");
+}
+
 function reqArray(record: Record<string, unknown>, key: string): unknown[] {
   const value = record[key];
   if (!Array.isArray(value)) invalid(key);
@@ -381,8 +391,10 @@ export interface PurchaseListItem {
   discount: string;
   total: string;
   paidTotal: string;
+  returnedTotal: string;
   remaining: string;
   paymentStatus: string;
+  returnStatus: "NONE" | "PARTIAL" | "FULL";
   note: string | null;
   createdAt: string;
   createdBy: string;
@@ -441,8 +453,10 @@ export async function listPurchases(input?: {
         discount: reqMoney(item, "discount"),
         total: reqMoney(item, "total"),
         paidTotal: reqMoney(item, "paid_total"),
+        returnedTotal: reqMoney(item, "returned_total"),
         remaining: reqMoney(item, "remaining"),
         paymentStatus: reqString(item, "payment_status"),
+        returnStatus: parsePurchaseReturnStatus(item),
         note: optString(item, "note"),
         createdAt: reqString(item, "created_at"),
         createdBy: reqString(item, "created_by"),
@@ -510,8 +524,10 @@ export interface PurchaseDetail {
   discount: string;
   total: string;
   paidTotal: string;
+  returnedTotal: string;
   remaining: string;
   paymentStatus: string;
+  returnStatus: "NONE" | "PARTIAL" | "FULL";
   note: string | null;
   createdAt: string;
   createdBy: string;
@@ -548,8 +564,10 @@ export async function getPurchase(
     discount: reqMoney(record, "discount"),
     total: reqMoney(record, "total"),
     paidTotal: reqMoney(record, "paid_total"),
+    returnedTotal: reqMoney(record, "returned_total"),
     remaining: reqMoney(record, "remaining"),
     paymentStatus: reqString(record, "payment_status"),
+    returnStatus: parsePurchaseReturnStatus(record),
     note: optString(record, "note"),
     createdAt: reqString(record, "created_at"),
     createdBy: reqString(record, "created_by"),

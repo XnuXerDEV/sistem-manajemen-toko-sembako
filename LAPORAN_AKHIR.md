@@ -1,3 +1,29 @@
+## 2026-12-22 18:30 WIB — Tahap 8c-2: UI retur ke supplier + pembaruan detail dan daftar pembelian (HANYA frontend)
+- Agen: Nemotron 3.5 Super VL 120B via OpenCode
+- Cabang: `agent/36-ui-retur-supplier-8c2` (HEAD `b0d87c0` = 8c-1); perubahan **HANYA di `src/`**. TANPA mengubah `supabase/`, TANPA `db push`, TANPA PR/merge. Semua teks Bahasa Indonesia; Rupiah via `formatRupiah`; tanggal DD-MM-YYYY WIB; komponen UI existing. Hanya OWNER/ADMIN (kasir tidak punya akses; rute memakai `RoleRoute` OWNER/ADMIN). Belum di-commit/push.
+- **Sumber kebenaran backend**: `supabase/migrations/20261226100000_supplier_returns.sql` (+ `20261217100000_purchases.sql`, `20261218100000_supplier_payments.sql`). Migration TIDAK diubah. RPC yang tersedia: `purchase_return_preview`, `purchase_return_create`, `purchase_return_get`, `purchase_return_list`. **`purchase_returnable_get` TIDAK ada di backend** — `purchaseReturnableGet` disusun klien dari `purchase_get` + `purchase_return_list` + `purchase_return_get` (agregasi kuantitas yang sudah diretur per `purchase_item_id`).
+- Dikerjakan:
+  - `src/services/purchaseReturnService.ts` (BARU): 5 RPC (`purchaseReturnableGet`, `purchaseReturnPreview`, `purchaseReturnCreate`, `purchaseReturnGet`, `purchaseReturnList`); parser ketik sesuai keluaran SQL sebenarnya; `describePurchaseReturnError` memetakan PRT01–PRT04 (PRT03 sertakan `available`, PRT02 sertakan `quantity_requested`/`quantity_returnable`), AUTH2, IDE01, MD02, MD03 ke pesan Indonesia; `purchaseReturnCreate` terima `idempotencyKey` wajib (bukan null); tidak kirim `null` untuk kunci JSON opsional di dalam objek.
+  - `src/services/purchaseReturnService.test.ts` (BARU): 15 tes, fixture bentuk server nyata, mock `supabase.rpc` + `getPurchase`.
+  - `src/services/purchaseService.ts`: `PurchaseListItem` + `PurchaseDetail` tambah `returnedTotal: string` dan `returnStatus: "NONE"|"PARTIAL"|"FULL"`; parser baca `returned_total`/`return_status` dari `purchase_list`/`purchase_get`; `remaining` tetap dari server (`total − paid_total − returned_total`).
+  - `src/pages/PurchaseReturnPage.tsx` (BARU): rute `/pembelian/:purchaseId/retur`; langkah 1 pilih baris (dibeli, sudah diretur, sisa bisa diretur, stok batch, harga beli, input jumlah retur); langkah 2 alasan wajib + pratinjau otomatis (debounce 300 ms, input tidak ter-unmount, simpan pratinjau terakhir yang valid, tombol Simpan nonaktif sampai pratinjau cocok); preview menampilkan nilai retur, utang berkurang, uang kembali transfer + teks "Dicatat saja, tidak menyentuh laci kas."; tombol "Simpan Retur Supplier" (tanpa persetujuan PIN); sukses menampilkan nomor PRT, nilai, utang berkurang, uang kembali, status pembelian; `usePayloadIdempotencyKey` untuk kunci idempotensi terikat isi.
+  - `src/pages/PurchaseReturnPage.test.tsx` (BARU): tes halaman retur (preview otomatis tanpa unmount, idempotensi, PRT01–PRT04, kasir tidak ada akses).
+  - `src/pages/PurchaseReturnDetailPage.tsx` (BARU): rute `/pembelian/retur/:returnId`; detail retur (nomor, tanggal, pembelian, alasan, nilai, utang berkurang, uang kembali, item, alokasi lokasi stok).
+  - `src/pages/PurchaseReturnListPage.tsx` (BARU): rute `/pembelian/retur`; tabel Nomor, Pembelian, Waktu, Nilai, Utang berkurang, Uang kembali; filter tanggal; pagination; keadaan kosong/galat.
+  - `src/pages/PurchaseDetailPage.tsx`: tombol "Retur ke Supplier" (nonaktif bila retur penuh/tanpa sisa/tanpa utang), baris "Diretur Rp…" di ringkasan, lencana Retur Sebagian/Penuh, bagian "Retur ke Supplier" (daftar PRT dengan tautan ke detail); pemuat ulang setelah pembayaran utang.
+  - `src/pages/PurchasesPage.tsx`: `PurchaseTabs` tambah tab "Retur ke Supplier" (link ke `/pembelian/retur`).
+  - `src/pages/PurchaseTabs.tsx`: tab "Retur ke Supplier" ditambahkan.
+  - `src/routes/AuthenticatedRoutes.tsx`: rute `/pembelian/:purchaseId/retur` dan `/pembelian/retur/:returnId` dengan `RoleRoute allow={["OWNER","ADMIN"]}`.
+- Tes dan verifikasi akhir (angka asli dari perintah yang dijalankan):
+  - `npx tsc --noEmit`: exit 0.
+  - `npx vitest run` penuh 2×: run 1 **72 file lulus / 595 tes lulus, 0 gagal**; run 2 **72 file lulus / 595 tes lulus, 0 gagal**.
+  - `npm run build`: exit 0; entry `dist/assets/index-*.js` **263,53 kB** (gzip 84,16 kB) < 500 kB.
+  - `git diff --check`: exit 0.
+  - Pindai `git grep -nE "eyJ|sb_secret|service_role|postgres://|PGPASSWORD" -- src`: 0 kecocokan token/secret/PIN asli.
+- Kejujuran & batasan: semua tes memakai layanan tiruan (Vitest + jsdom), **belum diuji terhadap database Supabase nyata atau browser nyata**; uji manual pemilik masih diperlukan. Tidak ada `localStorage/sessionStorage/console` di berkas baru; tidak ada service-role di frontend; tidak ada tampilan saldo laci.
+- Utang teknis: `purchase_returnable_get` belum diimplementasi di backend (disusun klien lewat agregasi RPC lain); belum ada uji manual/E2E terhadap Supabase nyata.
+- Langkah berikutnya: **berhenti dan minta izin commit+push ke `agent/36-ui-retur-supplier-8c2`** (tanpa PR/merge dan tanpa `db push`).
+
 ## 2026-12-22 17:40 WIB — Tahap 8c-1 tahap 4: samakan desain dan data Riwayat Penjualan kasir dengan Admin/Pemilik (kasir melihat semua penjual dalam 7 hari, tanpa data biaya, aksi retur/void tetap milik sendiri)
 - Agen: Nemotron 3.5 Super VL 120B via OpenCode
 - Cabang: `agent/35-ui-retur-void-8c1` (HEAD `4868ca0`); perubahan di `src/` (hapus `CashierHistory`/`AdminHistory`, satu `SalesHistoryView` netral semua peran) + `supabase/migrations/20261228100000_cashier_history_visibility.sql` (BARU) + `supabase/verify/cashier_history_visibility_verify.sql` (BARU) + 5 verifier lama disesuaikan + `LAPORAN_AKHIR.md`. Semua teks Bahasa Indonesia; Rupiah via `formatRupiah`; tanggal DD-MM-YYYY WIB; komponen UI existing. Belum di-commit/push; **TANPA `db push`/perubahan database remote/mengedit migration lama**.

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 export function PurchaseTabs({
   active,
 }: {
-  active: "list" | "payables";
+  active: "list" | "payables" | "returns";
 }) {
   const base =
     "inline-flex min-h-11 items-center rounded-sm px-4 font-semibold";
@@ -25,6 +25,13 @@ export function PurchaseTabs({
         className={`${base} ${active === "payables" ? activeClass : inactiveClass}`}
       >
         Utang Supplier
+      </Link>
+      <Link
+        to="/pembelian/retur"
+        aria-current={active === "returns" ? "page" : undefined}
+        className={`${base} ${active === "returns" ? activeClass : inactiveClass}`}
+      >
+        Retur ke Supplier
       </Link>
     </nav>
   );

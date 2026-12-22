@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
   getPurchase: vi.fn(),
   recordSupplierPayment: vi.fn(),
+  purchaseReturnList: vi.fn(),
   newIdempotencyKey: vi.fn(),
 }));
 
@@ -75,6 +76,19 @@ vi.mock("../services/purchaseService", () => ({
   recordSupplierPayment: mocks.recordSupplierPayment,
   newIdempotencyKey: mocks.newIdempotencyKey,
 }));
+vi.mock("../services/purchaseReturnService", () => ({
+  PurchaseReturnServiceError: class PurchaseReturnServiceError extends Error {
+    code?: string;
+    details?: Record<string, unknown>;
+    constructor(message: string, code?: string, details?: Record<string, unknown>) {
+      super(message);
+      this.name = "PurchaseReturnServiceError";
+      this.code = code;
+      this.details = details;
+    }
+  },
+  purchaseReturnList: mocks.purchaseReturnList,
+}));
 
 const detail = {
   purchaseId: "pur-1",
@@ -91,8 +105,10 @@ const detail = {
   discount: "8024",
   total: "471976",
   paidTotal: "100000",
+  returnedTotal: "0",
   remaining: "371976",
   paymentStatus: "PARTIAL",
+  returnStatus: "NONE",
   note: "nota pertama",
   createdAt: "2026-12-10T01:00:00Z",
   createdBy: "admin-1",
@@ -151,6 +167,12 @@ beforeEach(() => {
   mocks.newIdempotencyKey.mockImplementation(() => `key-${++keyCounter}`);
   mocks.useAuth.mockReturnValue({ user: { role: "ADMIN" } });
   mocks.getPurchase.mockResolvedValue(detail);
+  mocks.purchaseReturnList.mockResolvedValue({
+    items: [],
+    total: 0,
+    limit: 50,
+    offset: 0,
+  });
   mocks.recordSupplierPayment.mockResolvedValue({
     paymentId: "pay-2",
     purchaseId: "pur-1",

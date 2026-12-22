@@ -80,6 +80,15 @@ const PurchaseCreatePage = lazy(async () => ({
 const PurchaseDetailPage = lazy(async () => ({
   default: (await import("../pages/PurchaseDetailPage")).PurchaseDetailPage,
 }));
+const PurchaseReturnPage = lazy(async () => ({
+  default: (await import("../pages/PurchaseReturnPage")).PurchaseReturnPage,
+}));
+const PurchaseReturnDetailPage = lazy(async () => ({
+  default: (await import("../pages/PurchaseReturnDetailPage")).PurchaseReturnDetailPage,
+}));
+const PurchaseReturnListPage = lazy(async () => ({
+  default: (await import("../pages/PurchaseReturnListPage")).PurchaseReturnListPage,
+}));
 const SupplierPayablesPage = lazy(async () => ({
   default: (await import("../pages/SupplierPayablesPage")).SupplierPayablesPage,
 }));
@@ -347,6 +356,30 @@ export function AuthenticatedRoutes() {
             element={
               <RoleRoute allow={["OWNER", "ADMIN"]}>
                 <SupplierPayablesPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/pembelian/:purchaseId/retur"
+            element={
+              <RoleRoute allow={["OWNER", "ADMIN"]}>
+                <PurchaseReturnPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/pembelian/retur/:returnId"
+            element={
+              <RoleRoute allow={["OWNER", "ADMIN"]}>
+                <PurchaseReturnDetailPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/pembelian/retur"
+            element={
+              <RoleRoute allow={["OWNER", "ADMIN"]}>
+                <PurchaseReturnListPage />
               </RoleRoute>
             }
           />
