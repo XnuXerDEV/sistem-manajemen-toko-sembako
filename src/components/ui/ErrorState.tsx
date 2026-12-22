@@ -5,12 +5,14 @@ interface ErrorStateProps {
   title?: string;
   description: string;
   onRetry: () => void;
+  retryLabel?: string;
 }
 
 export function ErrorState({
   title = "Gagal memuat data",
   description,
   onRetry,
+  retryLabel = "Muat Ulang Data",
 }: ErrorStateProps) {
   return (
     <section
@@ -22,7 +24,7 @@ export function ErrorState({
       <p className="max-w-md text-sm leading-6 text-on-surface-variant">
         {description}
       </p>
-      <Button onClick={onRetry}>Muat Ulang Data</Button>
+      <Button onClick={onRetry}>{retryLabel}</Button>
     </section>
   );
 }

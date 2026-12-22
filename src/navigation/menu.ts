@@ -15,7 +15,8 @@ type MenuIcon =
   | "receivables"
   | "reports"
   | "settings"
-  | "pin";
+  | "pin"
+  | "sales";
 
 type MenuId =
   | "home"
@@ -31,7 +32,8 @@ type MenuId =
   | "receivables"
   | "reports"
   | "settings"
-  | "pin";
+  | "pin"
+  | "sales";
 
 export interface AppMenuItem {
   id: MenuId;
@@ -75,6 +77,14 @@ export const APP_MENU: readonly AppMenuItem[] = [
     path: "/kasir",
     icon: "cashier",
     roles: ALL_ROLES,
+    available: true,
+  },
+  {
+    id: "sales",
+    label: "Penjualan",
+    path: "/penjualan",
+    icon: "sales",
+    roles: MANAGEMENT_ROLES,
     available: true,
   },
   {

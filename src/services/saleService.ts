@@ -52,10 +52,25 @@ export interface CashierSessionParams {
   epoch: number | string | null;
 }
 
-function cashierArgs(params?: CashierSessionParams | null) {
+function cashierArgs(
+  params?: CashierSessionParams | null,
+): Record<string, string> {
+  // Kunci sesi kasir perangkat dihilangkan (bukan null) bila tidak ada,
+  // mis. OWNER/ADMIN yang tidak memakai sesi kasir perangkat.
+  if (
+    !params ||
+    params.cashierSessionId === null ||
+    params.cashierSessionId === undefined ||
+    params.epoch === null ||
+    params.epoch === undefined ||
+    params.cashierSessionId === "" ||
+    params.epoch === ""
+  ) {
+    return {};
+  }
   return {
-    p_cashier_session_id: params?.cashierSessionId ?? null,
-    p_epoch: params?.epoch == null ? null : String(params.epoch),
+    p_cashier_session_id: String(params.cashierSessionId),
+    p_epoch: String(params.epoch),
   };
 }
 
@@ -439,11 +454,20 @@ export async function saleCreate(
   };
 }
 
+export type SaleReturnStatus = "NONE" | "PARTIAL" | "FULL";
+
 export interface SaleDetail {
   saleId: string;
   saleNumber: string;
   soldAt: string;
+  /** POSTED / VOIDED. */
   status: string;
+  voidNumber: string | null;
+  voidedAt: string | null;
+  voidReason: string | null;
+  voidedBy: string | null;
+  voidedByName: string | null;
+  returnStatus: SaleReturnStatus;
   cashierUserId: string;
   cashierUserName: string;
   cashSessionId: string | null;
@@ -475,6 +499,7 @@ export interface SaleDetail {
     unitId: string;
     quantity: string;
     baseQuantity: string;
+    returnedQuantity: string;
     priceSource: string;
     unitPrice: string;
     lineSubtotal: string;
@@ -503,12 +528,28 @@ export async function saleGet(saleId: string): Promise<SaleDetail> {
   return parseSaleDetail(record);
 }
 
+function parseReturnStatus(
+  record: Record<string, unknown>,
+): SaleReturnStatus {
+  const value = record.return_status;
+  if (value !== "NONE" && value !== "PARTIAL" && value !== "FULL") {
+    throw new RpcFormatError("return_status");
+  }
+  return value;
+}
+
 function parseSaleDetail(record: Record<string, unknown>): SaleDetail {
   return {
     saleId: reqString(record, "sale_id"),
     saleNumber: reqString(record, "sale_number"),
     soldAt: reqString(record, "sold_at"),
     status: reqString(record, "status"),
+    voidNumber: optString(record, "void_number"),
+    voidedAt: optString(record, "voided_at"),
+    voidReason: optString(record, "void_reason"),
+    voidedBy: optString(record, "voided_by"),
+    voidedByName: optString(record, "voided_by_name"),
+    returnStatus: parseReturnStatus(record),
     cashierUserId: reqString(record, "cashier_user_id"),
     cashierUserName: reqString(record, "cashier_user_name"),
     cashSessionId: optString(record, "cash_session_id"),
@@ -548,6 +589,7 @@ function parseSaleDetail(record: Record<string, unknown>): SaleDetail {
         unitId: reqString(lr, "unit_id"),
         quantity: reqQuantity(lr, "quantity"),
         baseQuantity: reqQuantity(lr, "base_quantity"),
+        returnedQuantity: reqQuantity(lr, "returned_quantity"),
         priceSource: reqString(lr, "price_source"),
         unitPrice: reqMoney(lr, "unit_price"),
         lineSubtotal: reqMoney(lr, "line_subtotal"),
@@ -577,7 +619,16 @@ export interface SaleListItem {
   saleId: string;
   saleNumber: string;
   soldAt: string;
+  /** POSTED / VOIDED. */
   status: string;
+  voidNumber: string | null;
+  voidedAt: string | null;
+  voidReason: string | null;
+  voidedBy: string | null;
+  voidedByName: string | null;
+  returnStatus: SaleReturnStatus;
+  /** Jumlah refund retur kumulatif; null bila belum ada retur. */
+  returnedTotalAmount: string | null;
   cashierUserId: string;
   cashierUserName: string;
   cashSessionId: string | null;
@@ -633,6 +684,13 @@ export async function saleList(input?: {
         saleNumber: reqString(item, "sale_number"),
         soldAt: reqString(item, "sold_at"),
         status: reqString(item, "status"),
+        voidNumber: optString(item, "void_number"),
+        voidedAt: optString(item, "voided_at"),
+        voidReason: optString(item, "void_reason"),
+        voidedBy: optString(item, "voided_by"),
+        voidedByName: optString(item, "voided_by_name"),
+        returnStatus: parseReturnStatus(item),
+        returnedTotalAmount: optMoney(item, "returned_total_amount"),
         cashierUserId: reqString(item, "cashier_user_id"),
         cashierUserName: reqString(item, "cashier_user_name"),
         cashSessionId: optString(item, "cash_session_id"),

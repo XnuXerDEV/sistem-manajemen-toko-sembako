@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   getProductConversions: vi.fn(),
   listCustomers: vi.fn(),
   receivableCustomerGet: vi.fn(),
+  useAuth: vi.fn(),
   approvalCounter: 0,
   approvalProps: [] as Array<{
     action: string;
@@ -122,6 +123,8 @@ vi.mock("../services/customerService", () => ({
 vi.mock("../services/receivableService", () => ({
   receivableCustomerGet: mocks.receivableCustomerGet,
 }));
+
+vi.mock("../auth/useAuth", () => ({ useAuth: mocks.useAuth }));
 
 const PRODUCTS = [
   {
@@ -253,12 +256,22 @@ const SAVED: SaleCreateResult = {
 function renderPos(
   options: {
     session?: { sessionId: string; epoch: number } | null;
+    role?: "OWNER" | "ADMIN" | "CASHIER";
   } = {},
 ) {
   const session =
     options.session === undefined
       ? { sessionId: "cs-1", epoch: 3 }
       : options.session;
+  mocks.useAuth.mockReturnValue({
+    status: "authenticated",
+    user: {
+      id: "u-1",
+      email: "u@example.test",
+      fullName: "Pengguna",
+      role: options.role ?? "CASHIER",
+    },
+  });
   return render(
     <MemoryRouter initialEntries={["/kasir"]}>
       <CashierSessionProvider initialSession={session}>
@@ -365,6 +378,54 @@ describe("PosPage", () => {
       "href",
       "/kas",
     );
+    expect(mocks.salePreview).not.toHaveBeenCalled();
+  });
+
+  it("OWNER/ADMIN dapat membuka POS tanpa sesi kasir perangkat", async () => {
+    mocks.cashSessionCurrent.mockResolvedValue({ status: "OPEN" });
+    for (const role of ["OWNER", "ADMIN"] as const) {
+      const { container } = renderPos({ session: null, role });
+      await waitFor(() =>
+        expect(container.querySelector("h1#pos-title")).not.toBeNull(),
+      );
+      expect(container.querySelector("h1#pos-title")?.textContent).toContain(
+        "Penjualan",
+      );
+      expect(
+        container.textContent,
+      ).not.toContain("Buka kas terlebih dahulu");
+    }
+  });
+
+  it("OWNER menyimpan penjualan tanpa kunci sesi kasir perangkat", async () => {
+    renderPos({ session: null, role: "OWNER" });
+    await addBeras();
+    await waitFor(() => expect(mocks.salePreview).toHaveBeenCalled(), {
+      timeout: 4000,
+    });
+    const previewInput = mocks.salePreview.mock.calls[0][0];
+    expect(previewInput).not.toHaveProperty("cashierSession");
+    expect(previewInput).not.toHaveProperty("p_cashier_session_id");
+    expect(previewInput).not.toHaveProperty("p_epoch");
+
+    await openConfirmAndApprove();
+    await waitFor(() => expect(mocks.saleCreate).toHaveBeenCalledTimes(1));
+    const createInput = mocks.saleCreate.mock.calls[0][0];
+    expect(createInput).not.toHaveProperty("cashierSession");
+    expect(createInput).not.toHaveProperty("p_cashier_session_id");
+    expect(createInput).not.toHaveProperty("p_epoch");
+    expect(createInput).not.toHaveProperty("cashierSessionId");
+    expect(
+      await screen.findByRole("heading", { name: "Transaksi Tersimpan" }),
+    ).toBeInTheDocument();
+  });
+
+  it("kasir tanpa sesi kasir perangkat tetap diblokir layar", async () => {
+    mocks.cashSessionCurrent.mockResolvedValue({ status: "OPEN" });
+    renderPos({ session: null, role: "CASHIER" });
+    expect(
+      await screen.findByRole("heading", { name: "Buka kas terlebih dahulu." }),
+    ).toBeInTheDocument();
     expect(mocks.salePreview).not.toHaveBeenCalled();
   });
 
