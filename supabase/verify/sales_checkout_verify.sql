@@ -1255,8 +1255,14 @@ INSERT INTO _sc_values (key, value)
 SELECT 'r_get_other', public.sale_get(
   (SELECT value::UUID FROM _sc_values WHERE key = 'sale1'))::TEXT;
 SELECT pg_temp.set_claims((SELECT user_id FROM _sc_fixture WHERE label = 'CASHIER'));
-SELECT pg_temp.catat_rpc(34, 'sale_get kasir lain -> AUTH2',
-  '{ok:false, AUTH2}', (SELECT value::JSONB FROM _sc_values WHERE key = 'r_get_other'), 'AUTH2');
+-- Aturan tahap 4: kasir boleh melihat detail penjualan penjual lain dalam 7 hari,
+-- tetap tanpa kunci biaya/HPP/laba.
+SELECT pg_temp.catat(34, 'sale_get kasir lain <7 hari -> ok, tanpa kunci biaya',
+  'ok; tanpa cogs_amount/gross_profit/unit_cost/allocations/below_cost',
+  (SELECT value FROM _sc_values WHERE key = 'r_get_other'),
+  (SELECT value::JSONB ->> 'ok' FROM _sc_values WHERE key = 'r_get_other') = 'true'
+  AND NOT ((SELECT value FROM _sc_values WHERE key = 'r_get_other')
+        ~ '"(cogs_amount|gross_profit|unit_cost|allocations|below_cost)"'));
 
 SELECT pg_temp.set_claims((SELECT user_id FROM _sc_fixture WHERE label = 'ADMIN'));
 INSERT INTO _sc_values (key, value)
@@ -1272,20 +1278,25 @@ SELECT pg_temp.catat(35, 'sale_get admin lengkap: cogs, profit, alokasi batch_co
 
 INSERT INTO _sc_values (key, value)
 SELECT 'r_list_cashier', public.sale_list(NULL, NULL, NULL, NULL, 200, 0)::TEXT;
-SELECT pg_temp.catat(36, 'sale_list kasir: hanya miliknya <7 hari, tanpa data biaya',
-  'memuat sale1; tidak memuat sale_owner; tanpa cogs/profit',
+SELECT pg_temp.catat(36, 'sale_list kasir: semua penjual dalam 7 hari (termasuk milik OWNER), tanpa data biaya',
+  'memuat sale1 & sale_owner (>=2 penjual); semua tanggal 7 hari; tanpa cogs/profit/unit_cost/allocations/below_cost',
   (SELECT value FROM _sc_values WHERE key = 'r_list_cashier'),
-  EXISTS (SELECT 1 FROM jsonb_array_elements(
+  (SELECT value::JSONB ->> 'ok' FROM _sc_values WHERE key = 'r_list_cashier') = 'true'
+  AND EXISTS (SELECT 1 FROM jsonb_array_elements(
       (SELECT value::JSONB #> '{data,items}' FROM _sc_values WHERE key = 'r_list_cashier')) it
     WHERE it ->> 'sale_id' = (SELECT value FROM _sc_values WHERE key = 'sale1'))
-  AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(
+  AND EXISTS (SELECT 1 FROM jsonb_array_elements(
       (SELECT value::JSONB #> '{data,items}' FROM _sc_values WHERE key = 'r_list_cashier')) it
     WHERE it ->> 'sale_id' = (SELECT value FROM _sc_values WHERE key = 'sale_owner'))
+  AND (SELECT count(DISTINCT it ->> 'cashier_user_id') FROM jsonb_array_elements(
+      (SELECT value::JSONB #> '{data,items}' FROM _sc_values WHERE key = 'r_list_cashier')) it) >= 2
   AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(
       (SELECT value::JSONB #> '{data,items}' FROM _sc_values WHERE key = 'r_list_cashier')) it
-    WHERE it ->> 'cashier_user_id'
-      <> (SELECT user_id::TEXT FROM _sc_fixture WHERE label = 'CASHIER'))
-  AND NOT ((SELECT value FROM _sc_values WHERE key = 'r_list_cashier') ~ '(cogs|profit|unit_cost)'));
+    WHERE ((it ->> 'sold_at')::TIMESTAMPTZ AT TIME ZONE 'Asia/Jakarta')::DATE
+      NOT BETWEEN (now() AT TIME ZONE 'Asia/Jakarta')::DATE - 6
+              AND (now() AT TIME ZONE 'Asia/Jakarta')::DATE)
+  AND NOT ((SELECT value FROM _sc_values WHERE key = 'r_list_cashier')
+      ~ '"(cogs_amount|gross_profit|unit_cost|allocations|below_cost)"'));
 
 SELECT pg_temp.set_claims((SELECT user_id FROM _sc_fixture WHERE label = 'ADMIN'));
 INSERT INTO _sc_values (key, value)

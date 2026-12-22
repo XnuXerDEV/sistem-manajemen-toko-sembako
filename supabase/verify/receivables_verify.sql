@@ -1278,17 +1278,25 @@ INSERT INTO _rv_values (key, value)
 SELECT 'r_get_other', public.sale_get((SELECT value::UUID FROM _rv_values WHERE key = 'sale_owner'))::TEXT;
 INSERT INTO _rv_values (key, value)
 SELECT 'r_list_cashier', public.sale_list(NULL, NULL, NULL, NULL, 200, 0)::TEXT;
-SELECT pg_temp.catat(28, 'Kasir tidak melihat penjualan kasir lain: sale_get AUTH2, sale_list tanpa baris itu',
-  'AUTH2; list tanpa sale_owner; owner list memuat',
+-- Aturan tahap 4: kasir melihat penjualan semua penjual dalam 7 hari
+-- (termasuk sale_owner milik OWNER), tetap tanpa kunci biaya/HPP/laba.
+SELECT pg_temp.catat(28, 'Kasir lihat penjualan penjual lain dalam 7 hari: sale_get ok tanpa biaya, sale_list memuatnya',
+  'ok; tanpa cogs/profit/unit_cost; list memuat sale_owner; owner list memuat',
   q.aktual, q.ok)
 FROM (
-  SELECT format('code=%s list_has_other=%s',
-    (SELECT value::JSONB ->> 'code' FROM _rv_values WHERE key = 'r_get_other'),
+  SELECT format('ok=%s list_has_other=%s cost_key=%s',
+    (SELECT value::JSONB ->> 'ok' FROM _rv_values WHERE key = 'r_get_other'),
     pg_temp.rv_list_has((SELECT value::JSONB FROM _rv_values WHERE key = 'r_list_cashier'),
-      (SELECT value::UUID FROM _rv_values WHERE key = 'sale_owner'))) AS aktual,
-    (SELECT value::JSONB ->> 'code' FROM _rv_values WHERE key = 'r_get_other') = 'AUTH2'
-    AND NOT pg_temp.rv_list_has((SELECT value::JSONB FROM _rv_values WHERE key = 'r_list_cashier'),
+      (SELECT value::UUID FROM _rv_values WHERE key = 'sale_owner')),
+    (SELECT value FROM _rv_values WHERE key = 'r_get_other')
+      ~ '"(cogs_amount|gross_profit|unit_cost|allocations|below_cost)"') AS aktual,
+    (SELECT value::JSONB ->> 'ok' FROM _rv_values WHERE key = 'r_get_other') = 'true'
+    AND NOT ((SELECT value FROM _rv_values WHERE key = 'r_get_other')
+      ~ '"(cogs_amount|gross_profit|unit_cost|allocations|below_cost)"')
+    AND pg_temp.rv_list_has((SELECT value::JSONB FROM _rv_values WHERE key = 'r_list_cashier'),
       (SELECT value::UUID FROM _rv_values WHERE key = 'sale_owner'))
+    AND NOT ((SELECT value FROM _rv_values WHERE key = 'r_list_cashier')
+      ~ '"(cogs_amount|gross_profit|unit_cost|allocations|below_cost)"')
     AND (SELECT value::JSONB -> 'data' -> 'items' FROM _rv_values WHERE key = 'r_list_owner2')
       @> jsonb_build_array(jsonb_build_object(
         'sale_id', (SELECT value::UUID FROM _rv_values WHERE key = 'sale_owner'))) AS ok

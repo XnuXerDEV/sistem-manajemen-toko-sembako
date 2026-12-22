@@ -627,6 +627,8 @@ export interface SaleListItem {
   voidedBy: string | null;
   voidedByName: string | null;
   returnStatus: SaleReturnStatus;
+  /** Jumlah refund retur kumulatif; null bila belum ada retur. */
+  returnedTotalAmount: string | null;
   cashierUserId: string;
   cashierUserName: string;
   cashSessionId: string | null;
@@ -688,6 +690,7 @@ export async function saleList(input?: {
         voidedBy: optString(item, "voided_by"),
         voidedByName: optString(item, "voided_by_name"),
         returnStatus: parseReturnStatus(item),
+        returnedTotalAmount: optMoney(item, "returned_total_amount"),
         cashierUserId: reqString(item, "cashier_user_id"),
         cashierUserName: reqString(item, "cashier_user_name"),
         cashSessionId: optString(item, "cash_session_id"),

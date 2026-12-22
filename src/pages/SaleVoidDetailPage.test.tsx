@@ -139,8 +139,10 @@ describe("SaleVoidDetailPage", () => {
     expect(document.body.textContent ?? "").not.toMatch(/Saldo Laci/i);
   });
 
-  it("kasir mengirim sesi perangkat dan melihat tanpa persetujuan", async () => {
+  it("kasir membuka pembatalan penjual lain dalam 7 hari dengan sesi perangkat", async () => {
     setRole("CASHIER");
+    // Pembatalan dilakukan Admin Rina (u-admin), pengguna login u-1:
+    // server mengizinkan kasir membaca pembatalan siapa pun dalam 7 hari.
     mocks.saleVoidGet.mockResolvedValue({ ...DETAIL, hasApproval: false });
     renderDetail();
 
@@ -148,7 +150,15 @@ describe("SaleVoidDetailPage", () => {
       await screen.findByRole("heading", { name: "Detail Pembatalan" }),
     ).toBeInTheDocument();
     expect(mocks.saleVoidGet).toHaveBeenCalledWith("void-1", SESSION_PARAMS);
+    expect(screen.getByText("Admin Rina")).toBeInTheDocument();
+    expect(screen.getByText("Salah input jumlah barang")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "SAL-202612-014" }),
+    ).toHaveAttribute("href", "/penjualan/sale-1");
     expect(screen.getByText("Tanpa persetujuan")).toBeInTheDocument();
+    const text = document.body.textContent ?? "";
+    expect(text).not.toMatch(/Saldo Laci/i);
+    expect(text).not.toMatch(/HPP|Laba Kotor|Kerugian|Alokasi Batch/);
   });
 
   it("kasir tanpa sesi perangkat melihat permintaan sesi kasir", async () => {
@@ -184,7 +194,7 @@ describe("SaleVoidDetailPage", () => {
     );
     mocks.saleVoidGet.mockRejectedValue(
       new SaleReturnServiceError(
-        "Kasir hanya boleh melihat pembatalan penjualannya sendiri.",
+        "Kasir hanya boleh melihat pembatalan penjualan dalam 7 hari terakhir.",
         "AUTH2",
       ),
     );
@@ -194,7 +204,7 @@ describe("SaleVoidDetailPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Kasir hanya boleh melihat pembatalan penjualannya sendiri.",
+        "Kasir hanya boleh melihat pembatalan penjualan dalam 7 hari terakhir.",
       ),
     ).toBeInTheDocument();
   });

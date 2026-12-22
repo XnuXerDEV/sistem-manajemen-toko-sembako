@@ -1720,8 +1720,10 @@ FROM (SELECT count(*) AS leak_count FROM public.audit_logs
 
 -- ---------------------------------------------------------------------------
 -- 25. sale_return_get / sale_return_list: manager vs kasir.
+--     Aturan tahap 4: kasir melihat retur SEMUA penjual dalam 7 hari
+--     (acuan sold_at), tetap tanpa loss_amount/alokasi/HPP.
 --     OWNER membuat return atas s_cashier terlebih dahulu agar kasir punya
---     return yang boleh dilihat.
+--     return yang boleh dilihat, plus return atas S_OWNER (penjual lain).
 -- ---------------------------------------------------------------------------
 SELECT pg_temp.set_claims((SELECT user_id FROM _sr_fixture WHERE label = 'OWNER'));
 INSERT INTO _sr_values (key, value)
@@ -1730,18 +1732,30 @@ SELECT 'ret_cashier_own', (public.sale_return_create(
   jsonb_build_array(pg_temp.sr_item((SELECT value::UUID FROM _sr_values WHERE key = 'it_cashier'), '1')),
   'TRANSFER', 'return milik kasir untuk tes 25', NULL, gen_random_uuid(),
   NULL, NULL)::JSONB #>> '{data,return_id}')::TEXT;
+INSERT INTO _sr_values (key, value)
+SELECT 'ret_owner_by_owner', (public.sale_return_create(
+  (SELECT value::UUID FROM _sr_values WHERE key = 's_owner'),
+  jsonb_build_array(pg_temp.sr_item((SELECT value::UUID FROM _sr_values WHERE key = 'it_owner'), '1')),
+  'TRANSFER', 'return penjual OWNER untuk tes 25', NULL, gen_random_uuid(),
+  NULL, NULL)::JSONB #>> '{data,return_id}')::TEXT;
 
 INSERT INTO _sr_values (key, value)
 SELECT 'get_mgr', public.sale_return_get(
   (SELECT value::UUID FROM _sr_values WHERE key = 'ret_cashier_own'), NULL, NULL)::TEXT;
-SELECT pg_temp.catat(25, 'Manager get return: loss_amount + alokasi tersedia',
-  format('ok=%s loss=%s alloc=%s',
+SELECT pg_temp.catat(25, 'Manager get return: data.items berisi loss_amount + alokasi',
+  format('ok=%s items=%s data_loss=%s item_loss=%s alloc=%s',
     (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'get_mgr'),
-    (SELECT value::JSONB #>> '{data,lines,0,loss_amount}' FROM _sr_values WHERE key = 'get_mgr'),
-    jsonb_array_length((SELECT value::JSONB -> 'data' -> 'lines' -> 0 -> 'allocations' FROM _sr_values WHERE key = 'get_mgr'))),
+    jsonb_array_length((SELECT value::JSONB -> 'data' -> 'items' FROM _sr_values WHERE key = 'get_mgr')),
+    (SELECT (value::JSONB -> 'data') ? 'loss_amount' FROM _sr_values WHERE key = 'get_mgr'),
+    (SELECT (value::JSONB #> '{data,items,0}') ? 'loss_amount' FROM _sr_values WHERE key = 'get_mgr'),
+    jsonb_array_length((SELECT value::JSONB -> 'data' -> 'items' -> 0 -> 'allocations' FROM _sr_values WHERE key = 'get_mgr'))),
   (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'get_mgr') = 'true'
-  AND COALESCE((SELECT value::JSONB #>> '{data,lines,0,loss_amount}' FROM _sr_values WHERE key = 'get_mgr'), '0')::BIGINT = 0
-  AND COALESCE(jsonb_array_length((SELECT value::JSONB -> 'data' -> 'lines' -> 0 -> 'allocations' FROM _sr_values WHERE key = 'get_mgr')), 0) = 0);
+  AND (SELECT jsonb_array_length(value::JSONB -> 'data' -> 'items') FROM _sr_values WHERE key = 'get_mgr') = 1
+  AND (SELECT (value::JSONB -> 'data') ? 'loss_amount' FROM _sr_values WHERE key = 'get_mgr')
+  AND (SELECT (value::JSONB #> '{data,items,0}') ? 'loss_amount' FROM _sr_values WHERE key = 'get_mgr')
+  AND (SELECT (value::JSONB #> '{data,items,0}') ? 'allocations' FROM _sr_values WHERE key = 'get_mgr')
+  AND (SELECT value::JSONB #>> '{data,items,0,loss_amount}' FROM _sr_values WHERE key = 'get_mgr')::BIGINT = 0
+  AND COALESCE(jsonb_array_length((SELECT value::JSONB -> 'data' -> 'items' -> 0 -> 'allocations' FROM _sr_values WHERE key = 'get_mgr')), 0) = 1);
 
 SELECT pg_temp.set_claims((SELECT user_id FROM _sr_fixture WHERE label = 'CASHIER'));
 INSERT INTO _sr_values (key, value)
@@ -1749,33 +1763,80 @@ SELECT 'get_cashier', public.sale_return_get(
   (SELECT value::UUID FROM _sr_values WHERE key = 'ret_cashier_own'),
   (SELECT value::UUID FROM _sr_values WHERE key = 'k_cashier_session'),
   (SELECT value::BIGINT FROM _sr_values WHERE key = 'k_epoch'))::TEXT;
-SELECT pg_temp.catat(25, 'Kasir get return sendiri: ok, tanpa loss/alokasi',
-  format('ok=%s loss=%s alloc=%s',
+SELECT pg_temp.catat(25, 'Kasir get return sendiri: ok, data.items ada, tanpa loss/alokasi/unit_cost',
+  format('ok=%s items=%s loss_key=%s item_cost_keys=%s',
     (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'get_cashier'),
-    (SELECT value::JSONB #>> '{data,lines,0,loss_amount}' FROM _sr_values WHERE key = 'get_cashier'),
-    jsonb_array_length((SELECT value::JSONB -> 'data' -> 'lines' -> 0 -> 'allocations' FROM _sr_values WHERE key = 'get_cashier'))),
+    jsonb_array_length((SELECT value::JSONB -> 'data' -> 'items' FROM _sr_values WHERE key = 'get_cashier')),
+    (SELECT (value::JSONB -> 'data') ? 'loss_amount' FROM _sr_values WHERE key = 'get_cashier'),
+    (SELECT count(*) FROM jsonb_object_keys(
+      (SELECT value::JSONB #> '{data,items,0}' FROM _sr_values WHERE key = 'get_cashier')) k
+      WHERE k IN ('loss_amount','allocations','unit_cost'))),
   (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'get_cashier') = 'true'
-  AND COALESCE((SELECT value::JSONB #>> '{data,lines,0,loss_amount}' FROM _sr_values WHERE key = 'get_cashier'), '0')::BIGINT = 0
-  AND COALESCE(jsonb_array_length((SELECT value::JSONB -> 'data' -> 'lines' -> 0 -> 'allocations' FROM _sr_values WHERE key = 'get_cashier')), 0) = 0);
+  AND (SELECT jsonb_array_length(value::JSONB -> 'data' -> 'items') FROM _sr_values WHERE key = 'get_cashier') = 1
+  AND NOT ((SELECT value::JSONB -> 'data' FROM _sr_values WHERE key = 'get_cashier') ? 'loss_amount')
+  AND (SELECT count(*) FROM jsonb_object_keys(
+      (SELECT value::JSONB #> '{data,items,0}' FROM _sr_values WHERE key = 'get_cashier')) k
+      WHERE k IN ('loss_amount','allocations','unit_cost')) = 0);
 
 INSERT INTO _sr_values (key, value)
 SELECT 'list_cashier', public.sale_return_list(
   (SELECT value::UUID FROM _sr_values WHERE key = 's_cashier'), NULL, NULL, 50, 0,
   (SELECT value::UUID FROM _sr_values WHERE key = 'k_cashier_session'),
   (SELECT value::BIGINT FROM _sr_values WHERE key = 'k_epoch'))::TEXT;
-SELECT pg_temp.catat(25, 'Kasir list s_cashier: 1 retur, tanpa loss',
-  format('ok=%s rows=%s',
+SELECT pg_temp.catat(25, 'Kasir list s_cashier: 1 retur, tanpa loss_amount',
+  format('ok=%s rows=%s loss_key=%s',
     (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'list_cashier'),
-    jsonb_array_length((SELECT value::JSONB -> 'data' -> 'items' FROM _sr_values WHERE key = 'list_cashier'))),
+    jsonb_array_length((SELECT value::JSONB -> 'data' -> 'items' FROM _sr_values WHERE key = 'list_cashier')),
+    (SELECT count(*) FROM jsonb_array_elements(
+      (SELECT value::JSONB -> 'data' -> 'items' FROM _sr_values WHERE key = 'list_cashier')) e
+      WHERE e ? 'loss_amount')),
   (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'list_cashier') = 'true'
-  AND jsonb_array_length((SELECT value::JSONB -> 'data' -> 'items' FROM _sr_values WHERE key = 'list_cashier')) = 1);
+  AND jsonb_array_length((SELECT value::JSONB -> 'data' -> 'items' FROM _sr_values WHERE key = 'list_cashier')) = 1
+  AND (SELECT count(*) FROM jsonb_array_elements(
+      (SELECT value::JSONB -> 'data' -> 'items' FROM _sr_values WHERE key = 'list_cashier')) e
+      WHERE e ? 'loss_amount') = 0);
+
+-- Aturan tahap 4: kasir boleh get/list retur atas penjualan penjual lain
+-- (S_OWNER milik OWNER) dalam 7 hari, tetap tanpa kunci biaya.
+INSERT INTO _sr_values (key, value)
+SELECT 'get_cashier_other', public.sale_return_get(
+  (SELECT value::UUID FROM _sr_values WHERE key = 'ret_owner_by_owner'),
+  (SELECT value::UUID FROM _sr_values WHERE key = 'k_cashier_session'),
+  (SELECT value::BIGINT FROM _sr_values WHERE key = 'k_epoch'))::TEXT;
+INSERT INTO _sr_values (key, value)
+SELECT 'list_cashier_other', public.sale_return_list(
+  (SELECT value::UUID FROM _sr_values WHERE key = 's_owner'), NULL, NULL, 50, 0,
+  (SELECT value::UUID FROM _sr_values WHERE key = 'k_cashier_session'),
+  (SELECT value::BIGINT FROM _sr_values WHERE key = 'k_epoch'))::TEXT;
+SELECT pg_temp.catat(25, 'Kasir get/list retur penjual lain (S_OWNER milik OWNER): ok, tanpa loss/alokasi',
+  format('get=%s sale_cocok=%s get_cost=%s list=%s rows=%s list_cost=%s',
+    (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'get_cashier_other'),
+    (SELECT value::JSONB #>> '{data,sale_id}' FROM _sr_values WHERE key = 'get_cashier_other')
+      = (SELECT value FROM _sr_values WHERE key = 's_owner'),
+    (SELECT value::JSONB #>> '{data,items,0,loss_amount}' FROM _sr_values WHERE key = 'get_cashier_other'),
+    (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'list_cashier_other'),
+    jsonb_array_length((SELECT value::JSONB -> 'data' -> 'items' FROM _sr_values WHERE key = 'list_cashier_other')),
+    (SELECT count(*) FROM jsonb_array_elements(
+      (SELECT value::JSONB -> 'data' -> 'items' FROM _sr_values WHERE key = 'list_cashier_other')) e
+      WHERE e ? 'loss_amount')),
+  (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'get_cashier_other') = 'true'
+  AND (SELECT value::JSONB #>> '{data,sale_id}' FROM _sr_values WHERE key = 'get_cashier_other')
+      = (SELECT value FROM _sr_values WHERE key = 's_owner')
+  AND NOT ((SELECT value::JSONB -> 'data' FROM _sr_values WHERE key = 'get_cashier_other') ? 'loss_amount')
+  AND NOT ((SELECT value::JSONB #> '{data,items,0}' FROM _sr_values WHERE key = 'get_cashier_other')
+      ?| ARRAY['loss_amount','allocations','unit_cost'])
+  AND (SELECT value::JSONB ->> 'ok' FROM _sr_values WHERE key = 'list_cashier_other') = 'true'
+  AND jsonb_array_length((SELECT value::JSONB -> 'data' -> 'items' FROM _sr_values WHERE key = 'list_cashier_other')) = 1
+  AND (SELECT count(*) FROM jsonb_array_elements(
+      (SELECT value::JSONB -> 'data' -> 'items' FROM _sr_values WHERE key = 'list_cashier_other')) e
+      WHERE e ? 'loss_amount') = 0);
 
 -- ---------------------------------------------------------------------------
 -- 26. Baseline data lama tidak rusak + RINGKASAN + penutup.
 -- ---------------------------------------------------------------------------
 -- RLS blokir SELECT untuk non-OWNER; paksa OWNER agar bisa melihat tabel utama.
 SELECT pg_temp.set_claims((SELECT user_id FROM _sr_fixture WHERE label = 'OWNER'));
-SELECT pg_temp.catat(26, 'Baseline data lama utuh: penjualan +13, item +13, retur +14, batch bertambah',
+SELECT pg_temp.catat(26, 'Baseline data lama utuh: penjualan +13, item +13, retur +15, batch bertambah',
   format('sales=%s(+%s) items=%s(+%s) returns=%s(+%s) ret_items=%s(+%s) batches=%s(+%s)',
     (SELECT count(*) FROM public.sales),
     (SELECT count(*)::INT FROM public.sales) - (SELECT value::INT FROM _sr_values WHERE key = 'base_sales'),
@@ -1792,9 +1853,9 @@ SELECT pg_temp.catat(26, 'Baseline data lama utuh: penjualan +13, item +13, retu
   AND (SELECT count(*) FROM public.sale_items)
       = (SELECT value::INT FROM _sr_values WHERE key = 'base_sale_items') + 13
   AND (SELECT count(*) FROM public.sale_returns)
-      = (SELECT value::INT FROM _sr_values WHERE key = 'base_returns') + 14
+      = (SELECT value::INT FROM _sr_values WHERE key = 'base_returns') + 15
   AND (SELECT count(*) FROM public.sale_return_items)
-      = (SELECT value::INT FROM _sr_values WHERE key = 'base_return_items') + 14
+      = (SELECT value::INT FROM _sr_values WHERE key = 'base_return_items') + 15
   AND (SELECT count(*) FROM public.inventory_batches)
       >= (SELECT value::INT FROM _sr_values WHERE key = 'base_batches') + 12);
 

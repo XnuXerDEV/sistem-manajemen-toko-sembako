@@ -637,6 +637,8 @@ describe("saleService", () => {
     expect(page.items[0].transferAmount).toBeNull();
     expect(page.items[0].grossProfit).toBe("1500");
     expect(page.items[0].returnStatus).toBe("NONE");
+    expect(page.items[0].returnedTotalAmount).toBeNull();
+    expect(page.items[0].cogsAmount).toBeNull();
   });
 
   it("sale_list parse return_status NONE/PARTIAL/FULL dari server", async () => {
@@ -664,6 +666,7 @@ describe("saleService", () => {
       has_below_cost: false,
       gross_profit: 1500,
       return_status: status,
+      returned_total_amount: status === "PARTIAL" ? 16950 : null,
     }));
     mocks.rpc.mockResolvedValue({
       data: { ok: true, data: { items, total: 3, limit: 20, offset: 0 } },
@@ -676,5 +679,58 @@ describe("saleService", () => {
       "PARTIAL",
       "FULL",
     ]);
+    expect(page.items.map((it) => it.returnedTotalAmount)).toEqual([
+      null,
+      "16950",
+      null,
+    ]);
+  });
+
+  it("sale_list kasir tanpa kunci biaya memparse returned_total_amount string/null", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: {
+        ok: true,
+        data: {
+          items: [
+            {
+              sale_id: "sale-1",
+              sale_number: "SAL-202612-014",
+              sold_at: "2026-12-16T02:22:00Z",
+              status: "POSTED",
+              void_number: null,
+              voided_at: null,
+              void_reason: null,
+              voided_by: null,
+              voided_by_name: null,
+              cashier_user_id: "u-k2",
+              cashier_user_name: "Budi Santoso",
+              cash_session_id: "cs-1",
+              customer_id: null,
+              customer_name: null,
+              total_exact: 12300,
+              rounding_amount: 200,
+              total_final: 12500,
+              credit_amount: 0,
+              receivable_remaining: null,
+              has_discount: false,
+              has_below_cost: true,
+              return_status: "FULL",
+              returned_total_amount: "12500",
+            },
+          ],
+          total: 1,
+          limit: 20,
+          offset: 0,
+        },
+      },
+      error: null,
+    });
+
+    const page = await saleList({ limit: 20, offset: 0 });
+    expect(page.items[0].cashierUserId).toBe("u-k2");
+    expect(page.items[0].grossProfit).toBeNull();
+    expect(page.items[0].cogsAmount).toBeNull();
+    expect(page.items[0].returnStatus).toBe("FULL");
+    expect(page.items[0].returnedTotalAmount).toBe("12500");
   });
 });

@@ -72,6 +72,34 @@ export function displayDateToIso(display: string | null | undefined): string | n
 }
 
 /**
+ * Tanggal hari ini menurut kalender WIB (`Asia/Jakarta`) dalam bentuk
+ * ISO `YYYY-MM-DD`. Dipakai untuk batas 7 hari terakhir kasir.
+ */
+export function todayWibIso(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const get = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+/** Geser tanggal ISO `YYYY-MM-DD` sebanyak `days` hari kalender. */
+export function shiftIsoDate(iso: string, days: number): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return iso;
+  const date = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + days),
+  );
+  return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(
+    date.getUTCDate(),
+  )}`;
+}
+
+/**
  * Mask ketikan/paste menjadi bentuk tampil DD-MM-YYYY secara bertahap.
  * Menghapus huruf, memotong maksimal 8 digit (10 karakter tampil),
  * dan menormalkan paste ISO/slash ke urutan DD-MM-YYYY.

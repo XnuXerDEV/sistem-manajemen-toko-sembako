@@ -185,8 +185,10 @@ describe("SaleReturnDetailPage", () => {
     expect(table).toBeInTheDocument();
   });
 
-  it("kasir melihat rincian tanpa kerugian, HPP, atau alokasi batch", async () => {
+  it("kasir membuka retur penjual lain dalam 7 hari tanpa kerugian, HPP, atau alokasi batch", async () => {
     setRole("CASHIER");
+    // Retur dibuat oleh Siti Rahma (u-k1), sedangkan pengguna login u-1:
+    // server mengizinkan kasir membaca retur siapa pun dalam 7 hari terakhir.
     mocks.saleReturnGet.mockResolvedValue(DETAIL_CASHIER);
     renderDetail();
 
@@ -194,6 +196,11 @@ describe("SaleReturnDetailPage", () => {
       await screen.findByRole("heading", { name: "Detail Retur" }),
     ).toBeInTheDocument();
     expect(mocks.saleReturnGet).toHaveBeenCalledWith("ret-1", SESSION_PARAMS);
+    expect(screen.getByText("Siti Rahma")).toBeInTheDocument();
+    expect(screen.getByText("Kemasan rusak")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "SAL-202612-014" }),
+    ).toHaveAttribute("href", "/penjualan/sale-1");
     expect(screen.getByText("Beras Pandan Wangi")).toBeInTheDocument();
     expect(screen.getByText(/1 · Layak jual/)).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
@@ -239,7 +246,7 @@ describe("SaleReturnDetailPage", () => {
     );
     mocks.saleReturnGet.mockRejectedValue(
       new SaleReturnServiceError(
-        "Kasir hanya boleh melihat retur penjualannya sendiri.",
+        "Kasir hanya boleh melihat retur penjualan dalam 7 hari terakhir.",
         "AUTH2",
       ),
     );
@@ -248,7 +255,9 @@ describe("SaleReturnDetailPage", () => {
       await screen.findByText("Anda tidak memiliki akses ke data ini."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Kasir hanya boleh melihat retur penjualannya sendiri."),
+      screen.getByText(
+        "Kasir hanya boleh melihat retur penjualan dalam 7 hari terakhir.",
+      ),
     ).toBeInTheDocument();
   });
 

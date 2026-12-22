@@ -2002,17 +2002,40 @@ SELECT pg_temp.catat(37, 'sale_list OWNER: semua penjualan, yang voided punya vo
   AND (SELECT count(*) FROM jsonb_array_elements((SELECT value::JSONB -> 'data' -> 'items' FROM _sv_values WHERE key = 'sl_owner')) it
      WHERE it ->> 'void_number' IS NOT NULL) >= 8);
 
--- sale_list CASHIER: hanya miliknya dalam 7 hari.
+-- Aturan tahap 4: sale_list CASHIER melihat SEMUA penjual dalam 7 hari
+-- (termasuk S_OWNER milik OWNER), tanpa kunci biaya/HPP/laba.
 SELECT pg_temp.set_claims((SELECT user_id FROM _sv_fixture WHERE label = 'CASHIER'));
 INSERT INTO _sv_values (key, value)
 SELECT 'sl_cashier', public.sale_list(NULL, NULL, NULL, NULL, 200, 0)::TEXT;
-SELECT pg_temp.catat(37, 'sale_list CASHIER: hanya penjualan miliknya 7 hari terakhir',
-  'ok; items = penjualan CASHIER hari ini',
-  format('ok=%s total=%s',
+SELECT pg_temp.catat(37, 'sale_list CASHIER: semua penjual dalam 7 hari (termasuk S_OWNER), tanpa kunci biaya',
+  'ok; total>=14; S_OWNER & S_FULL ada; semua tanggal 7 hari; tanpa cogs/gross_profit/unit_cost/allocations/below_cost',
+  format('ok=%s total=%s s_owner=%s s_full=%s luar7=%s',
     (SELECT value::JSONB ->> 'ok' FROM _sv_values WHERE key = 'sl_cashier'),
-    (SELECT value::JSONB #>> '{data,total}' FROM _sv_values WHERE key = 'sl_cashier')),
+    (SELECT value::JSONB #>> '{data,total}' FROM _sv_values WHERE key = 'sl_cashier'),
+    EXISTS (SELECT 1 FROM jsonb_array_elements(
+      (SELECT value::JSONB -> 'data' -> 'items' FROM _sv_values WHERE key = 'sl_cashier')) it
+      WHERE it ->> 'sale_id' = (SELECT value FROM _sv_values WHERE key = 's_owner')),
+    EXISTS (SELECT 1 FROM jsonb_array_elements(
+      (SELECT value::JSONB -> 'data' -> 'items' FROM _sv_values WHERE key = 'sl_cashier')) it
+      WHERE it ->> 'sale_id' = (SELECT value FROM _sv_values WHERE key = 's_full')),
+    (SELECT count(*) FROM jsonb_array_elements(
+      (SELECT value::JSONB -> 'data' -> 'items' FROM _sv_values WHERE key = 'sl_cashier')) it
+      WHERE ((it ->> 'sold_at')::TIMESTAMPTZ AT TIME ZONE 'Asia/Jakarta')::DATE
+        < (now() AT TIME ZONE 'Asia/Jakarta')::DATE - 6)),
   (SELECT value::JSONB ->> 'ok' FROM _sv_values WHERE key = 'sl_cashier') = 'true'
-  AND (SELECT value::JSONB #>> '{data,total}' FROM _sv_values WHERE key = 'sl_cashier')::INT >= 4);
+  AND (SELECT value::JSONB #>> '{data,total}' FROM _sv_values WHERE key = 'sl_cashier')::INT >= 14
+  AND EXISTS (SELECT 1 FROM jsonb_array_elements(
+    (SELECT value::JSONB -> 'data' -> 'items' FROM _sv_values WHERE key = 'sl_cashier')) it
+    WHERE it ->> 'sale_id' = (SELECT value FROM _sv_values WHERE key = 's_owner'))
+  AND EXISTS (SELECT 1 FROM jsonb_array_elements(
+    (SELECT value::JSONB -> 'data' -> 'items' FROM _sv_values WHERE key = 'sl_cashier')) it
+    WHERE it ->> 'sale_id' = (SELECT value FROM _sv_values WHERE key = 's_full'))
+  AND (SELECT count(*) FROM jsonb_array_elements(
+    (SELECT value::JSONB -> 'data' -> 'items' FROM _sv_values WHERE key = 'sl_cashier')) it
+    WHERE ((it ->> 'sold_at')::TIMESTAMPTZ AT TIME ZONE 'Asia/Jakarta')::DATE
+      < (now() AT TIME ZONE 'Asia/Jakarta')::DATE - 6) = 0
+  AND NOT ((SELECT value FROM _sv_values WHERE key = 'sl_cashier')
+      ~ '"(cogs_amount|gross_profit|loss_amount|unit_cost|allocations|below_cost)"'));
 
 -- 38. limit/offset invalid -> MD02.
 INSERT INTO _sv_values (key, value)

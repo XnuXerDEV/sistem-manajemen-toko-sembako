@@ -9,7 +9,7 @@
 --   - penjualan dengan retur parsial -> return_status = 'PARTIAL'
 --   - penjualan semua baris diretur -> return_status = 'FULL'
 --   - penjualan VOIDED -> status = 'VOIDED' dan return_status = 'NONE'
---   - kasir hanya lihat miliknya, tanpa kunci biaya (cogs/gross_profit)
+--   - kasir melihat semua penjual dalam 7 hari terakhir, tanpa kunci biaya (cogs/gross_profit)
 --   - kunci lama tidak hilang (cash_amount, qris_amount, transfer_amount, dll)
 --   - urutan/limit/offset tetap
 -- Hasil akhir: satu tabel pemeriksaan | hasil_diharapkan | hasil_aktual | lulus.
@@ -399,6 +399,25 @@ BEGIN
 END;
 $sales$;
 
+-- S_OTHER dibuat OWNER (penjual lain) untuk menguji aturan tahap 4:
+-- kasir melihat penjualan semua penjual dalam 7 hari.
+SELECT pg_temp.set_claims((SELECT user_id FROM _rl_fixture WHERE label = 'OWNER'));
+DO $other$
+DECLARE
+  v_res JSONB;
+BEGIN
+  v_res := public.sale_create(
+    jsonb_build_array(pg_temp.rl_line(
+      (SELECT value::UUID FROM _rl_values WHERE key = 'p_void'),
+      (SELECT value::UUID FROM _rl_values WHERE key = 'u_kg'), '1')),
+    NULL, '{"cash_received":10000}'::JSONB, NULL, gen_random_uuid(), NULL, NULL);
+  IF v_res->>'ok' IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'Seed sale_other gagal: %', v_res;
+  END IF;
+  INSERT INTO _rl_values (key, value) VALUES ('s_other', v_res #>> '{data,sale_id}');
+END;
+$other$;
+
 -- ---------------------------------------------------------------------------
 -- 2. Buat retur: parsial pada S_PART (1 kg dari 3 kg), penuh pada S_ALLCASH.
 --    Retur oleh OWNER via TRANSFER (tidak butuh sesi kas).
@@ -534,7 +553,8 @@ SELECT pg_temp.catat(5, 'Kunci lama utuh pada tiap item sale_list',
   AND (SELECT status FROM _rl_items WHERE sale_id = (SELECT value FROM _rl_values WHERE key = 's_void')) = 'VOIDED');
 
 -- ---------------------------------------------------------------------------
--- 6. CASHIER1 hanya lihat penjualan miliknya, tanpa kunci biaya.
+-- 6. Aturan tahap 4: CASHIER1 melihat penjualan semua penjual dalam 7 hari
+--    (termasuk S_OTHER milik OWNER), tetap tanpa kunci biaya.
 -- ---------------------------------------------------------------------------
 SELECT pg_temp.set_claims((SELECT user_id FROM _rl_fixture WHERE label = 'CASHIER1'));
 INSERT INTO _rl_values (key, value)
@@ -551,19 +571,28 @@ FROM jsonb_array_elements(
   (SELECT value::JSONB -> 'data' -> 'items' FROM _rl_values WHERE key = 'sl_cashier')
 ) AS elem;
 
-SELECT pg_temp.catat(6, 'sale_list CASHIER1: hanya miliknya, tanpa cogs/gross_profit',
-  'ok; items>=3; tidak ada cogs_amount/gross_profit',
-  format('ok=%s total=%s all_own=%s no_cogs=%s',
+SELECT pg_temp.catat(6, 'sale_list CASHIER1: semua penjual dalam 7 hari (termasuk milik OWNER), tanpa cogs/gross_profit',
+  'ok; total>=5 & items=total; s_other (OWNER) ada; milik sendiri>=4; tanpa cogs_amount/gross_profit',
+  format('ok=%s total=%s items=%s other=%s own=%s no_cogs=%s no_gp=%s',
     (SELECT value::JSONB ->> 'ok' FROM _rl_values WHERE key = 'sl_cashier'),
     (SELECT value::JSONB #>> '{data,total}' FROM _rl_values WHERE key = 'sl_cashier'),
+    (SELECT count(*) FROM _rl_items_cashier),
+    (SELECT count(*) FROM _rl_items_cashier WHERE sale_id = (SELECT value FROM _rl_values WHERE key = 's_other')
+      AND cashier_user_id = (SELECT user_id::TEXT FROM _rl_fixture WHERE label = 'OWNER')),
     (SELECT count(*) FROM _rl_items_cashier WHERE cashier_user_id = (SELECT user_id::TEXT FROM _rl_fixture WHERE label = 'CASHIER1')),
-    (SELECT count(*) FROM _rl_items_cashier WHERE has_cogs_key)
+    (SELECT count(*) FROM _rl_items_cashier WHERE has_cogs_key),
+    (SELECT count(*) FROM _rl_items_cashier WHERE has_gross_profit_key)
   ),
   (SELECT value::JSONB ->> 'ok' FROM _rl_values WHERE key = 'sl_cashier') = 'true'
-  AND (SELECT value::JSONB #>> '{data,total}' FROM _rl_values WHERE key = 'sl_cashier')::INT >= 3
-  AND (SELECT count(*) FROM _rl_items_cashier WHERE cashier_user_id = (SELECT user_id::TEXT FROM _rl_fixture WHERE label = 'CASHIER1'))
+  AND (SELECT value::JSONB #>> '{data,total}' FROM _rl_values WHERE key = 'sl_cashier')::INT >= 5
+  AND (SELECT count(*) FROM _rl_items_cashier)
     = (SELECT value::JSONB #>> '{data,total}' FROM _rl_values WHERE key = 'sl_cashier')::INT
-  AND (SELECT count(*) FROM _rl_items_cashier WHERE has_cogs_key) = 0);
+  AND EXISTS (SELECT 1 FROM _rl_items_cashier
+    WHERE sale_id = (SELECT value FROM _rl_values WHERE key = 's_other')
+      AND cashier_user_id = (SELECT user_id::TEXT FROM _rl_fixture WHERE label = 'OWNER'))
+  AND (SELECT count(*) FROM _rl_items_cashier WHERE cashier_user_id = (SELECT user_id::TEXT FROM _rl_fixture WHERE label = 'CASHIER1')) >= 4
+  AND (SELECT count(*) FROM _rl_items_cashier WHERE has_cogs_key) = 0
+  AND (SELECT count(*) FROM _rl_items_cashier WHERE has_gross_profit_key) = 0);
 
 -- CASHIER1 lihat return_status pada miliknya.
 SELECT pg_temp.catat(7, 'CASHIER1 lihat return_status pada penjualan miliknya',
@@ -620,7 +649,7 @@ SELECT pg_temp.catat(9, 'sale_list limit/offset: halaman pertama 2 item, halaman
 -- 10. Baseline data lama tidak rusak (penjualan/item/retur sesuai penambahan uji).
 -- ---------------------------------------------------------------------------
 SELECT pg_temp.set_claims((SELECT user_id FROM _rl_fixture WHERE label = 'OWNER'));
-SELECT pg_temp.catat(10, 'Baseline data lama utuh: sales +4, items +4, returns +2',
+SELECT pg_temp.catat(10, 'Baseline data lama utuh: sales +5, items +5, returns +2',
   format('sales=%s(+%s) items=%s(+%s) returns=%s(+%s)',
     (SELECT count(*) FROM public.sales),
     (SELECT count(*)::INT FROM public.sales) - (SELECT value::INT FROM _rl_values WHERE key = 'base_sales'),
@@ -629,9 +658,9 @@ SELECT pg_temp.catat(10, 'Baseline data lama utuh: sales +4, items +4, returns +
     (SELECT count(*) FROM public.sale_returns),
     (SELECT count(*)::INT FROM public.sale_returns) - (SELECT value::INT FROM _rl_values WHERE key = 'base_returns')),
   (SELECT count(*) FROM public.sales)
-      = (SELECT value::INT FROM _rl_values WHERE key = 'base_sales') + 4
+      = (SELECT value::INT FROM _rl_values WHERE key = 'base_sales') + 5
   AND (SELECT count(*) FROM public.sale_items)
-      = (SELECT value::INT FROM _rl_values WHERE key = 'base_sale_items') + 4
+      = (SELECT value::INT FROM _rl_values WHERE key = 'base_sale_items') + 5
   AND (SELECT count(*) FROM public.sale_returns)
       = (SELECT value::INT FROM _rl_values WHERE key = 'base_returns') + 2);
 
