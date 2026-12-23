@@ -453,13 +453,9 @@ describe("SalesHistoryPage kasir", () => {
     for (const heading of [
       "Nomor",
       "Waktu",
-      "Kasir",
-      "Pelanggan",
+      "Kasir / Pelanggan",
       "Total",
-      "Tunai",
-      "QRIS",
-      "Transfer",
-      "Kredit",
+      "Pembayaran",
       "Aksi",
     ]) {
       expect(
@@ -467,44 +463,55 @@ describe("SalesHistoryPage kasir", () => {
       ).toBeInTheDocument();
     }
     expect(
+      within(table).getAllByRole("columnheader").length,
+    ).toBeLessThanOrEqual(7);
+    expect(
       within(table).queryByRole("columnheader", { name: "Laba Kotor" }),
     ).not.toBeInTheDocument();
 
     const ownRow = rowFor(table, "SAL-202612-014");
     expect(ownRow.textContent).toContain("Kasir: Siti Rahma");
-    expect(within(ownRow).getByText("Ibu Sari")).toBeInTheDocument();
+    expect(ownRow.textContent).toContain("Pelanggan: Ibu Sari");
     expect(within(ownRow).getByText("Rp12.500")).toBeInTheDocument();
     expect(within(ownRow).getByText("Rp5.000")).toBeInTheDocument();
     expect(within(ownRow).getByText("Retur sebagian")).toBeInTheDocument();
     expect(
-      within(ownRow).getByRole("link", { name: "Retur Barang" }),
+      within(ownRow).getByRole("link", {
+        name: "Retur penjualan SAL-202612-014",
+      }),
     ).toHaveAttribute("href", "/penjualan/sale-1/retur");
     expect(
-      within(ownRow).getByRole("link", { name: "Batalkan Transaksi" }),
+      within(ownRow).getByRole("link", {
+        name: "Batalkan penjualan SAL-202612-014",
+      }),
     ).toHaveAttribute("href", "/penjualan/sale-1/batal");
     expect(
-      within(ownRow).getByRole("link", { name: /Detail/ }),
+      within(ownRow).getByRole("link", {
+        name: "Lihat detail penjualan SAL-202612-014",
+      }),
     ).toHaveAttribute("href", "/penjualan/sale-1");
 
     const otherRow = rowFor(table, "SAL-202612-015");
     expect(otherRow.textContent).toContain("Kasir: Budi Santoso");
     expect(
-      within(otherRow).queryByRole("link", { name: "Retur Barang" }),
+      within(otherRow).queryByRole("link", { name: /^Retur/ }),
     ).not.toBeInTheDocument();
     expect(
-      within(otherRow).queryByRole("link", { name: "Batalkan Transaksi" }),
+      within(otherRow).queryByRole("link", { name: /^Batalkan/ }),
     ).not.toBeInTheDocument();
     expect(
-      within(otherRow).getByRole("link", { name: /Detail/ }),
+      within(otherRow).getByRole("link", {
+        name: "Lihat detail penjualan SAL-202612-015",
+      }),
     ).toHaveAttribute("href", "/penjualan/sale-2");
 
     const voidedRow = rowFor(table, "SAL-202612-016");
     expect(within(voidedRow).getByText("Dibatalkan")).toBeInTheDocument();
     expect(
-      within(voidedRow).queryByRole("link", { name: "Retur Barang" }),
+      within(voidedRow).queryByRole("link", { name: /^Retur/ }),
     ).not.toBeInTheDocument();
     expect(
-      within(voidedRow).queryByRole("link", { name: "Batalkan Transaksi" }),
+      within(voidedRow).queryByRole("link", { name: /^Batalkan/ }),
     ).not.toBeInTheDocument();
 
     const cards = screen.getByRole("list");
@@ -711,13 +718,10 @@ describe("SalesHistoryPage kasir", () => {
     const table = screen.getByRole("table");
     for (const heading of [
       "Nomor",
-      "Penjualan",
       "Waktu",
       "Oleh",
       "Nilai",
-      "Metode",
-      "Piutang dikurangi",
-      "Dibayar keluar",
+      "Rincian",
       "Aksi",
     ]) {
       expect(
@@ -725,12 +729,17 @@ describe("SalesHistoryPage kasir", () => {
       ).toBeInTheDocument();
     }
     expect(
+      within(table).getAllByRole("columnheader").length,
+    ).toBeLessThanOrEqual(7);
+    expect(
       within(table).queryByRole("columnheader", { name: "Kerugian" }),
     ).not.toBeInTheDocument();
     expect(within(table).getByText("Budi Santoso")).toBeInTheDocument();
     expect(
       within(table).getAllByText("Rp15.000").length,
     ).toBeGreaterThanOrEqual(2);
+    expect(within(table).queryByText(/Piutang dikurangi/)).not.toBeInTheDocument();
+    expect(within(table).queryByText(/Dibayar keluar/)).toBeInTheDocument();
     expect(
       within(table).getByRole("link", { name: "RET-202612-003" }),
     ).toHaveAttribute("href", "/penjualan/retur/ret-1");
@@ -738,7 +747,9 @@ describe("SalesHistoryPage kasir", () => {
       within(table).getByRole("link", { name: "SAL-202612-014" }),
     ).toHaveAttribute("href", "/penjualan/sale-1");
     expect(
-      within(table).getByRole("link", { name: /Detail/ }),
+      within(table).getByRole("link", {
+        name: "Lihat detail retur RET-202612-003",
+      }),
     ).toHaveAttribute("href", "/penjualan/retur/ret-1");
 
     const cards = screen.getByRole("list");
@@ -831,7 +842,6 @@ describe("SalesHistoryPage kasir", () => {
     const table = screen.getByRole("table");
     for (const heading of [
       "Nomor",
-      "Penjualan",
       "Waktu",
       "Oleh",
       "Nilai",
@@ -842,11 +852,18 @@ describe("SalesHistoryPage kasir", () => {
         within(table).getByRole("columnheader", { name: heading }),
       ).toBeInTheDocument();
     }
+    expect(
+      within(table).getAllByRole("columnheader").length,
+    ).toBeLessThanOrEqual(7);
     expect(within(table).getByText("Admin Rina")).toBeInTheDocument();
-    expect(within(table).getByText("Salah input")).toBeInTheDocument();
+    const reason = within(table).getByText("Salah input");
+    expect(reason).toHaveClass("line-clamp-2");
+    expect(reason).toHaveAttribute("title", "Salah input");
     expect(within(table).getByText("Rp64.000")).toBeInTheDocument();
     expect(
-      within(table).getByRole("link", { name: /Detail/ }),
+      within(table).getByRole("link", {
+        name: "Lihat detail pembatalan VOID-202612-003",
+      }),
     ).toHaveAttribute("href", "/penjualan/dibatalkan/void-1");
 
     const cards = screen.getByRole("list");
@@ -918,13 +935,9 @@ describe("SalesHistoryPage admin", () => {
     for (const heading of [
       "Nomor",
       "Waktu",
-      "Kasir",
-      "Pelanggan",
+      "Kasir / Pelanggan",
       "Total",
-      "Tunai",
-      "QRIS",
-      "Transfer",
-      "Kredit",
+      "Pembayaran",
       "Laba Kotor",
       "Aksi",
     ]) {
@@ -932,7 +945,8 @@ describe("SalesHistoryPage admin", () => {
         within(table).getByRole("columnheader", { name: heading }),
       ).toBeInTheDocument();
     }
-    expect(within(table).getAllByText("—")).toHaveLength(6);
+    expect(within(table).getAllByRole("columnheader").length).toBe(7);
+    expect(within(table).getAllByText("—")).toHaveLength(1);
     expect(within(table).getByText("Rp3.500")).toBeInTheDocument();
     expect(within(table).getByText("Rp5.000")).toBeInTheDocument();
     expect(within(table).getByText("SAL-202612-015")).toBeInTheDocument();
@@ -947,17 +961,21 @@ describe("SalesHistoryPage admin", () => {
     // milik kasir lain, tetapi tidak untuk transaksi yang sudah dibatalkan.
     const postedRow = rowFor(table, "SAL-202612-014");
     expect(
-      within(postedRow).getByRole("link", { name: "Retur Barang" }),
+      within(postedRow).getByRole("link", {
+        name: "Retur penjualan SAL-202612-014",
+      }),
     ).toHaveAttribute("href", "/penjualan/sale-1/retur");
     expect(
-      within(postedRow).getByRole("link", { name: "Batalkan Transaksi" }),
+      within(postedRow).getByRole("link", {
+        name: "Batalkan penjualan SAL-202612-014",
+      }),
     ).toHaveAttribute("href", "/penjualan/sale-1/batal");
     const voidedRow = rowFor(table, "SAL-202612-015");
     expect(
-      within(voidedRow).queryByRole("link", { name: "Retur Barang" }),
+      within(voidedRow).queryByRole("link", { name: /^Retur/ }),
     ).not.toBeInTheDocument();
     expect(
-      within(voidedRow).queryByRole("link", { name: "Batalkan Transaksi" }),
+      within(voidedRow).queryByRole("link", { name: /^Batalkan/ }),
     ).not.toBeInTheDocument();
 
     const cards = screen.getByRole("list");
@@ -1093,13 +1111,10 @@ describe("SalesHistoryPage admin", () => {
     const table = screen.getByRole("table");
     for (const heading of [
       "Nomor",
-      "Penjualan",
       "Waktu",
       "Oleh",
       "Nilai",
-      "Metode",
-      "Piutang dikurangi",
-      "Dibayar keluar",
+      "Rincian",
       "Kerugian",
       "Aksi",
     ]) {
@@ -1107,6 +1122,7 @@ describe("SalesHistoryPage admin", () => {
         within(table).getByRole("columnheader", { name: heading }),
       ).toBeInTheDocument();
     }
+    expect(within(table).getAllByRole("columnheader").length).toBe(7);
     expect(within(table).getByText("Rp8.000")).toBeInTheDocument();
     expect(
       within(table).getByRole("link", { name: "RET-202612-003" }),
@@ -1115,8 +1131,12 @@ describe("SalesHistoryPage admin", () => {
       within(table).getByRole("link", { name: "SAL-202612-014" }),
     ).toHaveAttribute("href", "/penjualan/sale-1");
     expect(
-      within(table).getByRole("link", { name: /Detail/ }),
+      within(table).getByRole("link", {
+        name: "Lihat detail retur RET-202612-003",
+      }),
     ).toHaveAttribute("href", "/penjualan/retur/ret-1");
+    expect(within(table).queryByText(/Piutang dikurangi/)).not.toBeInTheDocument();
+    expect(within(table).queryByText(/Dibayar keluar/)).toBeInTheDocument();
 
     const cards = screen.getByRole("list");
     const card = within(cards)
@@ -1195,7 +1215,6 @@ describe("SalesHistoryPage admin", () => {
     const table = screen.getByRole("table");
     for (const heading of [
       "Nomor",
-      "Penjualan",
       "Waktu",
       "Oleh",
       "Nilai",
@@ -1206,9 +1225,12 @@ describe("SalesHistoryPage admin", () => {
         within(table).getByRole("columnheader", { name: heading }),
       ).toBeInTheDocument();
     }
+    expect(within(table).getAllByRole("columnheader").length).toBe(6);
     expect(within(table).getByText("Salah input")).toBeInTheDocument();
     expect(
-      within(table).getByRole("link", { name: /Detail/ }),
+      within(table).getByRole("link", {
+        name: "Lihat detail pembatalan VOID-202612-003",
+      }),
     ).toHaveAttribute("href", "/penjualan/dibatalkan/void-1");
 
     const cards = screen.getByRole("list");
@@ -1279,6 +1301,381 @@ describe("SalesHistoryPage admin", () => {
     expect(
       screen.getByRole("link", { name: "Retur" }),
     ).toHaveAttribute("aria-current", "page");
+  });
+});
+
+describe("SalesHistoryPage tata letak ringkas", () => {
+  it("setiap tabel desktop maksimal 7 kolom untuk Admin/Pemilik, dan Kasir tanpa kolom biaya", async () => {
+    setRole("ADMIN");
+    const salesView = renderHistory();
+    const salesTable = await screen.findByRole("table");
+    expect(
+      within(salesTable)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual([
+      "Nomor",
+      "Waktu",
+      "Kasir / Pelanggan",
+      "Total",
+      "Pembayaran",
+      "Laba Kotor",
+      "Aksi",
+    ]);
+    expect(within(salesTable).getAllByRole("columnheader").length).toBeLessThanOrEqual(7);
+    salesView.unmount();
+
+    setRole("OWNER");
+    mocks.saleReturnList.mockResolvedValue({
+      items: [RETURN_ITEM],
+      total: 1,
+      limit: 20,
+      offset: 0,
+    });
+    const returnsView = renderHistory("/penjualan?tab=retur");
+    const returnsTable = await screen.findByRole("table");
+    expect(
+      within(returnsTable)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual([
+      "Nomor",
+      "Waktu",
+      "Oleh",
+      "Nilai",
+      "Rincian",
+      "Kerugian",
+      "Aksi",
+    ]);
+    expect(within(returnsTable).getAllByRole("columnheader").length).toBeLessThanOrEqual(7);
+    returnsView.unmount();
+
+    mocks.saleVoidList.mockResolvedValue({
+      items: [VOID_ITEM],
+      total: 1,
+      limit: 20,
+      offset: 0,
+    });
+    const voidsView = renderHistory("/penjualan?tab=dibatalkan");
+    const voidsTable = await screen.findByRole("table");
+    expect(within(voidsTable).getAllByRole("columnheader")).toHaveLength(6);
+    expect(within(voidsTable).getAllByRole("columnheader").length).toBeLessThanOrEqual(7);
+    voidsView.unmount();
+
+    setRole("CASHIER");
+    const cashierSalesView = renderHistory();
+    const cashierSalesTable = await screen.findByRole("table");
+    expect(within(cashierSalesTable).getAllByRole("columnheader")).toHaveLength(6);
+    expect(
+      within(cashierSalesTable).queryByRole("columnheader", { name: "Laba Kotor" }),
+    ).not.toBeInTheDocument();
+    cashierSalesView.unmount();
+
+    mocks.saleReturnList.mockResolvedValue({
+      items: [RETURN_ITEM_CASHIER],
+      total: 1,
+      limit: 20,
+      offset: 0,
+    });
+    const cashierReturnsView = renderHistory("/penjualan?tab=retur");
+    const cashierReturnsTable = await screen.findByRole("table");
+    expect(within(cashierReturnsTable).getAllByRole("columnheader")).toHaveLength(6);
+    expect(
+      within(cashierReturnsTable).queryByRole("columnheader", { name: "Kerugian" }),
+    ).not.toBeInTheDocument();
+    cashierReturnsView.unmount();
+
+    renderHistory("/penjualan?tab=dibatalkan");
+    const cashierVoidsTable = await screen.findByRole("table");
+    expect(within(cashierVoidsTable).getAllByRole("columnheader")).toHaveLength(6);
+  });
+
+  it("kolom Aksi sticky di kanan dengan tautan Lihat/Retur/Batalkan sesuai hak", async () => {
+    setRole("CASHIER");
+    const ownSale = {
+      ...ITEM_BASE,
+      saleId: "sale-1",
+      saleNumber: "SAL-202612-014",
+      cashierUserId: "u-1",
+      cashierUserName: "Siti Rahma",
+    };
+    const otherSale = {
+      ...ITEM_BASE,
+      saleId: "sale-2",
+      saleNumber: "SAL-202612-015",
+      cashierUserId: "u-2",
+      cashierUserName: "Budi Santoso",
+    };
+    const voidedSale = {
+      ...ITEM_BASE,
+      saleId: "sale-3",
+      saleNumber: "SAL-202612-016",
+      status: "VOIDED",
+      cashierUserId: "u-1",
+      cashierUserName: "Siti Rahma",
+    };
+    mocks.saleList.mockResolvedValue(
+      page({ items: [ownSale, otherSale, voidedSale], total: 3 }),
+    );
+    const salesView = renderHistory();
+    const salesTable = await screen.findByRole("table");
+    const salesHeaders = within(salesTable).getAllByRole("columnheader");
+    expect(salesHeaders[salesHeaders.length - 1]).toHaveTextContent("Aksi");
+    expect(salesHeaders[salesHeaders.length - 1]).toHaveClass("sticky", "right-0");
+
+    const ownRow = rowFor(salesTable, "SAL-202612-014");
+    const returLink = within(ownRow).getByRole("link", {
+      name: "Retur penjualan SAL-202612-014",
+    });
+    expect(returLink).toHaveAttribute("href", "/penjualan/sale-1/retur");
+    expect(returLink).toHaveAttribute("title", "Retur barang");
+    const batalLink = within(ownRow).getByRole("link", {
+      name: "Batalkan penjualan SAL-202612-014",
+    });
+    expect(batalLink).toHaveAttribute("href", "/penjualan/sale-1/batal");
+    expect(batalLink).toHaveAttribute("title", "Batalkan transaksi");
+    const lihatLink = within(ownRow).getByRole("link", {
+      name: "Lihat detail penjualan SAL-202612-014",
+    });
+    expect(lihatLink).toHaveAttribute("href", "/penjualan/sale-1");
+    expect(lihatLink).toHaveAttribute("title", "Lihat detail");
+    expect(lihatLink.closest("td")).toHaveClass(
+      "sticky",
+      "right-0",
+      "bg-surface-container-lowest",
+    );
+
+    const otherRow = rowFor(salesTable, "SAL-202612-015");
+    expect(
+      within(otherRow).getByRole("link", {
+        name: "Lihat detail penjualan SAL-202612-015",
+      }),
+    ).toHaveAttribute("href", "/penjualan/sale-2");
+    expect(
+      within(otherRow).queryByRole("link", { name: /^Retur/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(otherRow).queryByRole("link", { name: /^Batalkan/ }),
+    ).not.toBeInTheDocument();
+
+    const voidedRow = rowFor(salesTable, "SAL-202612-016");
+    expect(
+      within(voidedRow).queryByRole("link", { name: /^Retur/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(voidedRow).queryByRole("link", { name: /^Batalkan/ }),
+    ).not.toBeInTheDocument();
+    salesView.unmount();
+
+    setRole("CASHIER");
+    mocks.saleReturnList.mockResolvedValue({
+      items: [RETURN_ITEM_CASHIER],
+      total: 1,
+      limit: 20,
+      offset: 0,
+    });
+    const returnsView = renderHistory("/penjualan?tab=retur");
+    const returnsTable = await screen.findByRole("table");
+    const returnRow = rowFor(returnsTable, "RET-202612-003");
+    expect(
+      within(returnRow).getByRole("link", {
+        name: "Lihat detail retur RET-202612-003",
+      }),
+    ).toHaveAttribute("href", "/penjualan/retur/ret-1");
+    expect(
+      within(returnRow).queryByRole("link", { name: /^Retur penjualan/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(returnRow).queryByRole("link", { name: /^Batalkan/ }),
+    ).not.toBeInTheDocument();
+    returnsView.unmount();
+
+    mocks.saleVoidList.mockResolvedValue({
+      items: [VOID_ITEM],
+      total: 1,
+      limit: 20,
+      offset: 0,
+    });
+    const voidsView = renderHistory("/penjualan?tab=dibatalkan");
+    const voidsTable = await screen.findByRole("table");
+    const voidRow = rowFor(voidsTable, "VOID-202612-003");
+    expect(
+      within(voidRow).getByRole("link", {
+        name: "Lihat detail pembatalan VOID-202612-003",
+      }),
+    ).toHaveAttribute("href", "/penjualan/dibatalkan/void-1");
+    expect(
+      within(voidRow).queryByRole("link", { name: /^Retur/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(voidRow).queryByRole("link", { name: /^Batalkan/ }),
+    ).not.toBeInTheDocument();
+    const reason = within(voidRow).getByText("Salah input");
+    expect(reason).toHaveClass("line-clamp-2");
+    expect(reason).toHaveAttribute("title", "Salah input");
+    expect(within(voidsTable).getAllByRole("columnheader").at(-1)).toHaveClass(
+      "sticky",
+      "right-0",
+    );
+    voidsView.unmount();
+  });
+
+  it("hanya menampilkan badge pembayaran untuk metode dengan nilai lebih dari 0", async () => {
+    setRole("CASHIER");
+    const mixedSale = {
+      ...ITEM_BASE,
+      saleId: "sale-pay-1",
+      saleNumber: "SAL-202612-020",
+      cashierUserId: "u-1",
+      cashAmount: "10000",
+      qrisAmount: "5000",
+      transferAmount: "0",
+      creditAmount: "0",
+    };
+    const emptyPaymentSale = {
+      ...ITEM_BASE,
+      saleId: "sale-pay-2",
+      saleNumber: "SAL-202612-021",
+      cashierUserId: "u-1",
+      cashAmount: null,
+      qrisAmount: null,
+      transferAmount: null,
+      creditAmount: "0",
+    };
+    mocks.saleList.mockResolvedValue(
+      page({ items: [mixedSale, emptyPaymentSale], total: 2 }),
+    );
+    const salesView = renderHistory();
+    const salesTable = await screen.findByRole("table");
+
+    const mixedRow = rowFor(salesTable, "SAL-202612-020");
+    const mixedPayment = within(mixedRow).getByText("Tunai").closest("td") as HTMLElement;
+    const mixedText = (mixedPayment.textContent ?? "").replace(/\s+/g, " ");
+    expect(mixedText).toContain("Tunai Rp10.000");
+    expect(mixedText).toContain("QRIS Rp5.000");
+    expect(mixedText).not.toContain("Transfer");
+    expect(mixedText).not.toContain("Kredit");
+
+    const emptyRow = rowFor(salesTable, "SAL-202612-021");
+    const totalCell = within(emptyRow).getByText("Rp12.500").closest("td") as HTMLElement;
+    const paymentCell = totalCell.nextElementSibling as HTMLElement;
+    expect(paymentCell.textContent?.trim()).toBe("—");
+    salesView.unmount();
+
+    setRole("OWNER");
+    const creditSale = {
+      ...ITEM_BASE,
+      saleId: "sale-pay-3",
+      saleNumber: "SAL-202612-022",
+      cashAmount: "0",
+      qrisAmount: "0",
+      transferAmount: "0",
+      creditAmount: "7500",
+      grossProfit: "1000",
+    };
+    mocks.saleList.mockResolvedValue(
+      page({ items: [creditSale], total: 1 }),
+    );
+    renderHistory();
+    const adminTable = await screen.findByRole("table");
+    const creditRow = rowFor(adminTable, "SAL-202612-022");
+    const creditPayment = within(creditRow).getByText("Kredit").closest("td") as HTMLElement;
+    const creditText = (creditPayment.textContent ?? "").replace(/\s+/g, " ");
+    expect(creditText).toContain("Kredit Rp7.500");
+    expect(creditText).not.toContain("Tunai");
+    expect(creditText).not.toContain("QRIS");
+    expect(creditText).not.toContain("Transfer");
+  });
+
+  it("menampilkan waktu dua baris: tanggal DD-MM-YYYY di atas dan HH:mm WIB di bawah", async () => {
+    setRole("CASHIER");
+    const salesView = renderHistory();
+    const salesTable = await screen.findByRole("table");
+    const salesRow = rowFor(salesTable, "SAL-202612-014");
+    const salesDate = within(salesRow).getByText("16-12-2026");
+    const salesTime = within(salesRow).getByText("09:22 WIB");
+    expect(salesDate).toHaveClass("block");
+    expect(salesTime).toHaveClass("block", "text-xs");
+    expect(salesDate.parentElement).toBe(salesTime.parentElement);
+    expect(
+      within(salesRow).queryByText("16-12-2026, 09:22 WIB"),
+    ).not.toBeInTheDocument();
+    salesView.unmount();
+
+    setRole("OWNER");
+    mocks.saleReturnList.mockResolvedValue({
+      items: [RETURN_ITEM],
+      total: 1,
+      limit: 20,
+      offset: 0,
+    });
+    const returnsView = renderHistory("/penjualan?tab=retur");
+    const returnsTable = await screen.findByRole("table");
+    const returnRow = rowFor(returnsTable, "RET-202612-003");
+    const returnDate = within(returnRow).getByText("19-12-2026");
+    const returnTime = within(returnRow).getByText("11:15 WIB");
+    expect(returnDate).toHaveClass("block");
+    expect(returnTime).toHaveClass("block", "text-xs");
+    expect(returnDate.parentElement).toBe(returnTime.parentElement);
+    returnsView.unmount();
+
+    mocks.saleVoidList.mockResolvedValue({
+      items: [VOID_ITEM],
+      total: 1,
+      limit: 20,
+      offset: 0,
+    });
+    renderHistory("/penjualan?tab=dibatalkan");
+    const voidsTable = await screen.findByRole("table");
+    const voidRow = rowFor(voidsTable, "VOID-202612-003");
+    const voidDate = within(voidRow).getByText("19-12-2026");
+    const voidTime = within(voidRow).getByText("14:10 WIB");
+    expect(voidDate).toHaveClass("block");
+    expect(voidTime).toHaveClass("block", "text-xs");
+    expect(voidDate.parentElement).toBe(voidTime.parentElement);
+  });
+
+  it("rincian retur ditumpuk dan baris bernilai Rp0 disembunyikan", async () => {
+    setRole("ADMIN");
+    mocks.saleReturnList.mockResolvedValue({
+      items: [
+        {
+          ...RETURN_ITEM,
+          returnId: "ret-both",
+          returnNumber: "RET-202612-004",
+          creditReduction: "5000",
+          payoutAmount: "15000",
+        },
+        {
+          ...RETURN_ITEM,
+          returnId: "ret-zero",
+          returnNumber: "RET-202612-005",
+          refundTotal: "0",
+          creditReduction: "0",
+          payoutAmount: "0",
+        },
+      ],
+      total: 2,
+      limit: 20,
+      offset: 0,
+    });
+    renderHistory("/penjualan?tab=retur");
+    const table = await screen.findByRole("table");
+    const bothRow = rowFor(table, "RET-202612-004");
+    const rincianCell = within(bothRow)
+      .getByText("Piutang dikurangi")
+      .closest("td") as HTMLElement;
+    const rincianText = (rincianCell.textContent ?? "").replace(/\s+/g, " ");
+    expect(rincianText).toContain("Piutang dikurangi Rp5.000");
+    expect(rincianText).toContain("Dibayar keluar Rp15.000");
+    expect(within(rincianCell).getAllByText(/Piutang dikurangi|Dibayar keluar/)).toHaveLength(2);
+
+    const zeroRow = rowFor(table, "RET-202612-005");
+    const zeroCell = within(zeroRow).getByText("—").closest("td") as HTMLElement;
+    expect(zeroCell.textContent?.trim()).toBe("—");
+    expect(
+      within(zeroRow).queryByText(/Piutang dikurangi|Dibayar keluar/),
+    ).not.toBeInTheDocument();
   });
 });
 
