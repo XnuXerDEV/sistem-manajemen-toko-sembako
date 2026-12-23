@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ChevronLeft, ChevronRight, Package } from "lucide-react";
 import { useAuth } from "../auth/useAuth";
+import { AccessDenied } from "../components/ui/AccessDenied";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { DateField } from "../components/ui/DateField";
@@ -12,28 +13,42 @@ import { StatusBadge } from "../components/ui/StatusBadge";
 import {
   PurchaseReturnServiceError,
   purchaseReturnList,
-  type PurchaseReturnListPage,
+  type PurchaseReturnListPage as PurchaseReturnListPageData,
 } from "../services/purchaseReturnService";
 import { formatDateTimeWIB, formatRupiah } from "../utils/formatters";
-import { CashierSessionRequired } from "./ReceivablesPage";
+import { errorMessage } from "./saleReturnShared";
 
 const PAGE_SIZE = 20;
 
+/**
+ * Daftar retur supplier dapat dibaca OWNER dan ADMIN. Kasir ditolak tanpa
+ * memanggil layanan (server juga menolak AUTH2 lewat `purchase_return_list`).
+ */
 export function PurchaseReturnListPage() {
   const { user } = useAuth();
-  const isOwner = user?.role === "OWNER";
-  const isAdmin = user?.role === "ADMIN";
-  const canWrite = isOwner || isAdmin;
+  const navigate = useNavigate();
+  const canRead = user?.role === "OWNER" || user?.role === "ADMIN";
 
-  if (!canWrite) {
-    return <CashierSessionRequired />;
+  if (!canRead) {
+    return (
+      <AccessDenied
+        description="Hanya Owner atau Admin yang dapat melihat retur supplier."
+        onBack={() => navigate("/")}
+      />
+    );
   }
 
+  return <PurchaseReturnListContent />;
+}
+
+function PurchaseReturnListContent() {
+  const navigate = useNavigate();
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [page, setPage] = useState<PurchaseReturnListPage | null>(null);
+  const [page, setPage] = useState<PurchaseReturnListPageData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
   const [reloadTick, setReloadTick] = useState(0);
 
@@ -41,6 +56,7 @@ export function PurchaseReturnListPage() {
     let active = true;
     setLoading(true);
     setError(null);
+    setErrorCode(null);
     void purchaseReturnList({
       dateFrom: dateFrom || null,
       dateTo: dateTo || null,
@@ -50,14 +66,15 @@ export function PurchaseReturnListPage() {
       .then((result) => {
         if (active) setPage(result);
       })
-      .catch((err: unknown) => {
-        if (active) {
-          setError(
-            err instanceof PurchaseReturnServiceError
-              ? err.message
-              : "Gagal memuat daftar retur supplier.",
-          );
-        }
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setPage(null);
+        setError(errorMessage(cause, "Gagal memuat daftar retur supplier."));
+        setErrorCode(
+          cause instanceof PurchaseReturnServiceError
+            ? (cause.code ?? null)
+            : null,
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -79,10 +96,18 @@ export function PurchaseReturnListPage() {
   };
 
   const hasActiveFilter = dateFrom !== "" || dateTo !== "";
+  const dateRangeError =
+    dateFrom && dateTo && dateFrom > dateTo
+      ? "Tanggal selesai tidak boleh sebelum tanggal mulai."
+      : undefined;
 
   if (loading) {
     return (
-      <section className="mx-auto max-w-6xl space-y-3" role="status" aria-label="Memuat daftar retur supplier">
+      <section
+        className="mx-auto max-w-6xl space-y-3"
+        role="status"
+        aria-label="Memuat daftar retur supplier"
+      >
         <Skeleton className="h-14 w-full" />
         <Skeleton className="h-20 w-full" />
         <Skeleton className="h-20 w-full" />
@@ -92,27 +117,48 @@ export function PurchaseReturnListPage() {
   }
 
   if (error) {
+    if (errorCode === "AUTH2") {
+      return (
+        <AccessDenied
+          description={error}
+          onBack={() => navigate("/")}
+        />
+      );
+    }
     return (
       <section className="mx-auto max-w-6xl">
-        <ErrorState description={error} onRetry={() => setReloadTick((c) => c + 1)} />
+        <ErrorState
+          description={error}
+          onRetry={() => setReloadTick((value) => value + 1)}
+          retryLabel="Coba lagi"
+        />
       </section>
     );
   }
 
   return (
-    <section className="mx-auto max-w-6xl space-y-5" aria-labelledby="purchase-return-list-title">
+    <section
+      className="mx-auto max-w-6xl space-y-5"
+      aria-labelledby="purchase-return-list-title"
+    >
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 id="purchase-return-list-title" className="text-2xl font-semibold text-on-surface">
-            Retur ke Supplier
-          </h1>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <Package aria-hidden="true" className="text-primary" size={22} />
+            <h1
+              id="purchase-return-list-title"
+              className="text-2xl font-semibold text-on-surface"
+            >
+              Retur ke Supplier
+            </h1>
+          </div>
           <p className="mt-2 text-sm text-on-surface-variant">
             Daftar retur barang ke supplier.
           </p>
         </div>
       </div>
 
-      <Card className="space-y-4 p-4 sm:p-5">
+      <Card className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-3">
           <DateField
             label="Dari tanggal"
@@ -125,11 +171,7 @@ export function PurchaseReturnListPage() {
           <DateField
             label="Sampai tanggal"
             value={dateTo}
-            error={
-              dateFrom && dateTo && dateFrom > dateTo
-                ? "Tanggal selesai tidak boleh sebelum tanggal mulai."
-                : undefined
-            }
+            error={dateRangeError}
             onChange={(iso) => {
               setDateTo(iso);
               setOffset(0);
@@ -157,7 +199,7 @@ export function PurchaseReturnListPage() {
             title={hasActiveFilter ? "Retur tidak ditemukan" : "Belum ada retur"}
             description={
               hasActiveFilter
-                ? "Coba ubah kata pencarian atau filter."
+                ? "Tidak ada retur pada rentang tanggal tersebut."
                 : "Belum ada retur ke supplier yang dicatat."
             }
           />
@@ -177,34 +219,41 @@ export function PurchaseReturnListPage() {
                     "Uang kembali",
                     "Aksi",
                   ].map((heading) => (
-                    <th key={heading} scope="col" className="px-4 py-3 font-medium">
+                    <th
+                      key={heading}
+                      scope="col"
+                      className="border-b border-r border-outline-variant px-4 py-3 font-medium last:border-r-0"
+                    >
                       {heading}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className="[&>tr:last-child>td]:border-b-0">
                 {items.map((item) => (
-                  <tr key={item.returnId} className="hover:bg-surface-container-low">
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">
+                  <tr
+                    key={item.returnId}
+                    className="hover:bg-surface-container-low"
+                  >
+                    <td className="whitespace-nowrap border-b border-r border-outline-variant px-4 py-3 font-mono text-xs">
                       {item.returnNumber}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">
+                    <td className="whitespace-nowrap border-b border-r border-outline-variant px-4 py-3 font-mono text-xs">
                       {item.docNumber}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 tabular-nums">
+                    <td className="whitespace-nowrap border-b border-r border-outline-variant px-4 py-3 tabular-nums">
                       {formatDateTimeWIB(item.returnedAt)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums">
+                    <td className="whitespace-nowrap border-b border-r border-outline-variant px-4 py-3 font-semibold tabular-nums">
                       {formatRupiah(item.totalValue)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 tabular-nums">
+                    <td className="whitespace-nowrap border-b border-r border-outline-variant px-4 py-3 tabular-nums">
                       {formatRupiah(item.payableReduction)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 tabular-nums">
+                    <td className="whitespace-nowrap border-b border-r border-outline-variant px-4 py-3 tabular-nums">
                       {formatRupiah(item.refundReceived)}
                     </td>
-                    <td className="px-4 py-2">
+                    <td className="border-b border-outline-variant px-4 py-2">
                       <Link
                         to={`/pembelian/retur/${item.returnId}`}
                         className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-3 text-sm font-semibold text-on-surface hover:bg-surface-container-low"
@@ -220,35 +269,41 @@ export function PurchaseReturnListPage() {
 
           <div className="space-y-3 lg:hidden">
             {items.map((item) => (
-              <Card key={item.returnId} className="space-y-2 p-4 text-sm">
+              <Card key={item.returnId} className="space-y-3 p-4 text-sm">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h2 className="font-semibold text-on-surface">
+                    <h2 className="break-words font-mono text-sm font-semibold text-on-surface">
                       {item.returnNumber}
                     </h2>
-                    <p className="mt-1 text-xs tabular-nums text-on-surface-variant">
+                    <p className="mt-1 break-words text-xs tabular-nums text-on-surface-variant">
                       {formatDateTimeWIB(item.returnedAt)} · Pembelian{" "}
-                      {item.docNumber}
+                      <span className="font-mono">{item.docNumber}</span>
                     </p>
                   </div>
                   <StatusBadge kind="neutral">Retur</StatusBadge>
                 </div>
                 <dl className="grid grid-cols-2 gap-3 border-t border-outline-variant pt-3 text-sm">
-                  <div>
-                    <dt className="text-xs text-on-surface-variant">Nilai retur</dt>
-                    <dd className="mt-1 font-semibold tabular-nums text-on-surface">
+                  <div className="min-w-0">
+                    <dt className="text-xs text-on-surface-variant">
+                      Nilai retur
+                    </dt>
+                    <dd className="mt-1 break-words font-semibold tabular-nums text-on-surface">
                       {formatRupiah(item.totalValue)}
                     </dd>
                   </div>
-                  <div>
-                    <dt className="text-xs text-on-surface-variant">Utang berkurang</dt>
-                    <dd className="mt-1 tabular-nums text-on-surface">
+                  <div className="min-w-0">
+                    <dt className="text-xs text-on-surface-variant">
+                      Mengurangi utang
+                    </dt>
+                    <dd className="mt-1 break-words tabular-nums text-on-surface">
                       {formatRupiah(item.payableReduction)}
                     </dd>
                   </div>
-                  <div>
-                    <dt className="text-xs text-on-surface-variant">Uang kembali</dt>
-                    <dd className="mt-1 tabular-nums text-on-surface">
+                  <div className="min-w-0">
+                    <dt className="text-xs text-on-surface-variant">
+                      Uang kembali
+                    </dt>
+                    <dd className="mt-1 break-words tabular-nums text-on-surface">
                       {formatRupiah(item.refundReceived)}
                     </dd>
                   </div>
@@ -263,15 +318,18 @@ export function PurchaseReturnListPage() {
             ))}
           </div>
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-on-surface-variant">
-              Menampilkan {offset + 1}–{offset + items.length} dari {total} retur
+              Menampilkan {offset + 1}–{offset + items.length} dari {total}{" "}
+              retur
             </p>
             <div className="flex gap-2">
               <Button
                 variant="outlined"
                 disabled={!hasPrev || loading}
-                onClick={() => setOffset((current) => Math.max(0, current - PAGE_SIZE))}
+                onClick={() =>
+                  setOffset((current) => Math.max(0, current - PAGE_SIZE))
+                }
               >
                 <ChevronLeft aria-hidden="true" size={16} />
                 Sebelumnya

@@ -1,6 +1,7 @@
 import { supabase } from "../lib/supabase";
 import {
   asRecord,
+  isRecord,
   optString,
   parseRpcResponse,
   RpcFormatError,
@@ -15,26 +16,43 @@ import { getPurchase } from "./purchaseService";
 /**
  * Layanan retur ke supplier (Tahap 8c-2): data yang dapat diretur,
  * pratinjau, simpan retur, daftar/detail retur. Nama RPC, parameter, dan
- * kunci hasil mengikuti migration `20261226100000_supplier_returns.sql`.
+ * kunci hasil mengikuti migration `20261226100000_supplier_returns.sql`
+ * beserta `20261229100000_purchase_return_read_manager.sql`.
+ *
+ * Kontrak server–klien:
+ * - `purchase_return_preview` / `purchase_return_get` TIDAK mengirim nama
+ *   produk, SKU, satuan, atau kode batch; data itu diambil dari `purchase_get`
+ *   dan dicocokkan lewat `purchase_item_id`.
+ * - `purchase_return_create` mengirim `is_full_return` sebagai TEKS
+ *   `"true"`/`"false"` (hasil `->>`), sedangkan preview/get mengirim boolean.
+ *   Satu pembantu `parseIsFullReturn` menerima keduanya.
+ * - `{ok:false}` bisnis (PRT01–PRT04, AUTH2, IDE01, MD02, MD03) dilempar
+ *   sebagai `PurchaseReturnServiceError` kind `business` dengan pesan
+ *   `KODE: pesan server` apa adanya. Galat jaringan, PostgREST, dan format
+ *   respons dibedakan lewat `kind` agar UI dapat menampilkan pesan teknis.
  *
  * Nominal BIGINT Rupiah dinormalkan ke string bilangan bulat; kuantitas
- * ke string desimal kanonik (maksimal 3 angka desimal). Semua RPC khusus
- * OWNER/ADMIN; kasir -> AUTH2. Tidak ada persetujuan PIN untuk retur
- * supplier.
+ * ke string desimal kanonik. Buat retur = ADMIN; baca = OWNER/ADMIN; kasir
+ * ditolak AUTH2. Tidak ada persetujuan PIN untuk retur supplier.
  */
+export type PurchaseReturnErrorKind = "business" | "network" | "parse" | "server";
+
 export class PurchaseReturnServiceError extends Error {
   readonly code?: string;
   readonly details?: Record<string, unknown>;
+  readonly kind: PurchaseReturnErrorKind;
 
   constructor(
     message: string,
     code?: string,
     details?: Record<string, unknown>,
+    kind: PurchaseReturnErrorKind = "business",
   ) {
     super(message);
     this.name = "PurchaseReturnServiceError";
     this.code = code;
     this.details = details;
+    this.kind = kind;
   }
 }
 
@@ -51,56 +69,84 @@ const CODE_MESSAGES: Record<string, string> = {
 };
 
 /**
- * Petakan kode galat RPC ke pesan Indonesia yang sama dengan mockup.
- * Detail `available` (PRT03) dan `quantity_requested`/`quantity_returnable`
- * (PRT02) disisipkan ke pesan bila tersedia.
+ * Format galat bisnis `{ok:false}`: selalu `KODE: pesan server` apa adanya.
+ * Pesan cadangan hanya dipakai bila server mengirim pesan kosong.
  */
 export function describePurchaseReturnError(
   code: string | undefined,
   rawMessage: string,
-  details?: Record<string, unknown>,
+  _details?: Record<string, unknown>,
 ): string | null {
-  if (code === "PRT03") {
-    const available = details?.available;
-    const base =
-      rawMessage || "Stok batch tidak mencukupi untuk kuantitas retur.";
-    if (available != null) {
-      return `${base} Tersedia ${available}.`;
-    }
-    return base;
-  }
-  if (code === "PRT02") {
-    const requested = details?.quantity_requested;
-    const returnable = details?.quantity_returnable;
-    const base =
-      rawMessage || "Kuantitas retur melebihi sisa yang dapat diretur.";
-    if (requested != null && returnable != null) {
-      return `${base} Diminta ${requested}, sisa bisa diretur ${returnable}.`;
-    }
-    return base;
-  }
-  if (code && CODE_MESSAGES[code]) {
-    if (code === "MD02" || code === "MD03" || code === "AUTH2") {
-      return rawMessage || CODE_MESSAGES[code];
-    }
-    return CODE_MESSAGES[code];
-  }
-  return rawMessage || null;
+  const message = rawMessage.trim();
+  if (!code) return message || null;
+  const body = message || CODE_MESSAGES[code] || "";
+  return body ? `${code}: ${body}` : code;
 }
 
-function unwrap<T>(
-  data: unknown,
-  error: { code?: string; message?: string } | null,
+/**
+ * Panggil RPC dan klasifikasikan kegagalan:
+ * - promise ditolak (jaringan/CORS/timeout) -> kind `network`
+ * - PostgREST mengembalikan `error` -> kind `server`
+ * - body bukan `{ok:boolean}` -> kind `parse`
+ * - `{ok:false}` dari server -> kind `business` (pesan `KODE: pesan`)
+ */
+async function callRpc<T>(
+  rpcName: string,
+  args: Record<string, unknown>,
   fallback: string,
-): T {
-  const parsed: ParsedRpc<T> = parseRpcResponse<T>(data, error, fallback);
+): Promise<T> {
+  let data: unknown;
+  let error: { code?: string; message?: string } | null;
+  try {
+    const response = (await supabase.rpc(rpcName, args)) as {
+      data: unknown;
+      error: { code?: string; message?: string } | null;
+    };
+    data = response.data;
+    error = response.error;
+  } catch (cause: unknown) {
+    const detail = cause instanceof Error ? cause.message : String(cause);
+    throw new PurchaseReturnServiceError(
+      `Tidak dapat terhubung ke server (${rpcName}): ${detail}. Periksa koneksi lalu coba lagi.`,
+      undefined,
+      undefined,
+      "network",
+    );
+  }
+
+  if (error) {
+    const code = error.code ?? undefined;
+    const detail = error.message || "tanpa pesan";
+    throw new PurchaseReturnServiceError(
+      `Galat server (${rpcName}): ${code ? `${code}: ` : ""}${detail}`,
+      code,
+      undefined,
+      "server",
+    );
+  }
+
+  if (!isRecord(data) || typeof data.ok !== "boolean") {
+    throw new PurchaseReturnServiceError(
+      `Respons server tidak valid (${rpcName}): Format respons RPC tidak valid.`,
+      undefined,
+      undefined,
+      "parse",
+    );
+  }
+
+  const parsed: ParsedRpc<T> = parseRpcResponse<T>(data, null, fallback);
   if (!parsed.ok) {
     throw new PurchaseReturnServiceError(
-      describePurchaseReturnError(parsed.code, parsed.message, parsed.details) ??
+      describePurchaseReturnError(
+        parsed.code,
+        parsed.message,
+        parsed.details,
+      ) ??
         parsed.message ??
         fallback,
       parsed.code,
       parsed.details,
+      "business",
     );
   }
   return parsed.data;
@@ -110,7 +156,36 @@ function invalid(field: string): never {
   throw new RpcFormatError(field);
 }
 
-/** Kuantitas desimal kanonik: maksimal 3 angka desimal, tidak ada nol leading. */
+function parseOrThrow<T>(rpcName: string, parse: () => T): T {
+  try {
+    return parse();
+  } catch (cause: unknown) {
+    if (cause instanceof PurchaseReturnServiceError) throw cause;
+    if (cause instanceof RpcFormatError) {
+      throw new PurchaseReturnServiceError(
+        `Respons server tidak valid (${rpcName}): ${cause.message}`,
+        undefined,
+        undefined,
+        "parse",
+      );
+    }
+    throw cause;
+  }
+}
+
+/**
+ * Pembantu tunggal `is_full_return`: server mengirim boolean pada preview
+ * dan get, tetapi TEKS `"true"`/`"false"` pada create (hasil `->>`).
+ */
+function parseIsFullReturn(record: Record<string, unknown>): boolean {
+  const value = record.is_full_return;
+  if (typeof value === "boolean") return value;
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return invalid("is_full_return");
+}
+
+/** Kuantitas desimal kanonik: maksimal 3 angka desimal, tanpa nol leading. */
 function canonicalQuantity(value: unknown, field: string): string {
   if (typeof value !== "number" && typeof value !== "string") invalid(field);
   if (typeof value === "number" && !Number.isFinite(value)) invalid(field);
@@ -124,6 +199,10 @@ function canonicalQuantity(value: unknown, field: string): string {
   const isZero = whole === "0" && fraction === "";
   const sign = negative && !isZero ? "-" : "";
   return `${sign}${whole}${fraction ? `.${fraction}` : ""}`;
+}
+
+function reqQuantity(record: Record<string, unknown>, key: string): string {
+  return canonicalQuantity(record[key], key);
 }
 
 /** Tambah dua bilangan desimal teks (a + b), hasil kanonik. */
@@ -168,6 +247,47 @@ function addMoneyText(a: string, b: string): string {
   return (BigInt(a) + BigInt(b)).toString();
 }
 
+type PurchaseContext = Awaited<ReturnType<typeof getPurchase>>;
+type PurchaseContextItem = PurchaseContext["items"][number];
+
+/** Ambil `purchase_get` untuk nama/SKU/satuan/batch; klasifikasikan galatnya. */
+async function loadPurchaseContext(purchaseId: string): Promise<PurchaseContext> {
+  try {
+    return await getPurchase(purchaseId);
+  } catch (cause: unknown) {
+    if (cause instanceof PurchaseReturnServiceError) throw cause;
+    const candidate = cause as {
+      name?: string;
+      code?: string;
+      message?: string;
+      details?: Record<string, unknown>;
+    };
+    if (candidate?.name === "PurchaseServiceError") {
+      const message = candidate.message || "Gagal memuat data pembelian.";
+      throw new PurchaseReturnServiceError(
+        describePurchaseReturnError(candidate.code, message, candidate.details) ??
+          message,
+        candidate.code,
+        candidate.details,
+        "business",
+      );
+    }
+    const detail = cause instanceof Error ? cause.message : String(cause);
+    throw new PurchaseReturnServiceError(
+      `Gagal memuat data pembelian: ${detail}`,
+      undefined,
+      undefined,
+      "network",
+    );
+  }
+}
+
+function mapItemsByPurchaseItemId(
+  purchase: PurchaseContext,
+): Map<string, PurchaseContextItem> {
+  return new Map(purchase.items.map((item) => [item.purchaseItemId, item]));
+}
+
 // ---------------------------------------------------------------------------
 // Returnable (klien: susun dari purchase_get + purchase_return_list/get)
 // ---------------------------------------------------------------------------
@@ -199,28 +319,26 @@ export interface PurchaseReturnableResult {
   items: PurchaseReturnableItem[];
 }
 
+/**
+ * Sisa dapat diretur dihitung klien: `quantity_beli` dikurangi total
+ * kuantitas retur sebelumnya (dari `purchase_return_get` tiap retur). Ini
+ * setara `quantity_sisa` pada `fn_purchase_return_calculate`
+ * (`v_remaining_qty := v_pi.quantity - v_returned_qty`).
+ */
 export async function purchaseReturnableGet(
   purchaseId: string,
 ): Promise<PurchaseReturnableResult> {
-  const detail = await getPurchase(purchaseId);
+  const detail = await loadPurchaseContext(purchaseId);
 
-  // Kumpulkan jumlah yang sudah diretur per purchase_item_id dari semua retur
-  // pembelian ini. purchase_return_list tidak menyertakan item, jadi ambil
-  // detail setiap retur melalui purchase_return_get.
-  const returnedByItem = new Map<
-    string,
-    { quantity: string; value: string }
-  >();
+  const returnedByItem = new Map<string, { quantity: string; value: string }>();
   const returnsPage = await purchaseReturnList({ purchaseId });
   for (const ret of returnsPage.items) {
-    const retDetail = await purchaseReturnGet(ret.returnId);
+    const retDetail = await fetchReturnDetailRaw(ret.returnId);
     for (const item of retDetail.items) {
-      const existing =
-        returnedByItem.get(item.purchaseItemId) ??
-        ({ quantity: "0", value: "0" } as {
-          quantity: string;
-          value: string;
-        });
+      const existing = returnedByItem.get(item.purchaseItemId) ?? {
+        quantity: "0",
+        value: "0",
+      };
       returnedByItem.set(item.purchaseItemId, {
         quantity: addDecimalText(existing.quantity, item.quantity),
         value: addMoneyText(existing.value, item.value),
@@ -233,10 +351,6 @@ export async function purchaseReturnableGet(
       quantity: "0",
       value: "0",
     };
-    const quantityReturnable = subtractDecimalText(
-      item.quantity,
-      returned.quantity,
-    );
     return {
       purchaseItemId: item.purchaseItemId,
       productId: item.productId,
@@ -247,7 +361,10 @@ export async function purchaseReturnableGet(
       unitName: item.unitName,
       quantityBeli: item.quantity,
       quantityReturned: returned.quantity,
-      quantityReturnable: quantityReturnable,
+      quantityReturnable: subtractDecimalText(
+        item.quantity,
+        returned.quantity,
+      ),
       baseQuantity: item.baseQuantity,
       unitPrice: item.unitPrice,
       batchId: item.batchId,
@@ -275,17 +392,20 @@ export interface PurchaseReturnPreviewItem {
   unitId: string;
   unitCode: string;
   unitName: string;
+  batchId: string;
+  batchCode: string;
   quantityBeli: string;
+  /** Sudah diretur sebelum permintaan ini (`quantity_beli - quantity_sisa`). */
+  quantityReturned: string;
+  /** Sisa yang dapat diretur sebelum permintaan ini (`quantity_sisa`). */
   quantityReturnable: string;
+  quantitySisa: string;
   quantityRetur: string;
   baseQuantityRetur: string;
   valueRetur: string;
   lineNet: string;
   valueSisa: string;
-  quantitySisa: string;
   stokTersedia: string;
-  batchId: string;
-  batchCode: string;
 }
 
 export interface PurchaseReturnPreviewResult {
@@ -304,69 +424,107 @@ export interface PurchaseReturnItemInput {
   quantity: string | number;
 }
 
-export async function purchaseReturnPreview(
-  purchaseId: string,
-  items: PurchaseReturnItemInput[],
-): Promise<PurchaseReturnPreviewResult> {
-  const { data, error } = await supabase.rpc("purchase_return_preview", {
-    p_purchase_id: purchaseId,
-    p_items: items.map((item) => ({
-      purchase_item_id: item.purchaseItemId,
-      quantity: canonicalQuantity(item.quantity, "quantity"),
-    })),
-  });
-  const record = asRecord(
-    unwrap<unknown>(data, error, "Gagal membuat pratinjau retur supplier."),
-    "pratinjau retur supplier",
-  );
+type PreviewItemRaw = Omit<
+  PurchaseReturnPreviewItem,
+  | "productName"
+  | "sku"
+  | "unitCode"
+  | "unitName"
+  | "batchCode"
+  | "quantityReturned"
+  | "quantityReturnable"
+>;
+
+interface PreviewRaw {
+  purchaseId: string;
+  docNumber: string;
+  totalValue: string;
+  payableReduction: string;
+  refundReceived: string;
+  isFullReturn: boolean;
+  sisaUtangSebelum: string;
+  items: PreviewItemRaw[];
+}
+
+function parsePreviewRaw(record: Record<string, unknown>): PreviewRaw {
   return {
     purchaseId: reqString(record, "purchase_id"),
     docNumber: reqString(record, "doc_number"),
     totalValue: reqMoney(record, "total_value"),
     payableReduction: reqMoney(record, "payable_reduction"),
     refundReceived: reqMoney(record, "refund_received"),
-    isFullReturn: reqBoolean(record, "is_full_return"),
+    isFullReturn: parseIsFullReturn(record),
     sisaUtangSebelum: reqMoney(record, "sisa_utang_sebelum"),
     items: reqArray(record, "items").map((value) => {
       const item = asRecord(value, "item pratinjau retur supplier");
+      // `allocasi` selalu ada pada keluaran server (ejaan asli `allocasi`).
+      reqArray(item, "allocasi");
       return {
         purchaseItemId: reqString(item, "purchase_item_id"),
         productId: reqString(item, "product_id"),
-        productName: reqString(item, "product_name"),
-        sku: reqString(item, "sku"),
         unitId: reqString(item, "unit_id"),
-        unitCode: reqString(item, "unit_code"),
-        unitName: reqString(item, "unit_name"),
+        batchId: reqString(item, "batch_id"),
         quantityBeli: reqQuantity(item, "quantity_beli"),
-        quantityReturnable: reqQuantity(item, "quantity_returnable"),
         quantityRetur: reqQuantity(item, "quantity_retur"),
         baseQuantityRetur: reqQuantity(item, "base_quantity_retur"),
+        quantitySisa: reqQuantity(item, "quantity_sisa"),
         valueRetur: reqMoney(item, "value_retur"),
         lineNet: reqMoney(item, "line_net"),
         valueSisa: reqMoney(item, "value_sisa"),
-        quantitySisa: reqQuantity(item, "quantity_sisa"),
         stokTersedia: reqQuantity(item, "stok_tersedia"),
-        batchId: reqString(item, "batch_id"),
-        batchCode: reqString(item, "batch_code"),
       };
     }),
   };
 }
 
-function reqBoolean(
-  record: Record<string, unknown>,
-  key: string,
-): boolean {
-  const value = record[key];
-  if (typeof value !== "boolean") invalid(key);
-  return value;
-}
+export async function purchaseReturnPreview(
+  purchaseId: string,
+  items: PurchaseReturnItemInput[],
+): Promise<PurchaseReturnPreviewResult> {
+  const data = await callRpc<unknown>(
+    "purchase_return_preview",
+    {
+      p_purchase_id: purchaseId,
+      p_items: items.map((item) => ({
+        purchase_item_id: item.purchaseItemId,
+        quantity: canonicalQuantity(item.quantity, "quantity"),
+      })),
+    },
+    "Gagal membuat pratinjau retur supplier.",
+  );
+  const parsed = parseOrThrow("purchase_return_preview", () =>
+    parsePreviewRaw(asRecord(data, "pratinjau retur supplier")),
+  );
+  const purchase = await loadPurchaseContext(parsed.purchaseId || purchaseId);
+  const byItemId = mapItemsByPurchaseItemId(purchase);
 
-function reqQuantity(
-  record: Record<string, unknown>,
-  key: string,
-): string {
-  return canonicalQuantity(record[key], key);
+  const enrichedItems = parsed.items.map((item) => {
+    const source = byItemId.get(item.purchaseItemId);
+    if (!source) {
+      throw new PurchaseReturnServiceError(
+        `Respons server tidak valid (purchase_return_preview): Barang ${item.purchaseItemId} tidak ditemukan pada data pembelian.`,
+        undefined,
+        undefined,
+        "parse",
+      );
+    }
+    return {
+      ...item,
+      unitId: item.unitId || source.unitId,
+      productName: source.productName,
+      sku: source.sku,
+      unitCode: source.unitCode,
+      unitName: source.unitName,
+      batchCode: source.batchCode,
+      quantityReturned: subtractDecimalText(
+        item.quantityBeli,
+        item.quantitySisa,
+      ),
+      quantityReturnable: item.quantitySisa,
+    };
+  });
+
+  return { ...parsed, items: enrichedItems };
 }
 
 // ---------------------------------------------------------------------------
@@ -394,33 +552,36 @@ export async function purchaseReturnCreate(input: {
   reason: string;
   idempotencyKey: string;
 }): Promise<PurchaseReturnCreateResult> {
-  const { data, error } = await supabase.rpc("purchase_return_create", {
-    p_purchase_id: input.purchaseId,
-    p_items: input.items.map((item) => ({
-      purchase_item_id: item.purchaseItemId,
-      quantity: canonicalQuantity(item.quantity, "quantity"),
-    })),
-    p_reason: input.reason,
-    p_idempotency_key: input.idempotencyKey,
-  });
-  const record = asRecord(
-    unwrap<unknown>(data, error, "Gagal mencatat retur supplier."),
-    "hasil retur supplier",
+  const data = await callRpc<unknown>(
+    "purchase_return_create",
+    {
+      p_purchase_id: input.purchaseId,
+      p_items: input.items.map((item) => ({
+        purchase_item_id: item.purchaseItemId,
+        quantity: canonicalQuantity(item.quantity, "quantity"),
+      })),
+      p_reason: input.reason,
+      p_idempotency_key: input.idempotencyKey,
+    },
+    "Gagal mencatat retur supplier.",
   );
-  return {
-    returnId: reqString(record, "return_id"),
-    returnNumber: reqString(record, "return_number"),
-    purchaseId: reqString(record, "purchase_id"),
-    docNumber: reqString(record, "doc_number"),
-    returnedAt: reqString(record, "returned_at"),
-    returnedBy: reqString(record, "returned_by"),
-    reason: reqString(record, "reason"),
-    totalValue: reqMoney(record, "total_value"),
-    payableReduction: reqMoney(record, "payable_reduction"),
-    refundReceived: reqMoney(record, "refund_received"),
-    isFullReturn: reqBoolean(record, "is_full_return"),
-    idempotencyKey: optString(record, "idempotency_key"),
-  };
+  return parseOrThrow("purchase_return_create", () => {
+    const record = asRecord(data, "hasil retur supplier");
+    return {
+      returnId: reqString(record, "return_id"),
+      returnNumber: reqString(record, "return_number"),
+      purchaseId: reqString(record, "purchase_id"),
+      docNumber: reqString(record, "doc_number"),
+      returnedAt: reqString(record, "returned_at"),
+      returnedBy: reqString(record, "returned_by"),
+      reason: reqString(record, "reason"),
+      totalValue: reqMoney(record, "total_value"),
+      payableReduction: reqMoney(record, "payable_reduction"),
+      refundReceived: reqMoney(record, "refund_received"),
+      isFullReturn: parseIsFullReturn(record),
+      idempotencyKey: optString(record, "idempotency_key"),
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -431,7 +592,13 @@ export interface PurchaseReturnItem {
   purchaseReturnItemId: string;
   purchaseItemId: string;
   productId: string;
+  productName: string;
+  sku: string;
+  unitId: string;
+  unitCode: string;
+  unitName: string;
   batchId: string;
+  batchCode: string;
   quantity: string;
   baseQuantity: string;
   value: string;
@@ -461,51 +628,101 @@ export interface PurchaseReturnDetail {
   allocations: PurchaseReturnAllocation[];
 }
 
+type PurchaseReturnItemRaw = Omit<
+  PurchaseReturnItem,
+  | "productName"
+  | "sku"
+  | "unitId"
+  | "unitCode"
+  | "unitName"
+  | "batchCode"
+>;
+
+interface PurchaseReturnDetailRaw {
+  returnId: string;
+  returnNumber: string;
+  purchaseId: string;
+  docNumber: string;
+  returnedAt: string;
+  returnedBy: string;
+  reason: string;
+  totalValue: string;
+  payableReduction: string;
+  refundReceived: string;
+  isFullReturn: boolean;
+  items: PurchaseReturnItemRaw[];
+  allocations: PurchaseReturnAllocation[];
+}
+
+async function fetchReturnDetailRaw(
+  returnId: string,
+): Promise<PurchaseReturnDetailRaw> {
+  const data = await callRpc<unknown>(
+    "purchase_return_get",
+    { p_return_id: returnId },
+    "Gagal memuat detail retur supplier.",
+  );
+  return parseOrThrow("purchase_return_get", () => {
+    const record = asRecord(data, "detail retur supplier");
+    return {
+      returnId: reqString(record, "return_id"),
+      returnNumber: reqString(record, "return_number"),
+      purchaseId: reqString(record, "purchase_id"),
+      docNumber: reqString(record, "doc_number"),
+      returnedAt: reqString(record, "returned_at"),
+      returnedBy: reqString(record, "returned_by"),
+      reason: reqString(record, "reason"),
+      totalValue: reqMoney(record, "total_value"),
+      payableReduction: reqMoney(record, "payable_reduction"),
+      refundReceived: reqMoney(record, "refund_received"),
+      isFullReturn: parseIsFullReturn(record),
+      items: reqArray(record, "items").map((value) => {
+        const item = asRecord(value, "item detail retur supplier");
+        return {
+          purchaseReturnItemId: reqString(item, "purchase_return_item_id"),
+          purchaseItemId: reqString(item, "purchase_item_id"),
+          productId: reqString(item, "product_id"),
+          batchId: reqString(item, "batch_id"),
+          quantity: reqQuantity(item, "quantity"),
+          baseQuantity: reqQuantity(item, "base_quantity"),
+          value: reqMoney(item, "value"),
+        };
+      }),
+      allocations: reqArray(record, "allocations").map((value) => {
+        const alloc = asRecord(value, "alokasi detail retur supplier");
+        return {
+          purchaseReturnAllocationId: reqString(
+            alloc,
+            "purchase_return_allocation_id",
+          ),
+          purchaseReturnItemId: reqString(alloc, "purchase_return_item_id"),
+          locationId: reqString(alloc, "location_id"),
+          quantity: reqQuantity(alloc, "quantity"),
+          stockMovementId: optString(alloc, "stock_movement_id"),
+        };
+      }),
+    };
+  });
+}
+
 export async function purchaseReturnGet(
   returnId: string,
 ): Promise<PurchaseReturnDetail> {
-  const { data, error } = await supabase.rpc("purchase_return_get", {
-    p_return_id: returnId,
-  });
-  const record = asRecord(
-    unwrap<unknown>(data, error, "Gagal memuat detail retur supplier."),
-    "detail retur supplier",
-  );
+  const raw = await fetchReturnDetailRaw(returnId);
+  const purchase = await loadPurchaseContext(raw.purchaseId);
+  const byItemId = mapItemsByPurchaseItemId(purchase);
   return {
-    returnId: reqString(record, "return_id"),
-    returnNumber: reqString(record, "return_number"),
-    purchaseId: reqString(record, "purchase_id"),
-    docNumber: reqString(record, "doc_number"),
-    returnedAt: reqString(record, "returned_at"),
-    returnedBy: reqString(record, "returned_by"),
-    reason: reqString(record, "reason"),
-    totalValue: reqMoney(record, "total_value"),
-    payableReduction: reqMoney(record, "payable_reduction"),
-    refundReceived: reqMoney(record, "refund_received"),
-    isFullReturn: reqBoolean(record, "is_full_return"),
-    items: reqArray(record, "items").map((value) => {
-      const item = asRecord(value, "item detail retur supplier");
+    ...raw,
+    items: raw.items.map((item) => {
+      const source = byItemId.get(item.purchaseItemId);
       return {
-        purchaseReturnItemId: reqString(item, "purchase_return_item_id"),
-        purchaseItemId: reqString(item, "purchase_item_id"),
-        productId: reqString(item, "product_id"),
-        batchId: reqString(item, "batch_id"),
-        quantity: reqQuantity(item, "quantity"),
-        baseQuantity: reqQuantity(item, "base_quantity"),
-        value: reqMoney(item, "value"),
-      };
-    }),
-    allocations: reqArray(record, "allocations").map((value) => {
-      const alloc = asRecord(value, "alokasi detail retur supplier");
-      return {
-        purchaseReturnAllocationId: reqString(
-          alloc,
-          "purchase_return_allocation_id",
-        ),
-        purchaseReturnItemId: reqString(alloc, "purchase_return_item_id"),
-        locationId: reqString(alloc, "location_id"),
-        quantity: reqQuantity(alloc, "quantity"),
-        stockMovementId: optString(alloc, "stock_movement_id"),
+        ...item,
+        productName: source?.productName ?? "-",
+        sku: source?.sku ?? "-",
+        unitId: source?.unitId ?? "",
+        unitCode: source?.unitCode ?? "",
+        unitName: source?.unitName ?? "",
+        batchCode: source?.batchCode ?? "-",
       };
     }),
   };
@@ -542,35 +759,38 @@ export async function purchaseReturnList(input?: {
   limit?: number;
   offset?: number;
 }): Promise<PurchaseReturnListPage> {
-  const { data, error } = await supabase.rpc("purchase_return_list", {
-    p_purchase_id: input?.purchaseId ?? null,
-    p_from: input?.dateFrom || null,
-    p_to: input?.dateTo || null,
-    p_limit: input?.limit ?? 50,
-    p_offset: input?.offset ?? 0,
-  });
-  const record = asRecord(
-    unwrap<unknown>(data, error, "Gagal memuat daftar retur supplier."),
-    "daftar retur supplier",
+  const data = await callRpc<unknown>(
+    "purchase_return_list",
+    {
+      p_purchase_id: input?.purchaseId ?? null,
+      p_from: input?.dateFrom || null,
+      p_to: input?.dateTo || null,
+      p_limit: input?.limit ?? 50,
+      p_offset: input?.offset ?? 0,
+    },
+    "Gagal memuat daftar retur supplier.",
   );
-  return {
-    items: reqArray(record, "items").map((value) => {
-      const item = asRecord(value, "item daftar retur supplier");
-      return {
-        returnId: reqString(item, "return_id"),
-        returnNumber: reqString(item, "return_number"),
-        purchaseId: reqString(item, "purchase_id"),
-        docNumber: reqString(item, "doc_number"),
-        returnedAt: reqString(item, "returned_at"),
-        returnedBy: reqString(item, "returned_by"),
-        reason: reqString(item, "reason"),
-        totalValue: reqMoney(item, "total_value"),
-        payableReduction: reqMoney(item, "payable_reduction"),
-        refundReceived: reqMoney(item, "refund_received"),
-      };
-    }),
-    total: reqCount(record, "total"),
-    limit: reqCount(record, "limit"),
-    offset: reqCount(record, "offset"),
-  };
+  return parseOrThrow("purchase_return_list", () => {
+    const record = asRecord(data, "daftar retur supplier");
+    return {
+      items: reqArray(record, "items").map((value) => {
+        const item = asRecord(value, "item daftar retur supplier");
+        return {
+          returnId: reqString(item, "return_id"),
+          returnNumber: reqString(item, "return_number"),
+          purchaseId: reqString(item, "purchase_id"),
+          docNumber: reqString(item, "doc_number"),
+          returnedAt: reqString(item, "returned_at"),
+          returnedBy: reqString(item, "returned_by"),
+          reason: reqString(item, "reason"),
+          totalValue: reqMoney(item, "total_value"),
+          payableReduction: reqMoney(item, "payable_reduction"),
+          refundReceived: reqMoney(item, "refund_received"),
+        };
+      }),
+      total: reqCount(record, "total"),
+      limit: reqCount(record, "limit"),
+      offset: reqCount(record, "offset"),
+    };
+  });
 }

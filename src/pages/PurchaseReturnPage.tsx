@@ -1,13 +1,14 @@
 import {
-  useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  type FormEvent,
 } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, CheckCircle2, Info, Package } from "lucide-react";
 import { useAuth } from "../auth/useAuth";
+import { AccessDenied } from "../components/ui/AccessDenied";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { ErrorState } from "../components/ui/ErrorState";
@@ -19,77 +20,114 @@ import {
   purchaseReturnCreate,
   purchaseReturnPreview,
   purchaseReturnableGet,
+  type PurchaseReturnCreateResult,
   type PurchaseReturnItemInput,
   type PurchaseReturnPreviewResult,
+  type PurchaseReturnableResult,
 } from "../services/purchaseReturnService";
-import { formatQuantity, formatRupiah } from "../utils/formatters";
+import {
+  formatDateTimeWIB,
+  formatQuantity,
+  formatRupiah,
+} from "../utils/formatters";
 import { usePayloadIdempotencyKey } from "../utils/idempotency";
-import { parseQuantityInput } from "./saleReturnShared";
-import { CashierSessionRequired } from "./ReceivablesPage";
+import {
+  REASON_ERROR,
+  compareDecimal,
+  errorMessage,
+  parseQuantityInput,
+  reasonLength,
+} from "./saleReturnShared";
 
 const PREVIEW_DEBOUNCE_MS = 300;
 
-type Step = "pilih" | "alasan" | "sukses";
-
-function reasonLengthValid(value: string): boolean {
-  const len = Array.from(value.trim()).length;
-  return len >= 3 && len <= 500;
-}
-
+/**
+ * Pembuatan retur supplier hanya ADMIN. OWNER tetap dapat membaca daftar dan
+ * detail retur; kasir ditolak. Server menegakkan aturan yang sama lewat
+ * `fn_stock_authorize(..., 'ADMIN', ...)`.
+ */
 export function PurchaseReturnPage() {
-  const { purchaseId = "" } = useParams();
   const { user } = useAuth();
-  const isOwner = user?.role === "OWNER";
-  const isAdmin = user?.role === "ADMIN";
-  const canWrite = isOwner || isAdmin;
+  const navigate = useNavigate();
 
-  if (!canWrite) {
-    return <CashierSessionRequired />;
+  if (user?.role !== "ADMIN") {
+    return (
+      <AccessDenied
+        description="Hanya Admin yang dapat membuat retur supplier."
+        onBack={() => navigate("/pembelian/retur")}
+      />
+    );
   }
 
-  const [step, setStep] = useState<Step>("pilih");
-  const [returnableItems, setReturnableItems] = useState<
-    Awaited<ReturnType<typeof purchaseReturnableGet>>["items"]
-  >([]);
-  const [draftQuantities, setDraftQuantities] = useState<Map<string, string>>(
-    new Map(),
-  );
-  const [reason, setReason] = useState("");
-  const [preview, setPreview] = useState<PurchaseReturnPreviewResult | null>(
+  return <PurchaseReturnContent />;
+}
+
+function PurchaseReturnContent() {
+  const { purchaseId = "" } = useParams();
+  const navigate = useNavigate();
+
+  const [returnable, setReturnable] = useState<PurchaseReturnableResult | null>(
     null,
   );
-  const [previewError, setPreviewError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<{
-    returnNumber: string;
-    totalValue: string;
-    payableReduction: string;
-    refundReceived: string;
-  } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadErrorCode, setLoadErrorCode] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
+
+  const [draftQuantities, setDraftQuantities] = useState<
+    Record<string, string>
+  >({});
+  const [reason, setReason] = useState("");
+  const [reasonTouched, setReasonTouched] = useState(false);
+
+  const [previewState, setPreviewState] = useState<{
+    signature: string;
+    result: PurchaseReturnPreviewResult;
+  } | null>(null);
+  const [lastPreview, setLastPreview] =
+    useState<PurchaseReturnPreviewResult | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [previewReloadTick, setPreviewReloadTick] = useState(0);
+  const previewSeqRef = useRef(0);
+
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [reload, setReload] = useState(0);
+  const [success, setSuccess] = useState<PurchaseReturnCreateResult | null>(
+    null,
+  );
 
   const payKey = usePayloadIdempotencyKey();
-  const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let active = true;
+    if (purchaseId.trim() === "") {
+      setLoading(false);
+      setReturnable(null);
+      setLoadError("ID pembelian tidak valid.");
+      setLoadErrorCode(null);
+      return;
+    }
     setLoading(true);
-    setError(null);
+    setLoadError(null);
+    setLoadErrorCode(null);
     void purchaseReturnableGet(purchaseId)
       .then((result) => {
-        if (active) setReturnableItems(result.items);
+        if (!active) return;
+        setReturnable(result);
+        setDraftQuantities({});
       })
-      .catch((err: unknown) => {
-        if (active) {
-          setError(
-            err instanceof PurchaseReturnServiceError
-              ? err.message
-              : "Gagal memuat data barang yang dapat diretur.",
-          );
-        }
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setReturnable(null);
+        setLoadError(
+          errorMessage(cause, "Gagal memuat data barang yang dapat diretur."),
+        );
+        setLoadErrorCode(
+          cause instanceof PurchaseReturnServiceError
+            ? (cause.code ?? null)
+            : null,
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -97,130 +135,165 @@ export function PurchaseReturnPage() {
     return () => {
       active = false;
     };
-  }, [purchaseId, reload]);
+  }, [purchaseId, reloadTick]);
 
-  const itemsWithDraft = useMemo(
+  const rows = useMemo(() => {
+    if (!returnable) return [];
+    return returnable.items.map((item) => {
+      const raw = draftQuantities[item.purchaseItemId] ?? "";
+      const parsed = parseQuantityInput(raw);
+      let error: string | null = null;
+      if (raw.trim() !== "") {
+        if (!parsed.valid) {
+          error = "Kuantitas harus angka positif maksimal 3 desimal.";
+        } else if (compareDecimal(parsed.text, item.quantityReturnable) > 0) {
+          error = `Kuantitas retur melebihi sisa yang dapat diretur (${formatQuantity(
+            item.quantityReturnable,
+            item.unitName || item.unitCode,
+          )}).`;
+        }
+      }
+      const selected = raw.trim() !== "" && parsed.valid && error === null;
+      return { item, raw, parsed, error, selected };
+    });
+  }, [returnable, draftQuantities]);
+
+  const hasInvalidRow = rows.some((row) => row.error !== null);
+  const selectedRows = rows.filter((row) => row.selected);
+  const selectionKey = rows
+    .map((row) =>
+      row.selected
+        ? `${row.item.purchaseItemId}|${row.parsed.text}`
+        : `${row.item.purchaseItemId}|-`,
+    )
+    .join(",");
+  const previewItems = useMemo<PurchaseReturnItemInput[]>(
     () =>
-      returnableItems.map((item) => ({
-        ...item,
-        draftQuantity: draftQuantities.get(item.purchaseItemId) ?? "",
-      })),
-    [returnableItems, draftQuantities],
+      rows
+        .filter((row) => row.selected)
+        .map((row) => ({
+          purchaseItemId: row.item.purchaseItemId,
+          quantity: row.parsed.text,
+        })),
+    // selectionKey merangkum seluruh isi baris terpilih.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectionKey],
   );
+  const canPreview = selectedRows.length > 0 && !hasInvalidRow;
+  const previewSignature = `${purchaseId}|${selectionKey}`;
 
-  const selectedItems = useMemo(
-    () =>
-      itemsWithDraft.filter((item) => {
-        const parsed = parseQuantityInput(item.draftQuantity);
-        return parsed.valid && BigInt(parsed.text) > 0n;
-      }),
-    [itemsWithDraft],
-  );
-
-  const hasAnySelection = selectedItems.length > 0;
-
-  const requestPreview = useCallback(() => {
-    if (!hasAnySelection) {
-      setPreview(null);
+  useEffect(() => {
+    let cancelled = false;
+    if (!canPreview) {
+      previewSeqRef.current += 1;
+      setPreviewState(null);
+      setLastPreview(null);
+      setPreviewLoading(false);
       setPreviewError(null);
       return;
     }
-    const input: PurchaseReturnItemInput[] = selectedItems.map((item) => ({
-      purchaseItemId: item.purchaseItemId,
-      quantity: item.draftQuantity,
-    }));
-    void purchaseReturnPreview(purchaseId, input)
-      .then((result) => {
-        setPreview(result);
-        setPreviewError(null);
-      })
-      .catch((err: unknown) => {
-        setPreview(null);
-        setPreviewError(
-          err instanceof PurchaseReturnServiceError
-            ? err.message
-            : "Gagal membuat pratinjau retur.",
-        );
-      });
-  }, [purchaseId, hasAnySelection, selectedItems]);
-
-  useEffect(() => {
-    if (previewTimer.current) window.clearTimeout(previewTimer.current);
-    previewTimer.current = window.setTimeout(requestPreview, PREVIEW_DEBOUNCE_MS);
+    setPreviewLoading(true);
+    setPreviewError(null);
+    const timer = window.setTimeout(() => {
+      const sequence = ++previewSeqRef.current;
+      void purchaseReturnPreview(purchaseId, previewItems)
+        .then((result) => {
+          if (cancelled || sequence !== previewSeqRef.current) return;
+          setPreviewState({ signature: previewSignature, result });
+          setLastPreview(result);
+        })
+        .catch((cause: unknown) => {
+          if (cancelled || sequence !== previewSeqRef.current) return;
+          setPreviewState(null);
+          setPreviewError(
+            errorMessage(cause, "Gagal membuat pratinjau retur supplier."),
+          );
+        })
+        .finally(() => {
+          if (!cancelled && sequence === previewSeqRef.current) {
+            setPreviewLoading(false);
+          }
+        });
+    }, PREVIEW_DEBOUNCE_MS);
     return () => {
-      if (previewTimer.current) window.clearTimeout(previewTimer.current);
+      cancelled = true;
+      window.clearTimeout(timer);
     };
-  }, [requestPreview]);
+    // previewSignature & previewItems sudah mewakili isi permintaan.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewSignature, canPreview, previewReloadTick]);
 
-  const handleQuantityChange = (purchaseItemId: string, value: string) => {
-    setDraftQuantities((prev) => {
-      const next = new Map(prev);
-      if (value === "") next.delete(purchaseItemId);
-      else next.set(purchaseItemId, value);
-      return next;
-    });
-  };
+  const effectivePreview =
+    previewState && previewState.signature === previewSignature
+      ? previewState.result
+      : null;
+  const displayPreview =
+    effectivePreview ?? (previewError ? null : lastPreview);
 
-  const isPreviewStale = useMemo(() => {
-    if (!preview) return false;
-    const previewItemIds = new Set(preview.items.map((i) => i.purchaseItemId));
-    const selectedItemIds = new Set(selectedItems.map((i) => i.purchaseItemId));
-    if (previewItemIds.size !== selectedItemIds.size) return true;
-    for (const id of selectedItemIds) {
-      if (!previewItemIds.has(id)) return true;
-    }
-    return false;
-  }, [preview, selectedItems]);
-
+  const reasonLen = reasonLength(reason);
+  const reasonError =
+    reasonTouched && (reasonLen < 3 || reasonLen > 500) ? REASON_ERROR : null;
   const canSave =
-    step === "alasan" &&
-    !!preview &&
-    !isPreviewStale &&
-    reasonLengthValid(reason) &&
+    !!effectivePreview &&
+    !previewLoading &&
+    selectedRows.length > 0 &&
+    !hasInvalidRow &&
+    reasonLen >= 3 &&
+    reasonLen <= 500 &&
     !saving;
 
-  const handleSave = async () => {
-    if (!canSave || !preview) return;
+  const handleQuantityChange = (purchaseItemId: string, value: string) => {
+    setDraftQuantities((current) => ({
+      ...current,
+      [purchaseItemId]: value,
+    }));
     setSaveError(null);
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaveError(null);
+    if (reasonLen < 3 || reasonLen > 500) {
+      setReasonTouched(true);
+      setSaveError(REASON_ERROR);
+      return;
+    }
+    if (!effectivePreview || !canSave) return;
+
+    const input: PurchaseReturnItemInput[] = previewItems.map((item) => ({
+      ...item,
+    }));
+    const trimmedReason = reason.trim();
     setSaving(true);
     try {
-      const input: PurchaseReturnItemInput[] = selectedItems.map((item) => ({
-        purchaseItemId: item.purchaseItemId,
-        quantity: item.draftQuantity,
-      }));
       const result = await purchaseReturnCreate({
         purchaseId,
         items: input,
-        reason: reason.trim(),
+        reason: trimmedReason,
         idempotencyKey: payKey.get({
           purchaseId,
           items: input,
-          reason: reason.trim(),
+          reason: trimmedReason,
         }),
       });
       payKey.reset();
-      setSaving(false);
-      setSuccess({
-        returnNumber: result.returnNumber,
-        totalValue: result.totalValue,
-        payableReduction: result.payableReduction,
-        refundReceived: result.refundReceived,
-      });
-      setStep("sukses");
-      setReload((c) => c + 1);
-    } catch (err: unknown) {
-      setSaving(false);
+      setSuccess(result);
+    } catch (cause: unknown) {
       setSaveError(
-        err instanceof PurchaseReturnServiceError
-          ? err.message
-          : "Gagal mencatat retur supplier.",
+        errorMessage(cause, "Gagal mencatat retur supplier."),
       );
+    } finally {
+      setSaving(false);
     }
   };
 
   if (loading) {
     return (
-      <section className="mx-auto max-w-5xl space-y-3" role="status" aria-label="Memuat halaman retur ke supplier">
+      <section
+        className="mx-auto max-w-5xl space-y-3"
+        role="status"
+        aria-label="Memuat halaman retur ke supplier"
+      >
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-32 w-full" />
         <Skeleton className="h-48 w-full" />
@@ -228,342 +301,396 @@ export function PurchaseReturnPage() {
     );
   }
 
-  if (error) {
+  if (loadError) {
+    if (loadErrorCode === "AUTH2") {
+      return (
+        <AccessDenied
+          description={loadError}
+          onBack={() => navigate("/pembelian/retur")}
+        />
+      );
+    }
     return (
       <section className="mx-auto max-w-5xl">
         <ErrorState
-          description={error}
-          onRetry={() => setReload((c) => c + 1)}
+          description={loadError}
+          onRetry={() => setReloadTick((value) => value + 1)}
+          retryLabel="Coba lagi"
         />
       </section>
     );
   }
 
-  const returnSummary = (
-    <>
-      {preview ? (
-        <div className="p-md rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-xs">
-          <div className="flex justify-between">
-            <span>Nilai retur</span>
-            <span className="font-semibold">
-              {formatRupiah(preview.totalValue)}
-            </span>
+  if (!returnable) return null;
+
+  if (success) {
+    return (
+      <section
+        className="mx-auto max-w-3xl space-y-5"
+        aria-labelledby="purchase-return-success-title"
+      >
+        <Card className="space-y-4 border-success/40">
+          <div className="flex items-start gap-3">
+            <CheckCircle2
+              aria-hidden="true"
+              className="mt-0.5 shrink-0 text-success"
+              size={22}
+            />
+            <div className="min-w-0 flex-1 space-y-1">
+              <h1
+                id="purchase-return-success-title"
+                role="status"
+                className="text-xl font-semibold text-on-surface"
+              >
+                Retur Supplier Tersimpan
+              </h1>
+              <p className="font-mono text-sm font-semibold text-on-surface">
+                {success.returnNumber}
+              </p>
+              <p className="text-sm text-on-surface-variant">
+                {success.docNumber} · {formatDateTimeWIB(success.returnedAt)}
+              </p>
+              <StatusBadge kind={success.isFullReturn ? "success" : "neutral"}>
+                {success.isFullReturn ? "Retur Penuh" : "Retur Sebagian"}
+              </StatusBadge>
+            </div>
           </div>
-          <div className="flex justify-between">
-            <span>Mengurangi utang ke supplier</span>
-            <span className="font-semibold">
-              {formatRupiah(preview.payableReduction)}
-            </span>
-          </div>
-          <div className="flex justify-between text-primary font-semibold">
-            <span>Uang kembali dari supplier (transfer)</span>
-            <span className="font-semibold">
-              {formatRupiah(preview.refundReceived)}
-            </span>
-          </div>
-          <p className="font-label text-label-sm text-on-surface-variant pt-xs border-t border-outline-variant">
+          <dl className="space-y-2 border-t border-outline-variant pt-3 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="text-on-surface-variant">Nilai retur</dt>
+              <dd className="font-semibold tabular-nums">
+                {formatRupiah(success.totalValue)}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-on-surface-variant">
+                Mengurangi utang ke supplier
+              </dt>
+              <dd className="tabular-nums">
+                {formatRupiah(success.payableReduction)}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3 font-semibold text-primary">
+              <dt>Uang kembali transfer</dt>
+              <dd className="tabular-nums">
+                {formatRupiah(success.refundReceived)}
+              </dd>
+            </div>
+          </dl>
+          <p className="text-xs text-on-surface-variant">
             Dicatat saja, tidak menyentuh laci kas. Terima uangnya lewat
             rekening.
           </p>
-        </div>
-      ) : null}
-      {previewError ? (
-        <p role="alert" className="rounded-sm bg-error-container p-3 text-sm text-on-error-container">
-          {previewError}
-        </p>
-      ) : null}
-    </>
-  );
-
-  if (step === "sukses") {
-    return (
-      <section className="mx-auto max-w-5xl space-y-5" aria-labelledby="purchase-return-success-title">
-        <Link
-          to="/pembelian"
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-on-surface"
-        >
-          <ArrowLeft aria-hidden="true" size={17} />
-          Kembali ke daftar pembelian
-        </Link>
-
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 id="purchase-return-success-title" className="font-mono text-2xl font-semibold text-on-surface">
-              Retur Supplier Tersimpan
-            </h1>
-            {success ? (
-              <p className="mt-1 font-mono text-sm font-semibold text-on-surface">
-                {success.returnNumber}
-              </p>
-            ) : null}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Link
+              to={`/pembelian/${success.purchaseId}`}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-4 font-semibold text-on-surface hover:bg-surface-container-low"
+            >
+              <ArrowLeft aria-hidden="true" size={17} />
+              Kembali ke Detail Pembelian
+            </Link>
+            <Link
+              to={`/pembelian/retur/${success.returnId}`}
+              className="inline-flex min-h-11 items-center justify-center rounded-sm bg-primary px-4 font-semibold text-on-primary hover:bg-primary/90"
+            >
+              Lihat Detail Retur
+            </Link>
           </div>
-          <StatusBadge kind="success">Selesai</StatusBadge>
-        </div>
-
-        {success ? (
-          <Card className="p-lg rounded-md bg-success-container text-on-success-container space-y-2">
-            <p className="font-body text-body-md">
-              Nilai retur{" "}
-              <span className="font-semibold">{formatRupiah(
-                success.totalValue,
-              )}</span>{" "}
-              · Utang berkurang{" "}
-              <span className="font-semibold">{formatRupiah(
-                success.payableReduction,
-              )}</span>{" "}
-              · Uang kembali transfer{" "}
-              <span className="font-semibold">{formatRupiah(
-                success.refundReceived,
-              )}</span>.
-            </p>
-            <p className="font-label text-label-sm text-on-success-container">
-              Dicatat saja, tidak menyentuh laci kas. Terima uangnya lewat
-              rekening.
-            </p>
-          </Card>
-        ) : null}
-
-        <div className="flex gap-3">
-          <Link
-            to={`/pembelian/${purchaseId}`}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-4 font-semibold text-on-surface hover:bg-surface-container-low"
-          >
-            <ArrowLeft aria-hidden="true" size={17} />
-            Kembali ke Detail Pembelian
-          </Link>
-          <Link
-            to="/pembelian"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-primary px-4 font-semibold text-on-primary hover:bg-primary/90"
-          >
-            Daftar Pembelian
-          </Link>
-        </div>
+        </Card>
       </section>
     );
   }
 
   return (
-    <section className="mx-auto max-w-5xl space-y-5" aria-labelledby="purchase-return-title">
-      <Link
-        to={`/pembelian/${purchaseId}`}
-        className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-on-surface"
-      >
-        <ArrowLeft aria-hidden="true" size={17} />
-        Kembali ke Detail Pembelian
-      </Link>
-
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 id="purchase-return-title" className="font-mono text-2xl font-semibold text-on-surface">
-            Retur ke Supplier
-          </h1>
-          <p className="mt-1 text-sm text-on-surface-variant">
-            Retur untuk pembelian #{purchaseId.slice(0, 8)}
-          </p>
-        </div>
+    <section
+      className="mx-auto max-w-5xl space-y-5"
+      aria-labelledby="purchase-return-title"
+    >
+      <div>
+        <Link
+          to={`/pembelian/${purchaseId}`}
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-on-surface"
+        >
+          <ArrowLeft aria-hidden="true" size={17} />
+          Kembali ke Detail Pembelian
+        </Link>
       </div>
 
-      <div className="rounded-md bg-secondary-container p-md text-on-secondary-container flex items-center gap-sm">
-        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-          info
-        </span>
-        <p className="font-body text-body-md">
+      <div>
+        <h1
+          id="purchase-return-title"
+          className="text-2xl font-semibold text-on-surface"
+        >
+          Retur ke Supplier
+        </h1>
+        <p className="mt-1 text-sm text-on-surface-variant">
+          Pembelian{" "}
+          <span className="font-mono text-xs font-semibold text-on-surface">
+            {returnable.docNumber}
+          </span>
+          {returnable.supplierName ? ` · ${returnable.supplierName}` : ""}
+        </p>
+      </div>
+
+      <div className="flex items-start gap-3 rounded-md bg-secondary-container p-md text-on-secondary-container">
+        <Info aria-hidden="true" className="mt-0.5 shrink-0" size={20} />
+        <p className="text-sm leading-6">
           Barang diambil dari batch pembelian ini. Bila sebagian sudah terjual
-          atau dipindah, hanya yang masih ada yang bisa diretur.
+          atau dipindah, hanya yang masih ada yang bisa diretur. Penggantian
+          barang dicatat sebagai pembelian baru.
         </p>
       </div>
 
-      {saveError ? (
-        <p role="alert" className="rounded-sm bg-error-container p-3 text-sm text-on-error-container">
-          {saveError}
-        </p>
-      ) : null}
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        <Card className="space-y-4">
+          <div className="flex items-center gap-2">
+            <Package
+              aria-hidden="true"
+              className="text-primary"
+              size={20}
+            />
+            <h2 className="text-lg font-semibold text-on-surface">
+              Pilih Barang yang Diretur
+            </h2>
+          </div>
 
-      {step === "pilih" ? (
-        <>
-          <section className="p-lg rounded-md bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
-            <h2 className="font-title text-title-lg">Langkah 1 — Pilih Barang</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-outline-variant bg-surface-container-low text-label-md font-label text-on-surface-variant">
-                    <th className="py-md px-sm">Produk &amp; Satuan Beli</th>
-                    <th className="py-md px-sm text-right">Dibeli &amp; Sisa Retur</th>
-                    <th className="py-md px-sm text-right">Stok Batch</th>
-                    <th className="py-md px-sm text-right">Harga Beli</th>
-                    <th className="py-md px-sm text-right">Jumlah Retur</th>
+          <div className="overflow-hidden rounded-md border border-outline-variant">
+            <table className="block w-full border-collapse text-left text-sm md:table">
+              <thead className="hidden bg-surface-container-low text-xs text-on-surface-variant md:table-header-group">
+                <tr>
+                  <th
+                    scope="col"
+                    className="border-b border-outline-variant px-3 py-3 font-medium"
+                  >
+                    Produk &amp; Satuan Beli
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-b border-l border-outline-variant px-3 py-3 text-right font-medium"
+                  >
+                    Dibeli &amp; Sisa Retur
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-b border-l border-outline-variant px-3 py-3 text-right font-medium"
+                  >
+                    Stok Batch
+                  </th>
+                  <th
+                    scope="col"
+                    className="border-b border-l border-outline-variant px-3 py-3 text-right font-medium"
+                  >
+                    Harga Beli
+                  </th>
+                  <th
+                    scope="col"
+                    className="w-44 border-b border-l border-outline-variant px-3 py-3 text-right font-medium"
+                  >
+                    Jumlah Retur
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="block md:table-row-group">
+                {rows.length === 0 ? (
+                  <tr className="block md:table-row">
+                    <td
+                      colSpan={5}
+                      className="block px-4 py-6 text-center text-on-surface-variant md:table-cell"
+                    >
+                      Tidak ada barang yang dapat diretur.
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant text-body-md">
-                  {itemsWithDraft.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-md px-sm text-center text-on-surface-variant">
-                        Tidak ada barang yang dapat diretur.
+                ) : (
+                  rows.map((row) => (
+                    <tr
+                      key={row.item.purchaseItemId}
+                      className="block border-b border-outline-variant last:border-b-0 md:table-row md:hover:bg-surface-container-low"
+                    >
+                      <td className="block px-4 py-3 align-top md:table-cell md:border-r md:border-outline-variant">
+                        <p className="mb-1 text-xs font-medium text-on-surface-variant md:hidden">
+                          Produk
+                        </p>
+                        <p className="font-medium text-on-surface">
+                          {row.item.productName}
+                        </p>
+                        <p className="mt-1 font-mono text-xs text-on-surface-variant">
+                          SKU {row.item.sku} · Batch {row.item.batchCode}
+                        </p>
+                        <p className="mt-1 text-xs text-on-surface-variant">
+                          {row.item.unitName} ({row.item.unitCode})
+                        </p>
+                      </td>
+                      <td className="block px-4 py-3 align-top md:table-cell md:border-r md:border-outline-variant md:text-right">
+                        <p className="mb-1 text-xs font-medium text-on-surface-variant md:hidden">
+                          Dibeli &amp; sisa retur
+                        </p>
+                        <p className="tabular-nums">
+                          {formatQuantity(
+                            row.item.quantityBeli,
+                            row.item.unitCode,
+                          )}
+                        </p>
+                        <p className="mt-1 text-xs text-on-surface-variant">
+                          {`sudah diretur ${formatQuantity(
+                            row.item.quantityReturned,
+                            row.item.unitCode,
+                          )} · sisa bisa diretur ${formatQuantity(
+                            row.item.quantityReturnable,
+                            row.item.unitCode,
+                          )}`}
+                        </p>
+                      </td>
+                      <td className="block px-4 py-3 align-top md:table-cell md:border-r md:border-outline-variant md:text-right">
+                        <p className="mb-1 text-xs font-medium text-on-surface-variant md:hidden">
+                          Stok batch
+                        </p>
+                        <p className="text-on-surface-variant">
+                          {`stok batch tersedia ${formatQuantity(
+                            row.item.baseQuantity,
+                            row.item.unitCode,
+                          )}`}
+                        </p>
+                      </td>
+                      <td className="block px-4 py-3 align-top tabular-nums md:table-cell md:border-r md:border-outline-variant md:text-right">
+                        <p className="mb-1 text-xs font-medium text-on-surface-variant md:hidden">
+                          Harga beli
+                        </p>
+                        {formatRupiah(row.item.unitPrice)}
+                      </td>
+                      <td className="block px-4 py-3 align-top md:table-cell md:text-right">
+                        <TextField
+                          label="Jumlah retur"
+                          value={row.raw}
+                          onChange={(event) =>
+                            handleQuantityChange(
+                              row.item.purchaseItemId,
+                              event.target.value,
+                            )
+                          }
+                          inputMode="decimal"
+                          autoComplete="off"
+                          placeholder="0"
+                          disabled={saving}
+                          error={row.error ?? undefined}
+                          className="w-full md:w-40"
+                        />
                       </td>
                     </tr>
-                  ) : (
-                    itemsWithDraft.map((item) => (
-                      <tr
-                        key={item.purchaseItemId}
-                        className="hover:bg-surface-container-low"
-                      >
-                        <td className="py-md px-sm align-top">
-                          <p className="font-medium">{item.productName}</p>
-                          <p className="font-mono text-mono-sm text-on-surface-variant">
-                            Batch {item.batchCode}
-                          </p>
-                        </td>
-                        <td className="py-md px-sm text-right align-top">
-                          <p>
-                            {formatQuantity(item.quantityBeli, item.unitCode)}
-                          </p>
-                          <p className="font-label text-label-sm text-on-surface-variant">
-                            sudah diretur {formatQuantity(
-                              item.quantityReturned,
-                              item.unitCode,
-                            )} · sisa bisa diretur{" "}
-                            {formatQuantity(
-                              item.quantityReturnable,
-                              item.unitCode,
-                            )}
-                          </p>
-                        </td>
-                        <td className="py-md px-sm text-right align-top">
-                          stok batch tersedia{" "}
-                          {formatQuantity(item.baseQuantity, item.unitCode)}
-                        </td>
-                        <td className="py-md px-sm text-right align-top">
-                          {formatRupiah(item.unitPrice)}
-                        </td>
-                        <td className="py-md px-sm text-right align-top">
-                          <TextField
-                            label="Jumlah retur"
-                            value={item.draftQuantity}
-                            onChange={(event) =>
-                              handleQuantityChange(
-                                item.purchaseItemId,
-                                event.target.value,
-                              )
-                            }
-                            inputMode="text"
-                            className="w-24 text-right"
-                            placeholder="0"
-                          />
-                          {item.draftQuantity !== "" &&
-                          !parseQuantityInput(item.draftQuantity).valid ? (
-                            <p className="text-xs text-on-error mt-1">
-                              Kuantitas tidak valid
-                            </p>
-                          ) : null}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg">
-            <section className="p-lg rounded-md bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
-              <h2 className="font-title text-title-lg">
-                Langkah 2 — Alasan dan Penyelesaian
-              </h2>
-              <div>
-                <label className="font-label text-label-md">
-                  Alasan retur ke supplier (wajib, min 3 karakter)
-                </label>
-                <TextareaField
-                  label="Alasan retur ke supplier"
-                  value={reason}
-                  rows={2}
-                  onChange={(event) => setReason(event.target.value)}
-                  className="w-full"
-                />
-                {!reasonLengthValid(reason) ? (
-                  <p className="text-xs text-on-error mt-1">
-                    Alasan wajib diisi minimal 3 karakter dan maksimal 500
-                    karakter.
-                  </p>
-                ) : null}
-              </div>
-              {returnSummary}
-              <Button
-                disabled={
-                  !hasAnySelection || !preview || isPreviewStale || saving
-                }
-                onClick={() => {
-                  if (!reasonLengthValid(reason)) return;
-                  setStep("alasan");
-                }}
-              >
-                Lanjut ke Alasan
-              </Button>
-            </section>
-
-            <section className="flex flex-col gap-md">
-              <div className="p-lg rounded-md bg-surface-container-lowest border border-outline-variant flex flex-col gap-xs">
-                <h2 className="font-title text-title-md">
-                  Validasi yang Diterapkan
-                </h2>
-                <ul className="list-disc pl-lg font-body text-body-md text-on-surface-variant space-y-xs">
-                  <li>Pembelian tidak ditemukan.</li>
-                  <li>
-                    Baris pembelian tidak ditemukan atau bukan milik pembelian
-                    ini.
-                  </li>
-                  <li>
-                    Kuantitas retur melebihi sisa yang dapat diretur.
-                  </li>
-                  <li>
-                    Stok batch tidak mencukupi untuk kuantitas retur.
-                  </li>
-                  <li>Alasan retur wajib diisi minimal 3 karakter.</li>
-                </ul>
-              </div>
-            </section>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
-        </>
-      ) : (
-        <>
-          <section className="p-lg rounded-md bg-surface-container-lowest border border-outline-variant flex flex-col gap-md">
-            <h2 className="font-title text-title-lg">
-              Langkah 2 — Alasan dan Penyelesaian
+        </Card>
+
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Card className="space-y-4">
+            <h2 className="text-lg font-semibold text-on-surface">
+              Alasan &amp; Penyelesaian
             </h2>
-            <div>
-              <label className="font-label text-label-md">
-                Alasan retur ke supplier (wajib, min 3 karakter)
-              </label>
-              <TextareaField
-                label="Alasan retur ke supplier"
-                value={reason}
-                rows={2}
-                onChange={(event) => setReason(event.target.value)}
-                className="w-full"
-              />
-              {!reasonLengthValid(reason) ? (
-                <p className="text-xs text-on-error mt-1">
-                  Alasan wajib diisi minimal 3 karakter dan maksimal 500
-                  karakter.
-                </p>
+            <TextareaField
+              label="Alasan retur ke supplier"
+              value={reason}
+              rows={3}
+              onChange={(event) => {
+                setReason(event.target.value);
+                setSaveError(null);
+              }}
+              onBlur={() => setReasonTouched(true)}
+              helperText="Wajib diisi, minimal 3 karakter dan maksimal 500 karakter."
+              error={reasonError ?? undefined}
+              disabled={saving}
+            />
+          </Card>
+
+          <Card className="space-y-4" aria-live="polite">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold text-on-surface">
+                Ringkasan Retur
+              </h2>
+              {previewLoading ? (
+                <span
+                  role="status"
+                  className="text-sm text-on-surface-variant"
+                >
+                  Menghitung pratinjau...
+                </span>
               ) : null}
             </div>
-            {returnSummary}
-            <div className="flex justify-end gap-3">
-              <Button
-                variant="outlined"
-                onClick={() => setStep("pilih")}
-                disabled={saving}
+
+            {previewError ? (
+              <div
+                role="alert"
+                className="space-y-2 rounded-sm border border-error/30 bg-error-container p-3 text-sm text-on-error-container"
               >
-                Kembali ke Pilihan Barang
-              </Button>
-              <Button disabled={!canSave} onClick={handleSave}>
-                {saving ? "Menyimpan..." : "Simpan Retur Supplier"}
-              </Button>
-            </div>
-          </section>
-        </>
-      )}
+                <p>{previewError}</p>
+                <Button
+                  variant="outlined"
+                  onClick={() => setPreviewReloadTick((value) => value + 1)}
+                >
+                  Coba hitung ulang
+                </Button>
+              </div>
+            ) : null}
+
+            {displayPreview ? (
+              <div className="space-y-2 rounded-md border border-outline-variant bg-surface-container-low p-md text-sm">
+                <div className="flex justify-between gap-3">
+                  <span className="text-on-surface-variant">Nilai retur</span>
+                  <span className="font-semibold tabular-nums text-on-surface">
+                    {formatRupiah(displayPreview.totalValue)}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-on-surface-variant">
+                    Mengurangi utang ke supplier
+                  </span>
+                  <span className="tabular-nums text-on-surface">
+                    {formatRupiah(displayPreview.payableReduction)}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-3 font-semibold text-primary">
+                  <span>Uang kembali dari supplier (transfer)</span>
+                  <span className="tabular-nums">
+                    {formatRupiah(displayPreview.refundReceived)}
+                  </span>
+                </div>
+                <p className="border-t border-outline-variant pt-2 text-xs text-on-surface-variant">
+                  Dicatat saja, tidak menyentuh laci kas. Terima uangnya lewat
+                  rekening.
+                </p>
+              </div>
+            ) : !previewError && !previewLoading ? (
+              <p className="text-sm text-on-surface-variant">
+                Isi jumlah barang yang akan diretur untuk melihat pratinjau.
+              </p>
+            ) : null}
+
+            {displayPreview && !effectivePreview && !previewLoading ? (
+              <p className="text-xs text-on-surface-variant">
+                Pratinjau terakhir ditampilkan; menunggu isi terbaru dihitung.
+              </p>
+            ) : null}
+          </Card>
+        </div>
+
+        {saveError ? (
+          <p
+            role="alert"
+            className="rounded-sm border border-error/30 bg-error-container p-3 text-sm text-on-error-container"
+          >
+            {saveError}
+          </p>
+        ) : null}
+
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={!canSave}
+        >
+          {saving ? "Menyimpan..." : "Simpan Retur Supplier"}
+        </Button>
+      </form>
     </section>
   );
 }

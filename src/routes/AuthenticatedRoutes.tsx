@@ -362,7 +362,7 @@ export function AuthenticatedRoutes() {
           <Route
             path="/pembelian/:purchaseId/retur"
             element={
-              <RoleRoute allow={["OWNER", "ADMIN"]}>
+              <RoleRoute allow={["ADMIN"]}>
                 <PurchaseReturnPage />
               </RoleRoute>
             }

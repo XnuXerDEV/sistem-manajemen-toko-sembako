@@ -351,6 +351,34 @@ describe("PurchaseDetailPage", () => {
     expect(screen.getByText("Retur Sebagian")).toBeInTheDocument();
   });
 
+  it("OWNER: tombol Retur ke Supplier nonaktif dengan alasan hanya Admin", async () => {
+    mocks.useAuth.mockReturnValue({ user: { role: "OWNER" } });
+    mocks.getPurchase.mockResolvedValue({
+      ...detail,
+      paymentStatus: "PAID",
+      paidTotal: "471976",
+      returnedTotal: "0",
+      remaining: "0",
+      returnStatus: "NONE",
+    });
+    render(page());
+    await screen.findByRole("heading", { name: "PUR-202612-001" });
+
+    expect(
+      screen.queryByRole("link", { name: /Retur ke Supplier/i }),
+    ).not.toBeInTheDocument();
+    const button = screen.getByRole("button", { name: /Retur ke Supplier/i });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAttribute(
+      "title",
+      "Hanya Admin yang dapat membuat retur supplier.",
+    );
+    expect(
+      screen.getByText("Hanya Admin yang dapat membuat retur supplier."),
+    ).toBeInTheDocument();
+  });
+
   it("pembelian dengan retur penuh: tombol Retur ke Supplier nonaktif dengan alasan", async () => {
     mocks.getPurchase.mockResolvedValue({
       ...detail,

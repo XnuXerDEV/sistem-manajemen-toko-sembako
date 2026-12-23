@@ -35,6 +35,7 @@ export function PurchaseDetailPage() {
   const { purchaseId = "" } = useParams();
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
+  const isOwner = user?.role === "OWNER";
   const [detail, setDetail] = useState<PurchaseDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -114,13 +115,15 @@ export function PurchaseDetailPage() {
 
   const remainingNum = Number(detail.remaining);
   const canPay = isAdmin && !detail.supplierIsTemporary && remainingNum > 0;
-  const returnDisabledReason = detail.supplierIsTemporary
-    ? "Pembelian supplier sementara tidak dapat diretur."
-    : detail.items.length === 0
-      ? "Tidak ada barang yang dapat diretur."
-      : detail.returnStatus === "FULL"
-        ? "Semua barang sudah diretur."
-        : null;
+  const returnDisabledReason = isOwner
+    ? "Hanya Admin yang dapat membuat retur supplier."
+    : detail.supplierIsTemporary
+      ? "Pembelian supplier sementara tidak dapat diretur."
+      : detail.items.length === 0
+        ? "Tidak ada barang yang dapat diretur."
+        : detail.returnStatus === "FULL"
+          ? "Semua barang sudah diretur."
+          : null;
   const canReturn = returnDisabledReason === null;
 
   const openPay = () => {
