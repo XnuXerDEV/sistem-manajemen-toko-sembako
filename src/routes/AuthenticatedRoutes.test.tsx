@@ -103,6 +103,12 @@ vi.mock("../pages/PurchaseReturnDetailPage", () => ({
 vi.mock("../pages/PurchaseReturnListPage", () => ({
   PurchaseReturnListPage: marker("HALAMAN DAFTAR RETUR SUPPLIER"),
 }));
+vi.mock("../pages/LedgerPage", () => ({
+  LedgerPage: marker("HALAMAN KEUANGAN"),
+}));
+vi.mock("../pages/JournalDetailPage", () => ({
+  JournalDetailPage: marker("HALAMAN DETAIL JURNAL"),
+}));
 
 function renderAt(path: string) {
   return render(
@@ -266,6 +272,44 @@ describe("rute retur supplier per peran", () => {
     expect(
       screen.queryByText("HALAMAN DETAIL RETUR SUPPLIER"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("rute keuangan per peran", () => {
+  it("kasir ditolak di /keuangan dan /keuangan/jurnal/:entryId", async () => {
+    mocks.useAuth.mockReturnValue({
+      status: "authenticated",
+      user: { role: "CASHIER" },
+    });
+
+    const list = renderAt("/keuangan");
+    expect(
+      await screen.findByText(/Anda tidak memiliki akses ke data ini\./i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("HALAMAN KEUANGAN")).not.toBeInTheDocument();
+    list.unmount();
+
+    renderAt("/keuangan/jurnal/ent-1");
+    expect(
+      await screen.findByText(/Anda tidak memiliki akses ke data ini\./i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("HALAMAN DETAIL JURNAL")).not.toBeInTheDocument();
+  });
+
+  it("OWNER dan ADMIN boleh membuka /keuangan dan detail jurnal", async () => {
+    for (const role of ["OWNER", "ADMIN"] as const) {
+      mocks.useAuth.mockReturnValue({ status: "authenticated", user: { role } });
+
+      const list = renderAt("/keuangan?tab=jurnal");
+      expect(await screen.findByText("HALAMAN KEUANGAN")).toBeInTheDocument();
+      list.unmount();
+
+      const detail = renderAt("/keuangan/jurnal/ent-1");
+      expect(
+        await screen.findByText("HALAMAN DETAIL JURNAL"),
+      ).toBeInTheDocument();
+      detail.unmount();
+    }
   });
 });
 

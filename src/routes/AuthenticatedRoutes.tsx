@@ -128,6 +128,12 @@ const SaleReturnDetailPage = lazy(async () => ({
 const SaleVoidDetailPage = lazy(async () => ({
   default: (await import("../pages/SaleVoidDetailPage")).SaleVoidDetailPage,
 }));
+const LedgerPage = lazy(async () => ({
+  default: (await import("../pages/LedgerPage")).LedgerPage,
+}));
+const JournalDetailPage = lazy(async () => ({
+  default: (await import("../pages/JournalDetailPage")).JournalDetailPage,
+}));
 
 export function AuthenticatedRoutes() {
   return (
@@ -436,6 +442,22 @@ export function AuthenticatedRoutes() {
             element={
               <RoleRoute allow={["OWNER", "ADMIN"]}>
                 <ResetPinPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/keuangan/jurnal/:entryId"
+            element={
+              <RoleRoute allow={getMenuItem("ledger").roles}>
+                <JournalDetailPage />
+              </RoleRoute>
+            }
+          />
+          <Route
+            path="/keuangan"
+            element={
+              <RoleRoute allow={getMenuItem("ledger").roles}>
+                <LedgerPage />
               </RoleRoute>
             }
           />
