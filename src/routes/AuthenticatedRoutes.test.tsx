@@ -94,6 +94,15 @@ vi.mock("../pages/SaleReturnDetailPage", () => ({
 vi.mock("../pages/SaleVoidDetailPage", () => ({
   SaleVoidDetailPage: marker("HALAMAN DETAIL PEMBATALAN"),
 }));
+vi.mock("../pages/PurchaseReturnPage", () => ({
+  PurchaseReturnPage: marker("HALAMAN BUAT RETUR SUPPLIER"),
+}));
+vi.mock("../pages/PurchaseReturnDetailPage", () => ({
+  PurchaseReturnDetailPage: marker("HALAMAN DETAIL RETUR SUPPLIER"),
+}));
+vi.mock("../pages/PurchaseReturnListPage", () => ({
+  PurchaseReturnListPage: marker("HALAMAN DAFTAR RETUR SUPPLIER"),
+}));
 
 function renderAt(path: string) {
   return render(
@@ -180,6 +189,83 @@ describe("rute pembelian per peran", () => {
 
     renderAt("/pembelian");
     expect(await screen.findByText("HALAMAN PEMBELIAN")).toBeInTheDocument();
+  });
+});
+
+describe("rute retur supplier per peran", () => {
+  it("ADMIN boleh membuka buat retur, daftar, dan detail retur supplier", async () => {
+    mocks.useAuth.mockReturnValue({ status: "authenticated", user: { role: "ADMIN" } });
+
+    const create = renderAt("/pembelian/pur-1/retur");
+    expect(
+      await screen.findByText("HALAMAN BUAT RETUR SUPPLIER"),
+    ).toBeInTheDocument();
+    create.unmount();
+
+    const list = renderAt("/pembelian/retur");
+    expect(
+      await screen.findByText("HALAMAN DAFTAR RETUR SUPPLIER"),
+    ).toBeInTheDocument();
+    list.unmount();
+
+    renderAt("/pembelian/retur/ret-1");
+    expect(
+      await screen.findByText("HALAMAN DETAIL RETUR SUPPLIER"),
+    ).toBeInTheDocument();
+  });
+
+  it("OWNER boleh membaca daftar dan detail, tetapi ditolak di rute buat retur", async () => {
+    mocks.useAuth.mockReturnValue({ status: "authenticated", user: { role: "OWNER" } });
+
+    const create = renderAt("/pembelian/pur-1/retur");
+    expect(
+      await screen.findByText(/Anda tidak memiliki akses ke data ini\./i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("HALAMAN BUAT RETUR SUPPLIER"),
+    ).not.toBeInTheDocument();
+    create.unmount();
+
+    const list = renderAt("/pembelian/retur");
+    expect(
+      await screen.findByText("HALAMAN DAFTAR RETUR SUPPLIER"),
+    ).toBeInTheDocument();
+    list.unmount();
+
+    renderAt("/pembelian/retur/ret-1");
+    expect(
+      await screen.findByText("HALAMAN DETAIL RETUR SUPPLIER"),
+    ).toBeInTheDocument();
+  });
+
+  it("kasir ditolak di ketiga rute retur supplier", async () => {
+    mocks.useAuth.mockReturnValue({ status: "authenticated", user: { role: "CASHIER" } });
+
+    const create = renderAt("/pembelian/pur-1/retur");
+    expect(
+      await screen.findByText(/Anda tidak memiliki akses ke data ini\./i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("HALAMAN BUAT RETUR SUPPLIER"),
+    ).not.toBeInTheDocument();
+    create.unmount();
+
+    const list = renderAt("/pembelian/retur");
+    expect(
+      await screen.findByText(/Anda tidak memiliki akses ke data ini\./i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("HALAMAN DAFTAR RETUR SUPPLIER"),
+    ).not.toBeInTheDocument();
+    list.unmount();
+
+    renderAt("/pembelian/retur/ret-1");
+    expect(
+      await screen.findByText(/Anda tidak memiliki akses ke data ini\./i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("HALAMAN DETAIL RETUR SUPPLIER"),
+    ).not.toBeInTheDocument();
   });
 });
 

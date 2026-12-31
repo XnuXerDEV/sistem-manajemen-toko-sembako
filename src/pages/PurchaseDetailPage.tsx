@@ -18,6 +18,11 @@ import {
   type PurchaseDetail,
   type PurchasePaymentMethod,
 } from "../services/purchaseService";
+import {
+  purchaseReturnList,
+  PurchaseReturnServiceError,
+  type PurchaseReturnListItem,
+} from "../services/purchaseReturnService";
 import { formatDateTimeWIB, formatQuantity, formatRupiah } from "../utils/formatters";
 import { paymentStatusBadge } from "./PurchasesPage";
 
@@ -30,6 +35,7 @@ export function PurchaseDetailPage() {
   const { purchaseId = "" } = useParams();
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
+  const isOwner = user?.role === "OWNER";
   const [detail, setDetail] = useState<PurchaseDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,27 +49,40 @@ export function PurchaseDetailPage() {
   const [payNotice, setPayNotice] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const payKey = usePayloadIdempotencyKey();
+  const [returns, setReturns] = useState<PurchaseReturnListItem[]>([]);
+  const [returnsError, setReturnsError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError(null);
-    void getPurchase(purchaseId)
-      .then((result) => {
-        if (active) setDetail(result);
-      })
-      .catch((err: unknown) => {
-        if (active) {
-          setError(
-            err instanceof PurchaseServiceError
-              ? err.message
-              : "Gagal memuat detail pembelian.",
-          );
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    setReturnsError(null);
+    void Promise.allSettled([
+      getPurchase(purchaseId),
+      purchaseReturnList({ purchaseId }),
+    ]).then((results) => {
+      if (!active) return;
+      const [purchaseResult, returnsResult] = results;
+      if (purchaseResult.status === "fulfilled") {
+        setDetail(purchaseResult.value);
+      } else {
+        setError(
+          purchaseResult.reason instanceof PurchaseServiceError
+            ? purchaseResult.reason.message
+            : "Gagal memuat detail pembelian.",
+        );
+      }
+      if (returnsResult.status === "fulfilled") {
+        setReturns(returnsResult.value.items);
+      } else {
+        setReturnsError(
+          returnsResult.reason instanceof PurchaseReturnServiceError
+            ? returnsResult.reason.message
+            : "Gagal memuat daftar retur.",
+        );
+      }
+      setLoading(false);
+    });
     return () => {
       active = false;
     };
@@ -96,6 +115,16 @@ export function PurchaseDetailPage() {
 
   const remainingNum = Number(detail.remaining);
   const canPay = isAdmin && !detail.supplierIsTemporary && remainingNum > 0;
+  const returnDisabledReason = isOwner
+    ? "Hanya Admin yang dapat membuat retur supplier."
+    : detail.supplierIsTemporary
+      ? "Pembelian supplier sementara tidak dapat diretur."
+      : detail.items.length === 0
+        ? "Tidak ada barang yang dapat diretur."
+        : detail.returnStatus === "FULL"
+          ? "Semua barang sudah diretur."
+          : null;
+  const canReturn = returnDisabledReason === null;
 
   const openPay = () => {
     setPayAmount(detail.remaining);
@@ -159,8 +188,8 @@ export function PurchaseDetailPage() {
         Kembali ke daftar pembelian
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <h1 id="purchase-detail-title" className="font-mono text-2xl font-semibold text-on-surface">
             {detail.docNumber}
           </h1>
@@ -168,12 +197,47 @@ export function PurchaseDetailPage() {
             {formatDate(detail.purchaseDate)} · Dicatat {formatDateTimeWIB(detail.createdAt)}
           </p>
         </div>
-        {paymentStatusBadge(detail.paymentStatus)}
-        {canPay ? (
-          <Button icon={<Wallet aria-hidden="true" size={17} />} onClick={openPay}>
-            Bayar Utang
-          </Button>
-        ) : null}
+        <div className="flex flex-col gap-2 sm:items-end">
+          <div className="flex flex-wrap items-center gap-2">
+            {paymentStatusBadge(detail.paymentStatus)}
+            {detail.returnStatus !== "NONE" ? (
+              <StatusBadge
+                kind={detail.returnStatus === "FULL" ? "success" : "warning"}
+              >
+                {detail.returnStatus === "FULL" ? "Retur Penuh" : "Retur Sebagian"}
+              </StatusBadge>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            {canPay ? (
+              <Button icon={<Wallet aria-hidden="true" size={17} />} onClick={openPay}>
+                Bayar Utang
+              </Button>
+            ) : null}
+            {canReturn ? (
+              <Link
+                to={`/pembelian/${purchaseId}/retur`}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-outline-variant bg-surface-container-lowest px-4 font-semibold text-on-surface hover:bg-surface-container-low"
+              >
+                Retur ke Supplier
+              </Link>
+            ) : (
+              <Button
+                variant="outlined"
+                disabled
+                aria-disabled="true"
+                title={returnDisabledReason ?? undefined}
+              >
+                Retur ke Supplier
+              </Button>
+            )}
+          </div>
+          {!canReturn && returnDisabledReason ? (
+            <p className="text-xs text-on-surface-variant sm:text-right">
+              {returnDisabledReason}
+            </p>
+          ) : null}
+        </div>
       </div>
 
       {payNotice ? (
@@ -310,6 +374,14 @@ export function PurchaseDetailPage() {
           <div className="flex justify-between font-semibold"><dt>Total</dt><dd>{formatRupiah(detail.total)}</dd></div>
           <div className="flex justify-between"><dt className="text-on-surface-variant">Dibayar</dt><dd>{formatRupiah(detail.paidTotal)}</dd></div>
           <div className="flex justify-between"><dt className="text-on-surface-variant">Sisa</dt><dd>{formatRupiah(detail.remaining)}</dd></div>
+          {detail.returnStatus !== "NONE" ? (
+            <div className="flex justify-between">
+              <dt className="text-on-surface-variant">Diretur</dt>
+              <dd className="font-semibold tabular-nums text-on-surface">
+                {formatRupiah(detail.returnedTotal)}
+              </dd>
+            </div>
+          ) : null}
         </dl>
       </Card>
 
@@ -337,6 +409,37 @@ export function PurchaseDetailPage() {
           </ul>
         )}
       </Card>
+
+      {returns.length > 0 || returnsError ? (
+        <Card className="space-y-3 p-4 text-sm sm:p-5">
+          <h2 className="font-semibold text-on-surface">Retur ke Supplier</h2>
+          {returnsError ? (
+            <p role="alert" className="rounded-sm bg-error-container p-3 text-sm text-on-error-container">
+              {returnsError}
+            </p>
+          ) : null}
+          {returns.length === 0 ? (
+            <EmptyState
+              title="Belum ada retur"
+              description="Belum ada retur ke supplier untuk pembelian ini."
+            />
+          ) : (
+            <ul className="space-y-2 text-sm">
+              {returns.map((ret) => (
+                <li
+                  key={ret.returnId}
+                  className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-2 tabular-nums"
+                >
+                  <span>
+                    {ret.returnNumber} · {formatDateTimeWIB(ret.returnedAt)}
+                  </span>
+                  <span className="font-semibold">{formatRupiah(ret.totalValue)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      ) : null}
 
       <Modal
         open={payOpen}

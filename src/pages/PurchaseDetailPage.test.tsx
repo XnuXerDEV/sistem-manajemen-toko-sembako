@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
   getPurchase: vi.fn(),
   recordSupplierPayment: vi.fn(),
+  purchaseReturnList: vi.fn(),
   newIdempotencyKey: vi.fn(),
 }));
 
@@ -75,6 +76,19 @@ vi.mock("../services/purchaseService", () => ({
   recordSupplierPayment: mocks.recordSupplierPayment,
   newIdempotencyKey: mocks.newIdempotencyKey,
 }));
+vi.mock("../services/purchaseReturnService", () => ({
+  PurchaseReturnServiceError: class PurchaseReturnServiceError extends Error {
+    code?: string;
+    details?: Record<string, unknown>;
+    constructor(message: string, code?: string, details?: Record<string, unknown>) {
+      super(message);
+      this.name = "PurchaseReturnServiceError";
+      this.code = code;
+      this.details = details;
+    }
+  },
+  purchaseReturnList: mocks.purchaseReturnList,
+}));
 
 const detail = {
   purchaseId: "pur-1",
@@ -91,8 +105,10 @@ const detail = {
   discount: "8024",
   total: "471976",
   paidTotal: "100000",
+  returnedTotal: "0",
   remaining: "371976",
   paymentStatus: "PARTIAL",
+  returnStatus: "NONE",
   note: "nota pertama",
   createdAt: "2026-12-10T01:00:00Z",
   createdBy: "admin-1",
@@ -151,6 +167,12 @@ beforeEach(() => {
   mocks.newIdempotencyKey.mockImplementation(() => `key-${++keyCounter}`);
   mocks.useAuth.mockReturnValue({ user: { role: "ADMIN" } });
   mocks.getPurchase.mockResolvedValue(detail);
+  mocks.purchaseReturnList.mockResolvedValue({
+    items: [],
+    total: 0,
+    limit: 50,
+    offset: 0,
+  });
   mocks.recordSupplierPayment.mockResolvedValue({
     paymentId: "pay-2",
     purchaseId: "pur-1",
@@ -272,5 +294,136 @@ describe("PurchaseDetailPage", () => {
     await screen.findByRole("heading", { name: "PUR-202612-001" });
 
     expect(screen.queryByRole("button", { name: /Bayar Utang/i })).not.toBeInTheDocument();
+  });
+
+  it("pembelian PAID, belum pernah diretur, tanpa sisa utang: tombol Retur ke Supplier aktif", async () => {
+    mocks.getPurchase.mockResolvedValue({
+      ...detail,
+      paymentStatus: "PAID",
+      paidTotal: "471976",
+      returnedTotal: "0",
+      remaining: "0",
+      returnStatus: "NONE",
+    });
+    render(page());
+    await screen.findByRole("heading", { name: "PUR-202612-001" });
+
+    const link = screen.getByRole("link", { name: /Retur ke Supplier/i });
+    expect(link).toHaveAttribute("href", "/pembelian/pur-1/retur");
+    expect(link).not.toHaveAttribute("aria-disabled", "true");
+    expect(link.className).not.toMatch(/pointer-events-none/);
+    expect(screen.queryByText(/Semua barang sudah diretur/)).not.toBeInTheDocument();
+  });
+
+  it("pembelian dengan utang tersisa dan belum ada retur: tombol Retur ke Supplier aktif", async () => {
+    mocks.getPurchase.mockResolvedValue({
+      ...detail,
+      paymentStatus: "PARTIAL",
+      paidTotal: "100000",
+      returnedTotal: "0",
+      remaining: "371976",
+      returnStatus: "NONE",
+    });
+    render(page());
+    await screen.findByRole("heading", { name: "PUR-202612-001" });
+
+    const link = screen.getByRole("link", { name: /Retur ke Supplier/i });
+    expect(link).toHaveAttribute("href", "/pembelian/pur-1/retur");
+    expect(link).not.toHaveAttribute("aria-disabled", "true");
+    expect(link.className).not.toMatch(/pointer-events-none/);
+  });
+
+  it("pembelian dengan retur sebagian: tombol Retur ke Supplier aktif", async () => {
+    mocks.getPurchase.mockResolvedValue({
+      ...detail,
+      paymentStatus: "PARTIAL",
+      paidTotal: "100000",
+      returnedTotal: "100000",
+      remaining: "271976",
+      returnStatus: "PARTIAL",
+    });
+    render(page());
+    await screen.findByRole("heading", { name: "PUR-202612-001" });
+
+    const link = screen.getByRole("link", { name: /Retur ke Supplier/i });
+    expect(link).toHaveAttribute("href", "/pembelian/pur-1/retur");
+    expect(link).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByText("Retur Sebagian")).toBeInTheDocument();
+  });
+
+  it("OWNER: tombol Retur ke Supplier nonaktif dengan alasan hanya Admin", async () => {
+    mocks.useAuth.mockReturnValue({ user: { role: "OWNER" } });
+    mocks.getPurchase.mockResolvedValue({
+      ...detail,
+      paymentStatus: "PAID",
+      paidTotal: "471976",
+      returnedTotal: "0",
+      remaining: "0",
+      returnStatus: "NONE",
+    });
+    render(page());
+    await screen.findByRole("heading", { name: "PUR-202612-001" });
+
+    expect(
+      screen.queryByRole("link", { name: /Retur ke Supplier/i }),
+    ).not.toBeInTheDocument();
+    const button = screen.getByRole("button", { name: /Retur ke Supplier/i });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAttribute(
+      "title",
+      "Hanya Admin yang dapat membuat retur supplier.",
+    );
+    expect(
+      screen.getByText("Hanya Admin yang dapat membuat retur supplier."),
+    ).toBeInTheDocument();
+  });
+
+  it("pembelian dengan retur penuh: tombol Retur ke Supplier nonaktif dengan alasan", async () => {
+    mocks.getPurchase.mockResolvedValue({
+      ...detail,
+      paymentStatus: "PAID",
+      paidTotal: "471976",
+      returnedTotal: "471976",
+      remaining: "0",
+      returnStatus: "FULL",
+    });
+    render(page());
+    await screen.findByRole("heading", { name: "PUR-202612-001" });
+
+    expect(
+      screen.queryByRole("link", { name: /Retur ke Supplier/i }),
+    ).not.toBeInTheDocument();
+    const button = screen.getByRole("button", { name: /Retur ke Supplier/i });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAttribute("title", "Semua barang sudah diretur.");
+    expect(screen.getByText("Semua barang sudah diretur.")).toBeInTheDocument();
+    expect(screen.getByText("Retur Penuh")).toBeInTheDocument();
+  });
+
+  it("pembelian supplier sementara: tombol Retur ke Supplier nonaktif dengan alasan", async () => {
+    mocks.getPurchase.mockResolvedValue({
+      ...detail,
+      supplierId: null,
+      supplierName: "Toko Sumber",
+      supplierIsTemporary: true,
+      returnedTotal: "0",
+      remaining: "371976",
+      returnStatus: "NONE",
+    });
+    render(page());
+    await screen.findByRole("heading", { name: "PUR-202612-001" });
+
+    expect(
+      screen.queryByRole("link", { name: /Retur ke Supplier/i }),
+    ).not.toBeInTheDocument();
+    const button = screen.getByRole("button", { name: /Retur ke Supplier/i });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAttribute(
+      "title",
+      "Pembelian supplier sementara tidak dapat diretur.",
+    );
   });
 });
