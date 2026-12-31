@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   Banknote,
+  BookOpen,
   CreditCard,
   Home,
   KeyRound,
@@ -42,6 +43,7 @@ const MENU_ICONS = {
   stock: Package,
   purchases: ShoppingCart,
   receivables: Wallet,
+  ledger: BookOpen,
   reports: Settings,
   settings: Settings,
   pin: KeyRound,

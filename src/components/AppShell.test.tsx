@@ -53,6 +53,9 @@ describe("AppShell", () => {
     expect(
       screen.queryByRole("link", { name: "Harga Khusus" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Keuangan" }),
+    ).not.toBeInTheDocument();
   });
 
   it("menyediakan menu master data hanya untuk ADMIN/OWNER", () => {
@@ -61,8 +64,15 @@ describe("AppShell", () => {
     expect(screen.getByRole("link", { name: "Produk" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Supplier" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Pelanggan" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Keuangan" })).toBeVisible();
     expect(
       screen.queryByRole("link", { name: "Harga Khusus" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("menampilkan menu Keuangan untuk OWNER", () => {
+    renderShell("OWNER");
+
+    expect(screen.getByRole("link", { name: "Keuangan" })).toBeVisible();
   });
 });

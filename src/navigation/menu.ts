@@ -13,6 +13,7 @@ type MenuIcon =
   | "stock"
   | "purchases"
   | "receivables"
+  | "ledger"
   | "reports"
   | "settings"
   | "pin"
@@ -30,6 +31,7 @@ type MenuId =
   | "stock"
   | "purchases"
   | "receivables"
+  | "ledger"
   | "reports"
   | "settings"
   | "pin"
@@ -141,6 +143,14 @@ export const APP_MENU: readonly AppMenuItem[] = [
     path: "/piutang",
     icon: "receivables",
     roles: ALL_ROLES,
+    available: true,
+  },
+  {
+    id: "ledger",
+    label: "Keuangan",
+    path: "/keuangan",
+    icon: "ledger",
+    roles: MANAGEMENT_ROLES,
     available: true,
   },
   {

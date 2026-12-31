@@ -1,3 +1,36 @@
+## 2026-12-31 12:05 WIB — Task 39 (Tahap 9a-2): UI baca buku besar (frontend saja) — Jurnal, Detail Jurnal, Buku Besar, Neraca Saldo, Daftar Akun
+- Agen: DeepSeek V4.1 Flash Free via OpenCode
+- Cabang: `agent/39-ui-buku-besar-9a2` dari `origin/main` `66d6c4f` (belum commit/push). **Hanya frontend** (`src/`), tanpa migration, perubahan database, `db push`, Stitch, atau perubahan hak akses/data.
+- Berkas baru:
+  - `src/services/ledgerService.ts` — tipe + lima fungsi baca (`accountList`, `journalList`, `journalGet`, `accountLedger`, `trialBalance`) mengikuti pola `purchaseReturnService.ts`: `callRpc`/`parseOrThrow`, kelas `LedgerServiceError` dengan `kind` `business|network|server|parse`, `{ok:false}` dilempar sebagai `KODE: pesan server` apa adanya (cadangan pesan hanya bila pesan server kosong). Parser memakai helper `rpcService` (`asRecord`, `reqString`, `optString`, `reqMoney`, `reqBoolean`, `reqCount`, `reqArray`): uang BIGINT dinormalkan ke string bilangan bulat kanonik; `memo` hilang/null diterima; `posted_by`, `source_id`, relasi pembalik/pembalikan, dan nama jurnal terkait boleh `null`. Parameter opsional `null` hanya di level atas (tanpa objek `null` bersarang). `accountLedger` selalu mengirim `p_from` dan `p_to`.
+  - `src/pages/ledgerShared.ts` — terjemahan tipe akun (7 nilai) dan sumber (15 nilai, tak dikenal tampil apa adanya), label saldo normal, `monthStartIso`, `todayWibIso`, `useDebouncedValue` (±300 ms), `isZeroMoney` (BigInt).
+  - `src/pages/LedgerPage.tsx` — halaman `/keuangan` dengan tab via `?tab=`: Jurnal (default; filter tanggal default awal bulan–hari ini WIB, jenis sumber + "Semua", akun dari `account_list`, debounce 300 ms, pagination 50/halaman; tabel desktop 6 kolom dengan kolom Aksi sticky + kartu `<lg`; lencana Pembalik/Dibalik; tautan ke detail jurnal), Buku Besar (`?tab=buku-besar&akun=&from=&to=`; default akun pertama + awal bulan–hari ini; kedua tanggal wajib sehingga `account_ledger` tidak dipanggil bila kosong/tidak valid; ringkasan saldo awal, total debit, total kredit, saldo akhir; tabel 6 kolom + pagination), Neraca Saldo (`?tab=neraca-saldo&as_of=`; default hari ini; tabel 6 kolom + baris total; lencana besar "Seimbang"/"TIDAK SEIMBANG" dari `balanced` dengan warna merah + peringatan selisih; sakelar "Sembunyikan akun kosong" default aktif; kode akun menaut ke Buku Besar), Daftar Akun (`?tab=akun`; tabel 6 kolom Kode/Nama/Tipe/Saldo normal/Status/Bawaan; sakelar "Tampilkan nonaktif").
+  - `src/pages/JournalDetailPage.tsx` — `/keuangan/jurnal/:entryId`: header nomor, tanggal pembukuan DD-MM-YYYY, waktu posting WIB (`formatDateTimeWIB`), sumber + `source_event`, deskripsi, lencana Pembalik/Dibalik dengan tautan ke jurnal terkait; tabel baris (No, Kode & Nama Akun, Memo, Debit, Kredit) + baris Total + status seimbang; memo kosong tampil `-`; kode akun menaut ke Buku Besar; kartu `<lg`.
+  - `src/services/ledgerService.test.ts` (15 tes), `src/pages/LedgerPage.test.tsx` (20 tes), `src/pages/JournalDetailPage.test.tsx` (8 tes) — total 43 tes baru.
+- Dikerjakan di berkas lama:
+  - `src/navigation/menu.ts` + `src/navigation/menu.test.ts`: menu `ledger` ("Keuangan", `/keuangan`, ikon `ledger`, roles `OWNER, ADMIN`, `available: true`); tes peran menolak CASHIER.
+  - `src/components/AppShell.tsx` + `AppShell.test.tsx`: ikon `BookOpen` untuk `ledger`; tes tautan "Keuangan" tampil untuk ADMIN/OWNER dan tidak ada untuk CASHIER.
+  - `src/routes/AuthenticatedRoutes.tsx` + `AuthenticatedRoutes.test.tsx`: lazy `LedgerPage`/`JournalDetailPage`, rute `/keuangan` dan `/keuangan/jurnal/:entryId` dijaga `RoleRoute` dengan `getMenuItem("ledger").roles`; tes kasir ditolak dan OWNER/ADMIN boleh.
+- Keputusan:
+  - Halaman sepenuhnya read-only; tidak ada tombol buat/ubah/balik jurnal. Kasir ditolak di UI (halaman menampilkan `AccessDenied` dan tidak memanggil layanan); AUTH2 dari server juga ditampilkan sebagai penolakan akses.
+  - Semua filter/state berada di komponen yang sama saat memuat ulang sehingga kontrol tidak ter-unmount; pencarian/filter memakai debounce 300 ms dan filter yang dikirim adalah nilai ter-debounce.
+  - Tabel desktop memakai `table-fixed` dengan lebar kolom eksplisit dan teks `break-words` agar muat di konten 974 px pada 1280 px tanpa scroll horizontal; di bawah `lg` memakai kartu. Semua tabel ≤7 kolom (6 kolom pada keempat tabel utama, 5 kolom pada detail jurnal).
+  - Pagination Jurnal/Buku Besar mereset offset saat filter berubah; respons halaman 2 dari server dipakai utuh (saldo berjalan dan saldo akhir tidak dihitung ulang di klien).
+  - `memo` yang hilang/null ditampilkan `-` di detail jurnal; tidak ada tombol aksi tulis.
+- Verifikasi (angka asli dari perintah yang dijalankan di mesin ini):
+  - `npx tsc --noEmit`: exit 0.
+  - `npx vitest run src/services/ledgerService.test.ts src/pages/LedgerPage.test.tsx src/pages/JournalDetailPage.test.tsx src/navigation/menu.test.ts src/components/AppShell.test.tsx src/routes/AuthenticatedRoutes.test.tsx`: **6 file lulus / 67 tes lulus / 0 gagal**.
+  - `npx vitest run` penuh run 1: **78 file lulus (78) / 682 tes lulus (682) / 0 gagal** (161,75 dtk).
+  - `npx vitest run` penuh run 2: **78 file lulus (78) / 682 tes lulus (682) / 0 gagal** (175,54 dtk).
+  - `npm run build`: sukses 3,62 dtk; entry `dist/assets/index-9IAInO6e.js` **263,53 kB** (gzip 84,17 kB) < 500 kB; chunk baru `LedgerPage-Cah4u0Tk.js` 34,50 kB (gzip 6,33 kB) dan `AuthenticatedRoutes-s70fZxcx.js` 21,33 kB.
+  - `git diff --check`: exit 0. Pindai `git grep -nE "eyJ|sb_secret|service_role|postgres://|PGPASSWORD" -- src`: **0 kecocokan**.
+- Keterbatasan & utang teknis:
+  - Semua tes layanan memakai RPC tiruan (mock `supabase.rpc`) dengan fixture sesuai kontrak migration; **belum diuji terhadap server Supabase/DB nyata** dan tidak ada `db push` (migration Task 38 tetap belum di-`db push`). Tidak ada data keuangan yang disimpan ke localStorage/sessionStorage/log.
+  - Tidak ada pemeriksaan visual di browser (lingkungan ini tidak dapat melihat layar); kesesuaian 1280 px tanpa scroll horizontal disusun dari lebar kolom eksplisit, belum diukur render nyata.
+  - Belum ada UI pembuatan/pengubahan/akun kustom (memang di luar lingkup 9a-2) dan belum ada penjurnalan otomatis transaksi (9b).
+  - Tautan jurnal terkait memakai `#` bila `isReversal`/`isReversed` true tetapi id terkait `null` (seharusnya tidak terjadi oleh constraint DB).
+  - **Berhenti dan minta izin pemilik untuk commit + push ke `agent/39-ui-buku-besar-9a2`**; belum ada commit/push/PR/merge.
+
 ## 2026-12-31 11:36 WIB — Task 38 (Tahap 9a-1): fondasi buku besar (database saja) — migration `ledger_foundation` + verifier
 - Agen: DeepSeek V4.1 Flash Free via OpenCode
 - Cabang: `agent/38-ledger-foundation-9a1` dari `origin/main` `e35c530` (belum commit/push). Dua berkas BARU: `supabase/migrations/20261230100000_ledger_foundation.sql` (1.483 baris) dan `supabase/verify/ledger_foundation_verify.sql` (2.130 baris). Migration lama tidak diedit; hanya database (tanpa frontend), tanpa `db push`/perubahan DB remote.

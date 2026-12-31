@@ -39,6 +39,20 @@ describe("menu berbasis peran", () => {
     });
   });
 
+  it("menampilkan menu Keuangan hanya untuk pemilik dan admin", () => {
+    expect(getMenuItemsForRole("OWNER").map(({ id }) => id)).toContain("ledger");
+    expect(getMenuItemsForRole("ADMIN").map(({ id }) => id)).toContain("ledger");
+    expect(getMenuItemsForRole("CASHIER").map(({ id }) => id)).not.toContain(
+      "ledger",
+    );
+    expect(getMenuItem("ledger")).toMatchObject({
+      label: "Keuangan",
+      available: true,
+      path: "/keuangan",
+      roles: ["OWNER", "ADMIN"],
+    });
+  });
+
   it("menampilkan menu Penjualan hanya untuk pemilik dan admin", () => {
     expect(getMenuItemsForRole("OWNER").map(({ id }) => id)).toContain("sales");
     expect(getMenuItemsForRole("ADMIN").map(({ id }) => id)).toContain("sales");
