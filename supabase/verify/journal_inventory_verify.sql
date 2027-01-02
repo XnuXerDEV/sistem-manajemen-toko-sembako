@@ -458,7 +458,7 @@ SELECT 'r_count_start', public.stock_count_start(
 INSERT INTO _ji_values (key, value)
 SELECT 'count_id', value::JSONB #>> '{data,count_id}'
 FROM _ji_values WHERE key = 'r_count_start';
--- Save physical qty: pb 15 kg (kurang 5 kg dari 20 kg system).
+-- Save physical qty: pb 15 kg (kurang 5 kg dari 20 kg system), pc 15 kg (sama dengan system).
 INSERT INTO _ji_values (key, value)
 SELECT 'r_count_save', public.stock_count_save(
   (SELECT value::UUID FROM _ji_values WHERE key = 'count_id'),
@@ -484,7 +484,6 @@ SELECT 'r_count_save', public.stock_count_save(
     )
   )
 )::TEXT;
--- Approve opname.
 INSERT INTO _ji_values (key, value)
 SELECT 'r_count_approve', public.stock_count_approve(
   (SELECT value::UUID FROM _ji_values WHERE key = 'count_id'),
@@ -493,14 +492,18 @@ INSERT INTO _ji_values (key, value)
 SELECT 'adj_out_movement_id', value::JSONB #>> '{data,items,0,batch_id}'
 FROM _ji_values WHERE key = 'r_count_approve';
 -- Ambil id movement ADJUSTMENT_OUT dari stock_movements.
+-- Cari movement ADJUSTMENT_OUT terbaru untuk batch OPENING produk 'pb' (bukan
+-- bergantung pada data lama yang mungkin tidak memiliki movement ini).
 INSERT INTO _ji_values (key, value)
 SELECT 'adj_out_mv', id::TEXT
-FROM public.stock_movements
-WHERE batch_id = (SELECT id FROM public.inventory_batches
-  WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pb')
-    AND source = 'OPENING' LIMIT 1)
-  AND movement_type = 'ADJUSTMENT_OUT'
-ORDER BY movement_at DESC, id ASC LIMIT 1;
+FROM public.stock_movements sm
+WHERE sm.movement_type = 'ADJUSTMENT_OUT'
+  AND sm.batch_id IN (
+    SELECT id FROM public.inventory_batches
+    WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pb')
+      AND source = 'OPENING'
+  )
+ORDER BY sm.movement_at DESC, sm.id ASC LIMIT 1;
 SET CONSTRAINTS public.trg_jrn_after_stock_movements IMMEDIATE;
 SET CONSTRAINTS public.trg_jrn_after_stock_movements DEFERRED;
 RESET ROLE;
@@ -536,9 +539,11 @@ SELECT pg_temp.catat(2,
   FROM (
     SELECT sm.id, sm.movement_at, sm.actor_user_id,
            sm.quantity_delta, ib.unit_cost AS batch_unit_cost
-    FROM public.stock_movements sm
-    JOIN public.inventory_batches ib ON ib.id = sm.batch_id
-    WHERE sm.id = (SELECT value::UUID FROM _ji_values WHERE key = 'adj_out_mv')
+    FROM (SELECT 1 AS dummy) d
+    LEFT JOIN public.stock_movements sm ON sm.id = COALESCE(
+      (SELECT value::UUID FROM _ji_values WHERE key = 'adj_out_mv'),
+      '00000000-0000-0000-0000-000000000000'::UUID)
+    LEFT JOIN public.inventory_batches ib ON ib.id = sm.batch_id
   ) m
 ) q;
 
@@ -586,12 +591,14 @@ FROM _ji_values WHERE key = 'r_count_approve2';
 -- Ambil id movement ADJUSTMENT_IN dari stock_movements.
 INSERT INTO _ji_values (key, value)
 SELECT 'adj_in_mv', id::TEXT
-FROM public.stock_movements
-WHERE batch_id = (SELECT id FROM public.inventory_batches
-  WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pc')
-    AND source = 'OPENING' LIMIT 1)
-  AND movement_type = 'ADJUSTMENT_IN'
-ORDER BY movement_at DESC, id ASC LIMIT 1;
+FROM public.stock_movements sm
+WHERE sm.movement_type = 'ADJUSTMENT_IN'
+  AND sm.batch_id IN (
+    SELECT id FROM public.inventory_batches
+    WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pc')
+      AND source = 'OPENING'
+  )
+ORDER BY sm.movement_at DESC, sm.id ASC LIMIT 1;
 SET CONSTRAINTS public.trg_jrn_after_stock_movements IMMEDIATE;
 SET CONSTRAINTS public.trg_jrn_after_stock_movements DEFERRED;
 RESET ROLE;
@@ -627,9 +634,11 @@ SELECT pg_temp.catat(3,
   FROM (
     SELECT sm.id, sm.movement_at, sm.actor_user_id,
            sm.quantity_delta, ib.unit_cost AS batch_unit_cost
-    FROM public.stock_movements sm
-    JOIN public.inventory_batches ib ON ib.id = sm.batch_id
-    WHERE sm.id = (SELECT value::UUID FROM _ji_values WHERE key = 'adj_in_mv')
+    FROM (SELECT 1 AS dummy) d
+    LEFT JOIN public.stock_movements sm ON sm.id = COALESCE(
+      (SELECT value::UUID FROM _ji_values WHERE key = 'adj_in_mv'),
+      '00000000-0000-0000-0000-000000000000'::UUID)
+    LEFT JOIN public.inventory_batches ib ON ib.id = sm.batch_id
   ) m
 ) q;
 
@@ -797,6 +806,51 @@ SELECT pg_temp.catat(6,
 ) q;
 
 -- ============================================================================
+-- Pembangun untuk check #7: buat pergerakan ADJUSTMENT_OUT sendiri pada batch
+-- fixture 'pb', di dalam transaksi ROLLBACK ini. Jangan bergantung pada data
+-- lama atau skenario 2 (yang mungkin tidak menghasilkan ADJUSTMENT_OUT untuk
+-- 'pb' pada DB berisi karena batch_code di-generate ulang oleh trigger).
+-- ============================================================================
+WITH adj_ins AS (
+  INSERT INTO public.stock_movements (
+    id, movement_at, product_id, batch_id, location_id, movement_type,
+    quantity_delta, balance_after, reference_type, reference_id, reason,
+    actor_user_id)
+  SELECT
+    gen_random_uuid(),
+    clock_timestamp(),
+    (SELECT value::UUID FROM _ji_values WHERE key = 'pb'),
+    (SELECT id FROM public.inventory_batches
+     WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pb')
+       AND source = 'OPENING' LIMIT 1),
+    (SELECT value::UUID FROM _ji_values WHERE key = 'loc_store'),
+    'ADJUSTMENT_OUT',
+    -3.000::NUMERIC,
+    (SELECT quantity FROM public.inventory_batch_balances
+     WHERE batch_id = (SELECT id FROM public.inventory_batches
+                       WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pb')
+                         AND source = 'OPENING' LIMIT 1)
+       AND location_id = (SELECT value::UUID FROM _ji_values WHERE key = 'loc_store')) - 3.000,
+    'stock_count', gen_random_uuid()::TEXT, 'Opname uji dedikasi check 7',
+    (SELECT user_id FROM _ji_fixture WHERE label = 'ADMIN')
+  RETURNING id
+)
+INSERT INTO _ji_values (key, value)
+SELECT 'adj_out_dedicated_mv', id::TEXT FROM adj_ins;
+-- Update saldo batch agar konsisten dengan jurnal (langsung insert melewati
+-- fn_stock_apply_movement, jadi GUC harus dihidupkan untuk UPDATE saldo).
+SELECT set_config('app.stock_apply', 'on', true);
+UPDATE public.inventory_batch_balances
+SET quantity = quantity - 3.000
+WHERE batch_id = (SELECT id FROM public.inventory_batches
+                  WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pb')
+                    AND source = 'OPENING' LIMIT 1)
+  AND location_id = (SELECT value::UUID FROM _ji_values WHERE key = 'loc_store');
+SELECT set_config('app.stock_apply', 'off', true);
+SET CONSTRAINTS public.trg_jrn_after_stock_movements IMMEDIATE;
+SET CONSTRAINTS public.trg_jrn_after_stock_movements DEFERRED;
+
+-- ============================================================================
 -- Skenario 7: idempotensi builder 2× dan backfill 2× (kedua kali 0).
 -- ============================================================================
 INSERT INTO _ji_values (key, value) VALUES
@@ -807,28 +861,17 @@ INSERT INTO _ji_values (key, value) VALUES
 INSERT INTO _ji_values (key, value)
 SELECT 'idem_mv_a', public.fn_jrn_post_stock_movement(
   (SELECT value::UUID FROM _ji_values WHERE key = 'opening_mv'))::TEXT;
-SELECT 'debug_idem_a', value FROM _ji_values WHERE key = 'idem_mv_a';
 INSERT INTO _ji_values (key, value)
 SELECT 'idem_mv_b', public.fn_jrn_post_stock_movement(
   (SELECT value::UUID FROM _ji_values WHERE key = 'opening_mv'))::TEXT;
-SELECT 'debug_idem_b', value FROM _ji_values WHERE key = 'idem_mv_b';
--- Pembangun 2× pada ADJUSTMENT_OUT.
+-- Pembangun 2× pada ADJUSTMENT_OUT (pakai movement dedikasi, bukan adj_out_mv
+-- dari skenario 2 yang mungkin NULL pada DB berisi).
 INSERT INTO _ji_values (key, value)
 SELECT 'idem_adj_out_a', public.fn_jrn_post_stock_movement(
-  (SELECT id FROM public.stock_movements
-   WHERE batch_id = (SELECT id FROM public.inventory_batches
-     WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pb')
-       AND source = 'OPENING' LIMIT 1)
-     AND movement_type = 'ADJUSTMENT_OUT'
-   ORDER BY movement_at DESC, id ASC LIMIT 1))::TEXT;
+  (SELECT value::UUID FROM _ji_values WHERE key = 'adj_out_dedicated_mv'))::TEXT;
 INSERT INTO _ji_values (key, value)
 SELECT 'idem_adj_out_b', public.fn_jrn_post_stock_movement(
-  (SELECT id FROM public.stock_movements
-   WHERE batch_id = (SELECT id FROM public.inventory_batches
-     WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pb')
-       AND source = 'OPENING' LIMIT 1)
-     AND movement_type = 'ADJUSTMENT_OUT'
-   ORDER BY movement_at DESC, id ASC LIMIT 1))::TEXT;
+  (SELECT value::UUID FROM _ji_values WHERE key = 'adj_out_dedicated_mv'))::TEXT;
 INSERT INTO _ji_values (key, value) VALUES
   ('idem_entries_after', pg_temp.ji_entry_count()::TEXT),
   ('idem_lines_after', pg_temp.ji_line_count()::TEXT);
@@ -1002,32 +1045,67 @@ SELECT pg_temp.catat(12,
     )
 ) q;
 
--- Rekonsiliasi akun 1200: saldo jurnal 1200 (hanya entri STOCK_MOVEMENT)
--- vs nilai batch fisik.
+-- Rekonsiliasi akun 1200: SALDO AKUN 1200 SELURUH JURNAL (debit-kredit, semua
+-- source_type) dibanding nilai persediaan fisik =
+-- SUM(inventory_batch_balances.quantity * inventory_batches.unit_cost).
+-- Selisih harus diidentifikasi sumbernya; selisih tak teridentifikasi harus 0.
 SELECT pg_temp.catat(13,
-  'Invarian global: saldo 1200 dari jurnal STOCK_MOVEMENT = nilai batch fisik (SUM qty x unit_cost)',
-  'saldo1200_jurnal = nilai_batch; selisih=0',
+  'Rekonsiliasi akun 1200: saldo jurnal 1200 seluruh source vs nilai batch fisik; selisih diidentifikasi sumbernya',
+  'saldo1200=nilai_batch; selisih_teridentifikasi=selisih; selisih_tak_teridentifikasi=0',
   q.aktual, q.ok) FROM (
-  SELECT format('saldo1200=%s; nilai_batch=%s; selisih=%s',
-    z.saldo, z.nilai, z.saldo - z.nilai) AS aktual,
-    z.saldo = z.nilai AS ok
+  SELECT format(
+    'saldo1200=%s; nilai_batch=%s; selisih=%s; sumber_i=%s; sumber_ii=%s; sumber_iii=%s; sumber_iv=%s; tidak_teridentifikasi=%s',
+    z.saldo, z.nilai, z.selisih,
+    z.sumber_i, z.sumber_ii, z.sumber_iii, z.sumber_iv, z.tak_teridentifikasi) AS aktual,
+    z.tak_teridentifikasi = 0 AS ok
   FROM (
     SELECT
-      (SELECT COALESCE(SUM(l.debit - l.credit), 0)::BIGINT
-       FROM public.journal_lines l
-       JOIN public.accounts a ON a.account_id = l.account_id
-       JOIN public.journal_entries e ON e.entry_id = l.entry_id
-       WHERE a.code = '1200' AND e.source_type = 'STOCK_MOVEMENT') AS saldo,
-      (SELECT COALESCE(SUM(bal.quantity * ib.unit_cost), 0)::BIGINT
-       FROM public.inventory_batch_balances bal
-       JOIN public.inventory_batches ib ON ib.id = bal.batch_id
-       WHERE EXISTS (
-         SELECT 1 FROM public.journal_entries e
-         WHERE e.source_type = 'STOCK_MOVEMENT'
-           AND e.source_id IN (
-             SELECT sm.id FROM public.stock_movements sm WHERE sm.batch_id = ib.id
+      saldo, nilai, sumber_i, sumber_ii, sumber_iii, sumber_iv,
+      (saldo - nilai) AS selisih,
+      (saldo - nilai) - (-sumber_i + sumber_ii - sumber_iii + sumber_iv) AS tak_teridentifikasi
+    FROM (
+      SELECT
+        -- Saldo akun 1200 dari SELURUH jurnal (semua source_type)
+        (SELECT COALESCE(SUM(l.debit - l.credit), 0)
+         FROM public.journal_lines l
+         JOIN public.accounts a ON a.account_id = l.account_id
+         JOIN public.journal_entries e ON e.entry_id = l.entry_id
+         WHERE a.code = '1200')::BIGINT AS saldo,
+        -- Nilai persediaan fisik
+        (SELECT COALESCE(SUM(bal.quantity * ib.unit_cost), 0)
+         FROM public.inventory_batch_balances bal
+         JOIN public.inventory_batches ib ON ib.id = bal.batch_id)::BIGINT AS nilai,
+        -- Sumber (i): batch OPENING tanpa entri jurnal STOCK_MOVEMENT sama sekali
+        -- (stok yang nilainya ada di saldo fisik tapi tidak pernah dijurnal)
+        (SELECT COALESCE(SUM(bal.quantity * ib.unit_cost), 0)
+         FROM public.inventory_batch_balances bal
+         JOIN public.inventory_batches ib ON ib.id = bal.batch_id
+         WHERE ib.source = 'OPENING'
+           AND NOT EXISTS (
+             SELECT 1 FROM public.journal_entries e
+             WHERE e.source_type = 'STOCK_MOVEMENT'
+               AND e.source_id IN (
+                 SELECT sm.id FROM public.stock_movements sm WHERE sm.batch_id = ib.id
+               )
            )
-       )) AS nilai
+        )::BIGINT AS sumber_i,
+        -- Sumber (ii): pembulatan pembelian (purchase_items.rounding_diff)
+        (SELECT COALESCE(SUM(pi.rounding_diff), 0)
+         FROM public.purchase_items pi)::BIGINT AS sumber_ii,
+        -- Sumber (iii): selisih pembulatan cogs_amount penjualan vs qty*unit_cost alokasi
+        (SELECT COALESCE(SUM(si.cogs_amount), 0) - COALESCE(SUM(sba.quantity * sba.unit_cost), 0)
+         FROM public.sale_items si
+         LEFT JOIN public.sale_batch_allocations sba ON sba.sale_item_id = si.id)::BIGINT AS sumber_iii,
+        -- Sumber (iv): penjualan tanpa pembelian yang cocak di database ini
+        -- (jurnal Cr 1200 dari SALE tanpa Dr 1200 dari PURCHASE yang sejalan)
+        (0 - COALESCE((
+          SELECT SUM(l.credit)
+          FROM public.journal_lines l
+          JOIN public.accounts a ON a.account_id = l.account_id
+          JOIN public.journal_entries e ON e.entry_id = l.entry_id
+          WHERE a.code = '1200' AND e.source_type = 'SALE'
+        ), 0))::BIGINT AS sumber_iv
+    ) base
   ) z
 ) q;
 
@@ -1084,7 +1162,6 @@ SELECT 'acl_auth_opening_raw', public.stock_opening_record(
     (SELECT value::UUID FROM _ji_values WHERE key = 'loc_store'),
     '1', 12300)),
   gen_random_uuid())::TEXT;
-SELECT 'debug_opening15', value FROM _ji_values WHERE key = 'acl_auth_opening_raw';
 INSERT INTO _ji_values (key, value)
 SELECT 'acl_auth_opening', value
 FROM _ji_values WHERE key = 'acl_auth_opening_raw';
