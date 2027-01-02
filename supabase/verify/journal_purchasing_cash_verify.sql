@@ -273,15 +273,14 @@ RETURNS INTEGER LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp 
   SELECT count(*)::INT FROM public.journal_lines
 $$;
 
--- Helper: ambil id sesi kas OPEN milik OWNER, atau NULL bila tidak ada.
-CREATE OR REPLACE FUNCTION pg_temp.jc_owner_open_session()
+-- Helper: ambil id sesi kas OPEN APAPUN (tanpa filter opened_by; hanya satu
+-- yang mungkin ada karena uq_cash_sessions_single_open), atau NULL bila tidak ada.
+CREATE OR REPLACE FUNCTION pg_temp.jc_any_open_session()
 RETURNS UUID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
-DECLARE
-  v_owner UUID := (SELECT user_id FROM _jc_fixture WHERE label = 'OWNER');
 BEGIN
   RETURN (
     SELECT id FROM public.cash_sessions
-    WHERE opened_by = v_owner AND status = 'OPEN'
+    WHERE status = 'OPEN'
     ORDER BY opened_at ASC, id ASC
     LIMIT 1
   );
@@ -303,7 +302,7 @@ GRANT EXECUTE ON FUNCTION pg_temp.jc_cash_session_close_expected(UUID) TO authen
 GRANT EXECUTE ON FUNCTION pg_temp.jc_lines_match(UUID, JSONB) TO authenticated;
 GRANT EXECUTE ON FUNCTION pg_temp.jc_entry_count() TO authenticated;
 GRANT EXECUTE ON FUNCTION pg_temp.jc_line_count() TO authenticated;
-GRANT EXECUTE ON FUNCTION pg_temp.jc_owner_open_session() TO authenticated;
+GRANT EXECUTE ON FUNCTION pg_temp.jc_any_open_session() TO authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Fixture pengguna: pakai ulang profil OWNER/ADMIN/CASHIER yang sudah ada;
@@ -1059,7 +1058,7 @@ $$;
 -- diff=0 → jurnal setor valid. Di DB berisi, ini menutup sesi seed OPEN.
 DO $close_setup$
 DECLARE
-  v_setup UUID := pg_temp.jc_owner_open_session();
+  v_setup UUID := pg_temp.jc_any_open_session();
 BEGIN
   IF v_setup IS NOT NULL THEN
     CALL pg_temp.jc_close_session(v_setup, 100000, 100000);
@@ -1076,18 +1075,15 @@ RESET ROLE;
 -- Ambil id sesi close per kasus.
 INSERT INTO _jc_values (key, value)
 SELECT 'sid_less', id::TEXT FROM public.cash_sessions
-WHERE opened_by = (SELECT user_id FROM _jc_fixture WHERE label = 'OWNER')
-  AND status = 'CLOSED' AND difference = -10000
+WHERE status = 'CLOSED' AND difference = -10000
 ORDER BY closed_at DESC, id ASC LIMIT 1;
 INSERT INTO _jc_values (key, value)
 SELECT 'sid_more', id::TEXT FROM public.cash_sessions
-WHERE opened_by = (SELECT user_id FROM _jc_fixture WHERE label = 'OWNER')
-  AND status = 'CLOSED' AND difference = 10000
+WHERE status = 'CLOSED' AND difference = 10000
 ORDER BY closed_at DESC, id ASC LIMIT 1;
 INSERT INTO _jc_values (key, value)
 SELECT 'sid_pas', id::TEXT FROM public.cash_sessions
-WHERE opened_by = (SELECT user_id FROM _jc_fixture WHERE label = 'OWNER')
-  AND status = 'CLOSED' AND difference = 0
+WHERE status = 'CLOSED' AND difference = 0 AND counted_amount = 70000
 ORDER BY closed_at DESC, id ASC LIMIT 1;
 
 SELECT pg_temp.catat(7,
