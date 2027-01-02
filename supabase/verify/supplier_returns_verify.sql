@@ -463,8 +463,8 @@ FROM (
         AND NOT has_function_privilege('service_role', p.oid, 'EXECUTE')) = 4 AS ok
 ) q;
 
-SELECT pg_temp.catat(6, 'Append-only 3 tabel retur: 2 trigger per tabel (UPDATE/DELETE + TRUNCATE)',
-  'trigger=6',
+SELECT pg_temp.catat(6, 'Append-only 3 tabel retur: 2 trigger per tabel (UPDATE/DELETE + TRUNCATE) + 1 trigger jurnal',
+  'trigger=7',
   (SELECT count(*)::TEXT FROM pg_trigger
     WHERE NOT tgisinternal
       AND tgrelid IN ('public.purchase_returns'::REGCLASS,
@@ -474,7 +474,7 @@ SELECT pg_temp.catat(6, 'Append-only 3 tabel retur: 2 trigger per tabel (UPDATE/
     WHERE NOT tgisinternal
       AND tgrelid IN ('public.purchase_returns'::REGCLASS,
         'public.purchase_return_items'::REGCLASS,
-        'public.purchase_return_allocations'::REGCLASS)) = 6);
+        'public.purchase_return_allocations'::REGCLASS)) = 7);
 
 -- ---------------------------------------------------------------------------
 -- Fixture pengguna: pakai profil OWNER/ADMIN/CASHIER yang sudah ada, buat
