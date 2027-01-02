@@ -252,12 +252,13 @@ RETURNS BOOLEAN LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp 
   SELECT
     (SELECT COALESCE(jsonb_agg(jsonb_build_object(
         'code', a.code, 'debit', l.debit, 'credit', l.credit
-      ) ORDER BY a.code), '[]'::JSONB)
+      ) ORDER BY a.code, l.debit, l.credit), '[]'::JSONB)
      FROM public.journal_lines l
      JOIN public.accounts a ON a.account_id = l.account_id
      WHERE l.entry_id = p_entry)
     IS NOT DISTINCT FROM
-    (SELECT COALESCE(jsonb_agg(x ORDER BY x ->> 'code'), '[]'::JSONB)
+    (SELECT COALESCE(jsonb_agg(x ORDER BY x ->> 'code',
+      (x ->> 'debit')::bigint, (x ->> 'credit')::bigint), '[]'::JSONB)
      FROM jsonb_array_elements(p_expected) x
      WHERE x IS NOT NULL AND jsonb_typeof(x) = 'object'
        AND (x ->> 'code') IS NOT NULL)
