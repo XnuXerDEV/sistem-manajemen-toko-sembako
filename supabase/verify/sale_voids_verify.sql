@@ -514,12 +514,12 @@ FROM (
         AND g.grantee = 'authenticated' AND g.privilege_type = 'SELECT') = 1 AS ok
 ) q;
 
-SELECT pg_temp.catat(3, 'Append-only sale_voids: 2 trigger (UPDATE/DELETE baris + TRUNCATE statement)',
-  'trigger=2',
+SELECT pg_temp.catat(3, 'Append-only sale_voids: 2 trigger (UPDATE/DELETE baris + TRUNCATE statement) + 1 trigger jurnal',
+  'trigger=3',
   (SELECT count(*)::TEXT FROM pg_trigger
     WHERE NOT tgisinternal AND tgrelid = 'public.sale_voids'::REGCLASS),
   (SELECT count(*) FROM pg_trigger
-    WHERE NOT tgisinternal AND tgrelid = 'public.sale_voids'::REGCLASS) = 2);
+    WHERE NOT tgisinternal AND tgrelid = 'public.sale_voids'::REGCLASS) = 3);
 
 SELECT pg_temp.catat(4, 'ACL: 4 RPC void + sale_get/sale_list authenticated saja (SECURITY DEV, search_path); internal tanpa grant',
   'rpc=6 internal=7',
