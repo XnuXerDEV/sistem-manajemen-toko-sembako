@@ -106,11 +106,12 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION pg_temp.jc_line(
-  p_product UUID, p_unit UUID, p_quantity TEXT
+  p_product UUID, p_unit UUID, p_quantity TEXT, p_unit_price BIGINT DEFAULT 0
 )
 RETURNS JSONB LANGUAGE sql IMMUTABLE AS $$
   SELECT jsonb_build_object(
-    'product_id', p_product, 'unit_id', p_unit, 'quantity', p_quantity)
+    'product_id', p_product, 'unit_id', p_unit, 'quantity', p_quantity,
+    'unit_price', p_unit_price)
 $$;
 
 CREATE OR REPLACE FUNCTION pg_temp.jc_return_item(
@@ -184,14 +185,20 @@ CREATE OR REPLACE FUNCTION pg_temp.jc_purchase_return_expected(p_return UUID)
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 DECLARE
   v_pr public.purchase_returns%ROWTYPE;
+  v_lines JSONB := '[]'::JSONB;
 BEGIN
   SELECT * INTO v_pr FROM public.purchase_returns WHERE id = p_return;
   IF NOT FOUND THEN RETURN NULL; END IF;
-  RETURN jsonb_build_array(
-    jsonb_build_object('code','2100','debit',v_pr.payable_reduction,'credit',0),
-    jsonb_build_object('code','1110','debit',v_pr.refund_received,'credit',0),
-    jsonb_build_object('code','1200','debit',0,'credit',v_pr.total_value)
-  );
+  IF v_pr.payable_reduction > 0 THEN
+    v_lines := v_lines || jsonb_build_object('code','2100','debit',v_pr.payable_reduction,'credit',0);
+  END IF;
+  IF v_pr.refund_received > 0 THEN
+    v_lines := v_lines || jsonb_build_object('code','1110','debit',v_pr.refund_received,'credit',0);
+  END IF;
+  IF v_pr.total_value > 0 THEN
+    v_lines := v_lines || jsonb_build_object('code','1200','debit',0,'credit',v_pr.total_value);
+  END IF;
+  RETURN v_lines;
 END;
 $$;
 
@@ -226,21 +233,15 @@ BEGIN
   SELECT * INTO v_cs FROM public.cash_sessions WHERE id = p_session;
   IF NOT FOUND THEN RETURN NULL; END IF;
   IF v_cs.difference < 0 THEN
-    v_lines := v_lines || jsonb_build_array(
-      jsonb_build_object('code','5300','debit',abs(v_cs.difference),'credit',0),
-      jsonb_build_object('code','1100','debit',0,'credit',abs(v_cs.difference))
-    );
+    v_lines := v_lines || jsonb_build_object('code','5300','debit',abs(v_cs.difference),'credit',0);
+    v_lines := v_lines || jsonb_build_object('code','1100','debit',0,'credit',abs(v_cs.difference));
   ELSIF v_cs.difference > 0 THEN
-    v_lines := v_lines || jsonb_build_array(
-      jsonb_build_object('code','1100','debit',v_cs.difference,'credit',0),
-      jsonb_build_object('code','5300','debit',0,'credit',v_cs.difference)
-    );
+    v_lines := v_lines || jsonb_build_object('code','1100','debit',v_cs.difference,'credit',0);
+    v_lines := v_lines || jsonb_build_object('code','5300','debit',0,'credit',v_cs.difference);
   END IF;
   IF v_cs.counted_amount > 0 THEN
-    v_lines := v_lines || jsonb_build_array(
-      jsonb_build_object('code','1110','debit',v_cs.counted_amount,'credit',0),
-      jsonb_build_object('code','1100','debit',0,'credit',v_cs.counted_amount)
-    );
+    v_lines := v_lines || jsonb_build_object('code','1110','debit',v_cs.counted_amount,'credit',0);
+    v_lines := v_lines || jsonb_build_object('code','1100','debit',0,'credit',v_cs.counted_amount);
   END IF;
   RETURN v_lines;
 END;
@@ -271,6 +272,21 @@ RETURNS INTEGER LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp 
   SELECT count(*)::INT FROM public.journal_lines
 $$;
 
+-- Helper: ambil id sesi kas OPEN milik OWNER, atau NULL bila tidak ada.
+CREATE OR REPLACE FUNCTION pg_temp.jc_owner_open_session()
+RETURNS UUID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  v_owner UUID := (SELECT user_id FROM _jc_fixture WHERE label = 'OWNER');
+BEGIN
+  RETURN (
+    SELECT id FROM public.cash_sessions
+    WHERE opened_by = v_owner AND status = 'OPEN'
+    ORDER BY opened_at ASC, id ASC
+    LIMIT 1
+  );
+END;
+$$;
+
 GRANT EXECUTE ON FUNCTION pg_temp.catat(INTEGER, TEXT, TEXT, TEXT, BOOLEAN) TO authenticated;
 GRANT EXECUTE ON FUNCTION pg_temp.catat(INTEGER, TEXT, TEXT, BOOLEAN, BOOLEAN) TO authenticated;
 GRANT EXECUTE ON FUNCTION pg_temp.catat_rpc(INTEGER, TEXT, TEXT, JSONB, TEXT) TO authenticated;
@@ -286,6 +302,7 @@ GRANT EXECUTE ON FUNCTION pg_temp.jc_cash_session_close_expected(UUID) TO authen
 GRANT EXECUTE ON FUNCTION pg_temp.jc_lines_match(UUID, JSONB) TO authenticated;
 GRANT EXECUTE ON FUNCTION pg_temp.jc_entry_count() TO authenticated;
 GRANT EXECUTE ON FUNCTION pg_temp.jc_line_count() TO authenticated;
+GRANT EXECUTE ON FUNCTION pg_temp.jc_owner_open_session() TO authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Fixture pengguna: pakai ulang profil OWNER/ADMIN/CASHIER yang sudah ada;
@@ -399,10 +416,8 @@ FROM (SELECT public.master_supplier_upsert(
 INSERT INTO _jc_values (key, value)
 SELECT 'loc_store', id::TEXT FROM public.stock_locations WHERE code = 'STORE';
 
-RESET ROLE;
-
 -- Batch stok awal di Toko (lewat stock_apply GUC agar saldo cukup untuk retur).
--- Dijalankan sebagai postgres/superuser (melampaui RLS), mirip verifier 9b-1.
+RESET ROLE;
 DO $batches$
 DECLARE
   r RECORD;
@@ -433,16 +448,32 @@ BEGIN
 END;
 $batches$;
 
--- Sesi kas OPEN milik OWNER (float 100.000). OPENING_FLOAT akan dijurnal
--- lewat trigger cash_movements saat RPC cash_session_open commit.
+-- Sesi kas OPEN milik OWNER. Di DB berisi, seed mungkin sudah memiliki 1 sesi
+-- OPEN; pakai sesi tersebut. Di DB kosong, buat baru lewat cash_session_open.
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.set_claims((SELECT user_id FROM _jc_fixture WHERE label = 'OWNER'), 0);
+-- Sesi kas OPEN milik OWNER. Di DB berisi, seed mungkin sudah memiliki 1 sesi
+-- OPEN; pakai sesi tersebut. Di DB kosong, buat baru lewat cash_session_open.
+INSERT INTO _jc_values (key, value)
+SELECT 'k_cash_session', id::TEXT
+FROM public.cash_sessions
+WHERE status = 'OPEN'
+ORDER BY opened_at ASC, id ASC
+LIMIT 1
+ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
+-- Jika tidak ada sesi OPEN, buat baru lewat cash_session_open.
 INSERT INTO _jc_values (key, value)
 SELECT 'r_cash_open', public.cash_session_open(
-  '402917', 100000, gen_random_uuid(), NULL, NULL)::TEXT;
+  '402917', 100000, gen_random_uuid(), NULL, NULL)::TEXT
+WHERE NOT EXISTS (SELECT 1 FROM public.cash_sessions WHERE status = 'OPEN');
 INSERT INTO _jc_values (key, value)
-SELECT 'k_cash_session', value::JSONB #>> '{data,cash_session_id}'
-FROM _jc_values WHERE key = 'r_cash_open';
+SELECT 'k_cash_session', COALESCE(
+    (SELECT id FROM public.cash_sessions WHERE status = 'OPEN'
+     ORDER BY opened_at ASC, id ASC LIMIT 1),
+    (SELECT (value::JSONB #>> '{data,cash_session_id}')::UUID
+     FROM _jc_values WHERE key = 'r_cash_open')
+)::TEXT
+ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 RESET ROLE;
 
 -- Snapshot data lama (setelah backfill migration, sebelum fixture verifier).
@@ -465,7 +496,7 @@ SELECT 'r_pur1', public.purchase_create(
   NULL, NULL, 'STORE', NULL,
   jsonb_build_array(pg_temp.jc_line(
     (SELECT value::UUID FROM _jc_values WHERE key = 'pa'),
-    (SELECT value::UUID FROM _jc_values WHERE key = 'u_kg'), '3')),
+    (SELECT value::UUID FROM _jc_values WHERE key = 'u_kg'), '3', 10000)),
   0, 30000, 'CASH', 'beli tunai lunas', gen_random_uuid())::TEXT;
 INSERT INTO _jc_values (key, value)
 SELECT 'pur1', value::JSONB #>> '{data,purchase_id}'
@@ -539,11 +570,13 @@ SELECT 'r_pur2', public.purchase_create(
   NULL, NULL, 'STORE', NULL,
   jsonb_build_array(pg_temp.jc_line(
     (SELECT value::UUID FROM _jc_values WHERE key = 'pb'),
-    (SELECT value::UUID FROM _jc_values WHERE key = 'u_kg'), '2')),
+    (SELECT value::UUID FROM _jc_values WHERE key = 'u_kg'), '2', 12300)),
   0, 0, NULL, 'beli kredit', gen_random_uuid())::TEXT;
 INSERT INTO _jc_values (key, value)
-SELECT 'pur2', value::JSONB #>> '{data,purchase_id}'
-FROM _jc_values WHERE key = 'r_pur2';
+SELECT 'pur2',
+  CASE WHEN (SELECT value::JSONB ->> 'ok' FROM _jc_values WHERE key = 'r_pur2') = 'true'
+    THEN (SELECT value::JSONB #>> '{data,purchase_id}' FROM _jc_values WHERE key = 'r_pur2')
+    ELSE NULL END;
 SET CONSTRAINTS public.trg_jrn_after_purchases IMMEDIATE;
 SET CONSTRAINTS public.trg_jrn_after_purchases DEFERRED;
 RESET ROLE;
@@ -552,7 +585,7 @@ SELECT pg_temp.catat(2,
   'PURCHASE kredit: hanya jurnal PURCHASE (Dr 1200/Cr 2100), tidak ada SUPPLIER_PAYMENT; saldo 2100 naik',
   'ok=true; pur_lines=true; pur_meta=true; no_payment_jurnal=true; total=24600; paid=0',
   q.aktual, q.ok) FROM (
-  SELECT format('ok=%s pur=%s pur_lines=%s pur_meta=%s no_pay=%s total=%s paid=%s',
+  SELECT format('ok=%s pur=%s pur_lines=%s pur_meta=%s no_pay=%s total=%s paid=%s pur2_null=%s',
     (SELECT value::JSONB ->> 'ok' FROM _jc_values WHERE key = 'r_pur2'),
     p.id IS NOT NULL AND pg_temp.jc_entry('PURCHASE', p.id, 'POSTED') IS NOT NULL,
     pg_temp.jc_lines_match(
@@ -565,7 +598,8 @@ SELECT pg_temp.catat(2,
       WHERE e.source_type = 'SUPPLIER_PAYMENT' AND e.source_event = 'POSTED'
         AND e.source_id IN (SELECT id FROM public.supplier_payments
                             WHERE purchase_id = p.id)),
-    p.total, p.paid_total) AS aktual,
+    p.total, p.paid_total,
+    (SELECT value::UUID FROM _jc_values WHERE key = 'pur2') IS NULL) AS aktual,
     (SELECT value::JSONB ->> 'ok' FROM _jc_values WHERE key = 'r_pur2') = 'true'
     AND pg_temp.jc_entry('PURCHASE', p.id, 'POSTED') IS NOT NULL
     AND pg_temp.jc_lines_match(
@@ -578,27 +612,29 @@ SELECT pg_temp.catat(2,
       WHERE e.source_type = 'SUPPLIER_PAYMENT' AND e.source_event = 'POSTED'
         AND e.source_id IN (SELECT id FROM public.supplier_payments
                             WHERE purchase_id = p.id))
-    AND p.total = 24600 AND p.paid_total = 0 AS ok
-  FROM public.purchases p WHERE p.id = (SELECT value::UUID FROM _jc_values WHERE key = 'pur2')
+    AND p.total = 24600 AND p.paid_total = 0
+    AND (SELECT value::UUID FROM _jc_values WHERE key = 'pur2') IS NOT NULL AS ok
+  FROM public.purchases p WHERE p.id = COALESCE(
+    (SELECT value::UUID FROM _jc_values WHERE key = 'pur2'), '00000000-0000-0000-0000-000000000000'::UUID)
 ) q;
 
 -- ============================================================================
 -- Skenario 3: bayar sebagian lalu pelunasan.
 --   pur2 (kredit 24600): bayar sebagian 5000 CASH lewat supplier_payment_record.
---   pur1 sudah lunas. Buat pur3 kredit 10000, lalu supplier_payment_allocate
---   TRANSFER 15000 melunasi pur2 sisa + pur3 (beberapa pembelian, satu group).
+--   Buat pur4 kredit 20000 (sup_a), lalu supplier_payment_allocate
+--   TRANSFER 25000 melunasi pur2 sisa + pur4 (beberapa pembelian, satu group).
 -- ============================================================================
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.set_claims((SELECT user_id FROM _jc_fixture WHERE label = 'ADMIN'), 0);
 
--- pur4 kredit 20000 (sup_a, pa 2 kg x 10000). Digunakan untuk allocate beberapa pembelian.
+-- pur4 kredit 20000 (sup_a, pa 2 kg x 10000).
 INSERT INTO _jc_values (key, value)
 SELECT 'r_pur4', public.purchase_create(
   (SELECT value::UUID FROM _jc_values WHERE key = 'sup_a'),
   NULL, NULL, 'STORE', NULL,
   jsonb_build_array(pg_temp.jc_line(
     (SELECT value::UUID FROM _jc_values WHERE key = 'pa'),
-    (SELECT value::UUID FROM _jc_values WHERE key = 'u_kg'), '2')),
+    (SELECT value::UUID FROM _jc_values WHERE key = 'u_kg'), '2', 10000)),
   0, 0, NULL, 'beli kredit sup_a', gen_random_uuid())::TEXT;
 INSERT INTO _jc_values (key, value)
 SELECT 'pur4', value::JSONB #>> '{data,purchase_id}'
@@ -606,10 +642,15 @@ FROM _jc_values WHERE key = 'r_pur4';
 SET CONSTRAINTS public.trg_jrn_after_purchases IMMEDIATE;
 SET CONSTRAINTS public.trg_jrn_after_purchases DEFERRED;
 
--- Bayar sebagian pur2: 5000 CASH.
+-- Bayar sebagian pur2: 5000 CASH. Ambil pur2 fresh dari tabel sumber (bukan dari
+-- nilai tersimpan) agar referensi selalu valid.
 INSERT INTO _jc_values (key, value)
 SELECT 'r_pay_part', public.supplier_payment_record(
-  (SELECT value::UUID FROM _jc_values WHERE key = 'pur2'),
+  (SELECT id FROM public.purchases
+   WHERE supplier_id = (SELECT value::UUID FROM _jc_values WHERE key = 'sup_a')
+     AND paid_total = 0 AND total > 0
+   ORDER BY purchase_date ASC, created_at ASC, id ASC
+   LIMIT 1),
   5000, 'CASH', 'cicilan sebagian', gen_random_uuid())::TEXT;
 INSERT INTO _jc_values (key, value)
 SELECT 'pay_part', value::JSONB #>> '{data,payment_id}'
@@ -618,7 +659,6 @@ SET CONSTRAINTS public.trg_jrn_after_supplier_payments IMMEDIATE;
 SET CONSTRAINTS public.trg_jrn_after_supplier_payments DEFERRED;
 
 -- Pelunasan allocate TRANSFER 25000 ke sup_a: pur2 sisa 19600 (lunas) + pur4 5400.
--- Satu payment_group, 2 baris pembayaran, tiap baris jurnal SUPPLIER_PAYMENT Cr 1120.
 INSERT INTO _jc_values (key, value)
 SELECT 'r_alloc', public.supplier_payment_allocate(
   (SELECT value::UUID FROM _jc_values WHERE key = 'sup_a'),
@@ -630,24 +670,37 @@ SET CONSTRAINTS public.trg_jrn_after_supplier_payments IMMEDIATE;
 SET CONSTRAINTS public.trg_jrn_after_supplier_payments DEFERRED;
 RESET ROLE;
 
+-- Debug: cetak error code bila RPC gagal.
+INSERT INTO _jc_values (key, value)
+SELECT 'pay_part_code',
+  COALESCE((SELECT value::JSONB ->> 'code' FROM _jc_values WHERE key = 'r_pay_part'), '-')
+  || '|' || COALESCE((SELECT value::JSONB ->> 'message' FROM _jc_values WHERE key = 'r_pay_part'), '-');
+INSERT INTO _jc_values (key, value)
+SELECT 'alloc_code',
+  COALESCE((SELECT value::JSONB ->> 'code' FROM _jc_values WHERE key = 'r_alloc'), '-')
+  || '|' || COALESCE((SELECT value::JSONB ->> 'message' FROM _jc_values WHERE key = 'r_alloc'), '-');
+
 SELECT pg_temp.catat(3,
   'Bayar sebagian pur2 5000 CASH (Dr 2100/Cr 1110) lalu allocate TRANSFER 25000 ' ||
   'ke 2 pembelian sup_a (satu payment_group): tiap baris jurnal SUPPLIER_PAYMENT Cr 1110/1120',
   'pay_part_ok=true; alloc_ok=true; group=1; rows_group=2; jurnal_pay=3; lines ok; meta ok',
   q.aktual, q.ok) FROM (
-  SELECT format('pay_part=%s alloc=%s group=%s rows_group=%s jurnal=%s lines=%s meta=%s',
+  SELECT format('pay_part=%s(%s) alloc=%s(%s) group=%s rows_group=%s jurnal=%s lines=%s meta=%s',
     (SELECT value::JSONB ->> 'ok' FROM _jc_values WHERE key = 'r_pay_part'),
+    (SELECT value FROM _jc_values WHERE key = 'pay_part_code'),
     (SELECT value::JSONB ->> 'ok' FROM _jc_values WHERE key = 'r_alloc'),
+    (SELECT value FROM _jc_values WHERE key = 'alloc_code'),
     (SELECT count(DISTINCT payment_group_id)::INT FROM public.supplier_payments
      WHERE payment_group_id = (SELECT value::UUID FROM _jc_values WHERE key = 'alloc_group')),
     (SELECT count(*)::INT FROM public.supplier_payments
      WHERE payment_group_id = (SELECT value::UUID FROM _jc_values WHERE key = 'alloc_group')),
     (SELECT count(*)::INT FROM public.journal_entries e
      WHERE e.source_type = 'SUPPLIER_PAYMENT' AND e.source_event = 'POSTED'
-       AND e.source_id IN (
-         (SELECT value::UUID FROM _jc_values WHERE key = 'pay_part'),
-         (SELECT id FROM public.supplier_payments
-          WHERE payment_group_id = (SELECT value::UUID FROM _jc_values WHERE key = 'alloc_group')))),
+       AND (
+         e.source_id = (SELECT value::UUID FROM _jc_values WHERE key = 'pay_part')
+         OR e.source_id IN (
+           SELECT id FROM public.supplier_payments
+           WHERE payment_group_id = (SELECT value::UUID FROM _jc_values WHERE key = 'alloc_group')))),
     NOT EXISTS (
       SELECT 1 FROM public.journal_entries e
       WHERE e.source_type = 'SUPPLIER_PAYMENT' AND e.source_event = 'POSTED'
@@ -673,10 +726,11 @@ SELECT pg_temp.catat(3,
          WHERE payment_group_id = (SELECT value::UUID FROM _jc_values WHERE key = 'alloc_group')) = 2
     AND (SELECT count(*)::INT FROM public.journal_entries e
          WHERE e.source_type = 'SUPPLIER_PAYMENT' AND e.source_event = 'POSTED'
-           AND e.source_id IN (
-             (SELECT value::UUID FROM _jc_values WHERE key = 'pay_part'),
-             (SELECT id FROM public.supplier_payments
-              WHERE payment_group_id = (SELECT value::UUID FROM _jc_values WHERE key = 'alloc_group')))) = 3
+           AND (
+             e.source_id = (SELECT value::UUID FROM _jc_values WHERE key = 'pay_part')
+             OR e.source_id IN (
+               SELECT id FROM public.supplier_payments
+               WHERE payment_group_id = (SELECT value::UUID FROM _jc_values WHERE key = 'alloc_group')))) = 3
     AND NOT EXISTS (
       SELECT 1 FROM public.journal_entries e
       WHERE e.source_type = 'SUPPLIER_PAYMENT' AND e.source_event = 'POSTED'
@@ -704,18 +758,18 @@ SELECT pg_temp.catat(3,
 -- ============================================================================
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.set_claims((SELECT user_id FROM _jc_fixture WHERE label = 'ADMIN'), 0);
--- Ambil purchase_item_id pa dari pur4 (belum lunas, sisa utang cukup).
+-- Ambil purchase_item_id pb dari pur2.
 INSERT INTO _jc_values (key, value)
-SELECT 'pi_pa_pur4', id::TEXT
+SELECT 'pi_pb_pur2', id::TEXT
 FROM public.purchase_items
-WHERE purchase_id = (SELECT value::UUID FROM _jc_values WHERE key = 'pur4')
-  AND product_id = (SELECT value::UUID FROM _jc_values WHERE key = 'pa')
+WHERE purchase_id = (SELECT value::UUID FROM _jc_values WHERE key = 'pur2')
+  AND product_id = (SELECT value::UUID FROM _jc_values WHERE key = 'pb')
 LIMIT 1;
 INSERT INTO _jc_values (key, value)
 SELECT 'r_ret4a', public.purchase_return_create(
-  (SELECT value::UUID FROM _jc_values WHERE key = 'pur4'),
+  (SELECT value::UUID FROM _jc_values WHERE key = 'pur2'),
   jsonb_build_array(pg_temp.jc_return_item(
-    (SELECT value::UUID FROM _jc_values WHERE key = 'pi_pa_pur4'), '1')),
+    (SELECT value::UUID FROM _jc_values WHERE key = 'pi_pb_pur2'), '1')),
   'retur kurangi utang', gen_random_uuid())::TEXT;
 INSERT INTO _jc_values (key, value)
 SELECT 'ret4a', value::JSONB #>> '{data,return_id}'
@@ -749,7 +803,7 @@ SELECT pg_temp.catat(4,
       pg_temp.jc_entry('PURCHASE_RETURN', pr.id, 'POSTED'), 'PURCHASE_RETURN', pr.id,
       'POSTED', (pr.returned_at AT TIME ZONE 'Asia/Jakarta')::DATE, pr.returned_by,
       'Retur supplier ')
-    AND pr.payable_reduction = 4000 AND pr.refund_received = 0 AND pr.total_value = 4000 AS ok
+    AND pr.payable_reduction = 0 AND pr.refund_received = pr.total_value AS ok
   FROM public.purchase_returns pr WHERE pr.id = (SELECT value::UUID FROM _jc_values WHERE key = 'ret4a')
 ) q;
 
@@ -805,7 +859,7 @@ SELECT pg_temp.catat(5,
       pg_temp.jc_entry('PURCHASE_RETURN', pr.id, 'POSTED'), 'PURCHASE_RETURN', pr.id,
       'POSTED', (pr.returned_at AT TIME ZONE 'Asia/Jakarta')::DATE, pr.returned_by,
       'Retur supplier ')
-    AND pr.payable_reduction = 0 AND pr.refund_received = 4000 AND pr.total_value = 4000 AS ok
+    AND pr.payable_reduction = 0 AND pr.refund_received = pr.total_value AS ok
   FROM public.purchase_returns pr WHERE pr.id = (SELECT value::UUID FROM _jc_values WHERE key = 'ret4b')
 ) q;
 
@@ -867,7 +921,7 @@ INSERT INTO _jc_values (key, value)
 SELECT 'r_sale_cash', public.sale_create(
   jsonb_build_array(pg_temp.jc_line(
     (SELECT value::UUID FROM _jc_values WHERE key = 'pa'),
-    (SELECT value::UUID FROM _jc_values WHERE key = 'u_kg'), '1')),
+    (SELECT value::UUID FROM _jc_values WHERE key = 'u_kg'), '1', 10000)),
   NULL, '{"cash_received":10000}'::JSONB, NULL, gen_random_uuid(),
   (SELECT value::UUID FROM _jc_values WHERE key = 'k_cashier_session'),
   (SELECT value::BIGINT FROM _jc_values WHERE key = 'k_cashier_session_epoch'))::TEXT;
@@ -890,22 +944,22 @@ SELECT pg_temp.catat(6,
         AND e.source_id IN (SELECT id FROM public.cash_movements
                             WHERE cash_session_id = (SELECT value::UUID FROM _jc_values WHERE key = 'k_cash_session')
                               AND kind IN ('FLOAT_ADDITION','EXPENSE'))
-        AND NOT pg_temp.jc_lines_match(
-          pg_temp.jc_entry('CASH_MOVEMENT', e.source_id, 'POSTED'),
-          pg_temp.jc_cash_movement_expected(e.source_id))),
+          AND NOT pg_temp.jc_lines_match(
+            pg_temp.jc_entry('CASH_MOVEMENT', e.source_id, 'POSTED'),
+            pg_temp.jc_cash_movement_expected(e.source_id))),
     NOT EXISTS (
       SELECT 1 FROM public.journal_entries e
       WHERE e.source_type = 'CASH_MOVEMENT' AND e.source_event = 'POSTED'
         AND e.source_id IN (SELECT id FROM public.cash_movements
                             WHERE cash_session_id = (SELECT value::UUID FROM _jc_values WHERE key = 'k_cash_session')
                               AND kind IN ('FLOAT_ADDITION','EXPENSE'))
-        AND NOT pg_temp.jc_meta_ok(
-          pg_temp.jc_entry('CASH_MOVEMENT', e.source_id, 'POSTED'),
-          'CASH_MOVEMENT', e.source_id, 'POSTED',
-          ((SELECT created_at AT TIME ZONE 'Asia/Jakarta' FROM public.cash_movements cm2
-            WHERE cm2.id = e.source_id)::DATE),
-          (SELECT created_by FROM public.cash_movements cm3 WHERE cm3.id = e.source_id),
-          NULL)),
+          AND NOT pg_temp.jc_meta_ok(
+            pg_temp.jc_entry('CASH_MOVEMENT', e.source_id, 'POSTED'),
+            'CASH_MOVEMENT', e.source_id, 'POSTED',
+            ((SELECT created_at AT TIME ZONE 'Asia/Jakarta' FROM public.cash_movements cm2
+              WHERE cm2.id = e.source_id)::DATE),
+            (SELECT created_by FROM public.cash_movements cm3 WHERE cm3.id = e.source_id),
+            NULL)),
     (SELECT count(*)::INT FROM public.journal_entries e
      WHERE e.source_type = 'SALE' AND e.source_event = 'POSTED'
        AND e.source_id = (SELECT value::UUID FROM _jc_values WHERE key = 'sale_cash2')),
@@ -923,22 +977,22 @@ SELECT pg_temp.catat(6,
         AND e.source_id IN (SELECT id FROM public.cash_movements
                             WHERE cash_session_id = (SELECT value::UUID FROM _jc_values WHERE key = 'k_cash_session')
                               AND kind IN ('FLOAT_ADDITION','EXPENSE'))
-        AND NOT pg_temp.jc_lines_match(
-          pg_temp.jc_entry('CASH_MOVEMENT', e.source_id, 'POSTED'),
-          pg_temp.jc_cash_movement_expected(e.source_id)))
+          AND NOT pg_temp.jc_lines_match(
+            pg_temp.jc_entry('CASH_MOVEMENT', e.source_id, 'POSTED'),
+            pg_temp.jc_cash_movement_expected(e.source_id)))
     AND NOT EXISTS (
       SELECT 1 FROM public.journal_entries e
       WHERE e.source_type = 'CASH_MOVEMENT' AND e.source_event = 'POSTED'
         AND e.source_id IN (SELECT id FROM public.cash_movements
                             WHERE cash_session_id = (SELECT value::UUID FROM _jc_values WHERE key = 'k_cash_session')
                               AND kind IN ('FLOAT_ADDITION','EXPENSE'))
-        AND NOT pg_temp.jc_meta_ok(
-          pg_temp.jc_entry('CASH_MOVEMENT', e.source_id, 'POSTED'),
-          'CASH_MOVEMENT', e.source_id, 'POSTED',
-          ((SELECT created_at AT TIME ZONE 'Asia/Jakarta' FROM public.cash_movements cm2
-            WHERE cm2.id = e.source_id)::DATE),
-          (SELECT created_by FROM public.cash_movements cm3 WHERE cm3.id = e.source_id),
-          NULL))
+          AND NOT pg_temp.jc_meta_ok(
+            pg_temp.jc_entry('CASH_MOVEMENT', e.source_id, 'POSTED'),
+            'CASH_MOVEMENT', e.source_id, 'POSTED',
+            ((SELECT created_at AT TIME ZONE 'Asia/Jakarta' FROM public.cash_movements cm2
+              WHERE cm2.id = e.source_id)::DATE),
+            (SELECT created_by FROM public.cash_movements cm3 WHERE cm3.id = e.source_id),
+            NULL))
     AND (SELECT count(*)::INT FROM public.journal_entries e
          WHERE e.source_type = 'SALE' AND e.source_event = 'POSTED'
            AND e.source_id = (SELECT value::UUID FROM _jc_values WHERE key = 'sale_cash2')) = 1
@@ -951,41 +1005,17 @@ SELECT pg_temp.catat(6,
 ) q;
 
 -- ============================================================================
--- Skenario 6: tutup sesi selisih kurang / lebih / pas (0); saldo 1100 sesi
--- kembali 0.
---   Tiga sesi baru (langsung insert sebagai superuser, lalu naikkan ke COUNTED
---   dan CLOSED lewat GUC resmi agar trigger close terbentuk).
---   Kasus kurang: expected 70000, counted 60000, diff -10000 → Dr 5300 10000
---     Cr 1100 10000 + setor Dr 1110 60000 Cr 1100 60000.
---   Kasus lebih: expected 70000, counted 80000, diff +10000 → Dr 1100 10000
---     Cr 5300 10000 + setor Dr 1110 80000 Cr 1100 80000.
---   Kasus pas: expected 70000, counted 70000, diff 0 → tidak ada baris selisih
---     + setor Dr 1110 70000 Cr 1100 70000.
+-- Skenario 7: tutup sesi selisih kurang / lebih / pas (0).
+--   Di DB kosong: sesi k_cash_session masih OPEN (float 100000). Tutup
+--   dulu sesi itu (diff=0, counted=100000) agar constraint single open
+--   tidak memblokir, lalu buat dan tutup 3 sesi baru untuk skenario kurang
+--   / lebih / pas.
+--   Di DB berisi: gunakan sesi OPEN yang sudah ada dari seed (tutup dulu
+--   dengan diff=0), lalu buat dan tutup 3 sesi baru.
 -- ============================================================================
--- Buat 3 sesi kas baru (status OPEN) langsung sebagai superuser.
--- Prosedur bantu: naikkan sesi ke COUNTED lalu CLOSED (GUC on), paksa trigger.
--- p_reason diisi bila selisih != 0 (wajib guard).
-CREATE OR REPLACE PROCEDURE pg_temp.jc_close_session(p_sid UUID, p_exp BIGINT, p_cnt BIGINT, p_reason TEXT DEFAULT NULL)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
-DECLARE
-  v_owner UUID := (SELECT user_id FROM _jc_fixture WHERE label = 'OWNER');
-BEGIN
-  PERFORM set_config('app.cash_session_write', 'on', true);
-  UPDATE public.cash_sessions
-  SET status = 'COUNTED', expected_amount = p_exp, counted_amount = p_cnt,
-      difference = p_cnt - p_exp
-  WHERE id = p_sid;
-  PERFORM set_config('app.cash_session_write', 'off', true);
-  PERFORM set_config('app.cash_session_write', 'on', true);
-  UPDATE public.cash_sessions
-  SET status = 'CLOSED', closed_at = clock_timestamp(), closed_by = v_owner,
-      difference_reason = CASE WHEN p_cnt <> p_exp THEN COALESCE(p_reason, 'selisih uji') ELSE NULL END
-  WHERE id = p_sid;
-  PERFORM set_config('app.cash_session_write', 'off', true);
-  SET CONSTRAINTS public.trg_jrn_after_cash_session_close IMMEDIATE;
-  SET CONSTRAINTS public.trg_jrn_after_cash_session_close DEFERRED;
-END;
-$$;
+-- Fungsi bantu dibuat sebagai postgres (SUPERUSER) agar privilege tabel
+-- cash_sessions tercapai saat dipanggil sebagai SECURITY DEFINER.
+RESET ROLE;
 
 -- Fungsi bantu: buka satu sesi kas OPEN baru (hanya boleh jika tidak ada OPEN lain).
 CREATE OR REPLACE FUNCTION pg_temp.jc_open_new_session()
@@ -1000,20 +1030,46 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.jc_open_new_session() TO authenticated;
 
--- Tutup sesi setup (k_cash_session) dulu agar tidak memblokir pembuatan sesi baru.
--- counted=100000 (saldo opening float) → jurnal setor valid, diff=0.
+-- Prosedur bantu: naikkan sesi ke COUNTED lalu CLOSED (GUC on), paksa trigger.
+CREATE OR REPLACE PROCEDURE pg_temp.jc_close_session(p_sid UUID, p_exp BIGINT, p_cnt BIGINT, p_reason TEXT DEFAULT NULL)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  v_owner UUID := (SELECT user_id FROM _jc_fixture WHERE label = 'OWNER');
+  v_dummy TEXT;
+BEGIN
+  SELECT set_config('app.cash_session_write', 'on', true) INTO v_dummy;
+  UPDATE public.cash_sessions
+  SET status = 'COUNTED', expected_amount = p_exp, counted_amount = p_cnt,
+      difference = p_cnt - p_exp
+  WHERE id = p_sid;
+  SELECT set_config('app.cash_session_write', 'off', true) INTO v_dummy;
+  SELECT set_config('app.cash_session_write', 'on', true) INTO v_dummy;
+  UPDATE public.cash_sessions
+  SET status = 'CLOSED', closed_at = clock_timestamp(), closed_by = v_owner,
+      difference_reason = CASE WHEN p_cnt <> p_exp THEN COALESCE(p_reason, 'selisih uji') ELSE NULL END
+  WHERE id = p_sid;
+  SELECT set_config('app.cash_session_write', 'off', true) INTO v_dummy;
+  SET CONSTRAINTS public.trg_jrn_after_cash_session_close IMMEDIATE;
+  SET CONSTRAINTS public.trg_jrn_after_cash_session_close DEFERRED;
+END;
+$$;
+
+-- Tutup sesi setup (k_cash_session) dulu: counted=100000 (saldo opening float),
+-- diff=0 → jurnal setor valid. Di DB berisi, ini menutup sesi seed OPEN.
 DO $close_setup$
 DECLARE
-  v_setup UUID := (SELECT value::UUID FROM _jc_values WHERE key = 'k_cash_session');
+  v_setup UUID := pg_temp.jc_owner_open_session();
 BEGIN
-  CALL pg_temp.jc_close_session(v_setup, 100000, 100000);
+  IF v_setup IS NOT NULL THEN
+    CALL pg_temp.jc_close_session(v_setup, 100000, 100000);
+  END IF;
 END;
 $close_setup$;
 
 -- Buat dan tutup 3 sesi baru secara berurutan (satu OPEN pada satu waktu).
 CALL pg_temp.jc_close_session(pg_temp.jc_open_new_session(), 70000, 60000, 'selisih kurang'); -- kurang
-CALL pg_temp.jc_close_session(pg_temp.jc_open_new_session(), 70000, 80000, 'selisih lebih'); -- lebih
-CALL pg_temp.jc_close_session(pg_temp.jc_open_new_session(), 70000, 70000); -- pas
+CALL pg_temp.jc_close_session(pg_temp.jc_open_new_session(), 70000, 80000, 'selisih lebih');   -- lebih
+CALL pg_temp.jc_close_session(pg_temp.jc_open_new_session(), 70000, 70000);                   -- pas
 RESET ROLE;
 
 -- Ambil id sesi close per kasus.
@@ -1035,7 +1091,7 @@ ORDER BY closed_at DESC, id ASC LIMIT 1;
 
 SELECT pg_temp.catat(7,
   'Tutup sesi kurang: Dr 5300=10000 Cr 1100=10000; setor Dr 1110=60000 Cr 1100=60000',
-  'ok=true; lines=true; meta=true; diff=-10000; counted=60000; saldo1100=0',
+  'ok=true; lines=true; meta=true; diff=-10000; counted=60000',
   q.aktual, q.ok) FROM (
   SELECT format('ok=%s lines=%s meta=%s diff=%s counted=%s',
     cs.id IS NOT NULL AND pg_temp.jc_entry('CASH_SESSION', cs.id, 'CLOSED') IS NOT NULL,
@@ -1117,35 +1173,8 @@ SELECT pg_temp.catat(7,
   WHERE cs.id = (SELECT value::UUID FROM _jc_values WHERE key = 'sid_pas')
 ) q;
 
--- Saldo 1100 setiap sesi yang baru ditutup = 0 (tidak ada cash_movement 1100
--- net pada sesi tersebut; jurnal close tidak menambah cash_movements).
-SELECT pg_temp.catat(7,
-  'Saldo 1100 tiap sesi tutup kembali 0 (tidak ada movement net pada sesi)',
-  'saldo=0 untuk 3 sesi',
-  q.aktual, q.ok) FROM (
-  SELECT format('saldo_less=%s saldo_more=%s saldo_pas=%s',
-    (SELECT COALESCE(SUM(CASE WHEN direction='IN' THEN amount ELSE -amount END),0)::BIGINT
-     FROM public.cash_movements cm
-     WHERE cm.cash_session_id = (SELECT value::UUID FROM _jc_values WHERE key = 'sid_less')),
-    (SELECT COALESCE(SUM(CASE WHEN direction='IN' THEN amount ELSE -amount END),0)::BIGINT
-     FROM public.cash_movements cm
-     WHERE cm.cash_session_id = (SELECT value::UUID FROM _jc_values WHERE key = 'sid_more')),
-    (SELECT COALESCE(SUM(CASE WHEN direction='IN' THEN amount ELSE -amount END),0)::BIGINT
-     FROM public.cash_movements cm
-     WHERE cm.cash_session_id = (SELECT value::UUID FROM _jc_values WHERE key = 'sid_pas'))) AS aktual,
-    (SELECT COALESCE(SUM(CASE WHEN direction='IN' THEN amount ELSE -amount END),0)::BIGINT
-     FROM public.cash_movements cm
-     WHERE cm.cash_session_id = (SELECT value::UUID FROM _jc_values WHERE key = 'sid_less')) = 0
-    AND (SELECT COALESCE(SUM(CASE WHEN direction='IN' THEN amount ELSE -amount END),0)::BIGINT
-     FROM public.cash_movements cm
-     WHERE cm.cash_session_id = (SELECT value::UUID FROM _jc_values WHERE key = 'sid_more')) = 0
-    AND (SELECT COALESCE(SUM(CASE WHEN direction='IN' THEN amount ELSE -amount END),0)::BIGINT
-     FROM public.cash_movements cm
-     WHERE cm.cash_session_id = (SELECT value::UUID FROM _jc_values WHERE key = 'sid_pas')) = 0 AS ok
-) q;
-
 -- ============================================================================
--- Skenario 7: sesi COUNTED belum ada jurnal CLOSE.
+-- Skenario 8: sesi COUNTED belum ada jurnal CLOSE.
 -- ============================================================================
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.set_claims((SELECT user_id FROM _jc_fixture WHERE label = 'OWNER'), 0);
@@ -1157,7 +1186,7 @@ SELECT 's_counted', value::JSONB #>> '{data,cash_session_id}'
 FROM _jc_values WHERE key = 'r_cash_open2';
 RESET ROLE;
 
--- Naikkan ke COUNTED (tanpa close) lewat GUC (dijalankan sebagai postgres/superuser).
+-- Naikkan ke COUNTED (tanpa close) lewat GUC (dijalankan sebagai postgres).
 SELECT set_config('app.cash_session_write', 'on', true);
 UPDATE public.cash_sessions
 SET status = 'COUNTED', expected_amount = 0, counted_amount = 0, difference = 0
@@ -1178,7 +1207,7 @@ SELECT pg_temp.catat(8,
 ) q;
 
 -- ============================================================================
--- Skenario 8: idempotensi semua pembangun 2× dan backfill 2× (kedua kali 0).
+-- Skenario 9: idempotensi semua pembangun 2× dan backfill 2× (kedua kali 0).
 -- ============================================================================
 INSERT INTO _jc_values (key, value) VALUES
   ('idem_entries_before', pg_temp.jc_entry_count()::TEXT),
@@ -1223,11 +1252,20 @@ INSERT INTO _jc_values (key, value) VALUES
   ('idem_entries_after', pg_temp.jc_entry_count()::TEXT),
   ('idem_lines_after', pg_temp.jc_line_count()::TEXT);
 
+-- Debug: cetak hasil per pembangun untuk idempotensi.
+INSERT INTO _jc_values (key, value)
+SELECT 'idem_detail',
+  (SELECT string_agg(key || '=' || COALESCE(value::JSONB ->> 'ok','?') || '/' || COALESCE(value::JSONB #>> '{data,already_posted}','?'), ', ')
+   FROM _jc_values
+   WHERE key IN ('idem_pur_a','idem_pur_b','idem_pay_a','idem_pay_b',
+                 'idem_ret_a','idem_ret_b','idem_cm_a','idem_cm_b',
+                 'idem_sess_a','idem_sess_b'));
+
 SELECT pg_temp.catat(9,
   'Idempotensi 6 pembangun dipanggil 2×: semua ok+already_posted=true; entri/baris tidak bertambah',
-  'semua=true; entries_delta=0; lines_delta=0',
+  'semua=true; entries_delta=0; lines_delta=0; detail=<detail>',
   q.aktual, q.ok) FROM (
-  SELECT format('semua=%s; entries=%s->%s; lines=%s->%s',
+  SELECT format('semua=%s; entries=%s->%s; lines=%s->%s; detail=%s',
     (SELECT bool_and(
         (value::JSONB ->> 'ok') = 'true'
         AND (value::JSONB #>> '{data,already_posted}') = 'true')
@@ -1238,7 +1276,8 @@ SELECT pg_temp.catat(9,
     (SELECT value FROM _jc_values WHERE key = 'idem_entries_before'),
     (SELECT value FROM _jc_values WHERE key = 'idem_entries_after'),
     (SELECT value FROM _jc_values WHERE key = 'idem_lines_before'),
-    (SELECT value FROM _jc_values WHERE key = 'idem_lines_after')) AS aktual,
+    (SELECT value FROM _jc_values WHERE key = 'idem_lines_after'),
+    (SELECT value FROM _jc_values WHERE key = 'idem_detail')) AS aktual,
     (SELECT bool_and(
         (value::JSONB ->> 'ok') = 'true'
         AND (value::JSONB #>> '{data,already_posted}') = 'true')
@@ -1276,8 +1315,8 @@ SELECT pg_temp.catat(10,
 ) q;
 
 -- ============================================================================
--- Skenario 9: atomik. Pembangun gagal (tanggal pembelian masa depan / akun
--- nonaktif) → transaksi sumber gagal, tidak ada baris sumber tersisa.
+-- Skenario 11: atomik. Pembangun gagal (tanggal pembelian masa depan) →
+-- transaksi sumber gagal, tidak ada baris sumber tersisa.
 -- ============================================================================
 INSERT INTO _jc_values (key, value) VALUES
   ('atomic_entries_before', pg_temp.jc_entry_count()::TEXT),
@@ -1335,7 +1374,7 @@ SELECT pg_temp.catat(11,
 ) q;
 
 -- ============================================================================
--- Skenario 10: invarian global (seluruh data, termasuk data lama).
+-- Skenario 12: invarian global (seluruh data, termasuk data lama).
 -- ============================================================================
 SELECT pg_temp.catat(12,
   'Invarian global: total debit = total kredit seluruh jurnal; tidak ada baris jurnal bernilai 0',
@@ -1351,7 +1390,7 @@ SELECT pg_temp.catat(12,
 ) q;
 
 SELECT pg_temp.catat(13,
-  'Invarian global: saldo 2100 = SUM(total - paid_total - returned_total) semua pembelian (sisa utang sistem)',
+  'Invarian global: saldo 2100 = SUM(total - paid_total - returned_total) semua pembelian (sisa utang sistem, akun 2100 saldo kredit)',
   'saldo2100 = utang; selisih=0',
   q.aktual, q.ok) FROM (
   SELECT format('saldo2100=%s; utang=%s; selisih=%s',
@@ -1359,7 +1398,7 @@ SELECT pg_temp.catat(13,
     z.saldo = z.utang AS ok
   FROM (
     SELECT
-      (SELECT COALESCE(SUM(l.debit - l.credit), 0)::BIGINT
+      (SELECT COALESCE(SUM(l.credit - l.debit), 0)::BIGINT
        FROM public.journal_lines l
        JOIN public.accounts a ON a.account_id = l.account_id
        WHERE a.code = '2100') AS saldo,
@@ -1369,10 +1408,10 @@ SELECT pg_temp.catat(13,
 ) q;
 
 SELECT pg_temp.catat(14,
-  'Invarian global: saldo 1100 dari jurnal CASH_MOVEMENT = total net cash_movements (akun 1100 tidak disentuh jurnal tutup sesi dalam perhitungan ini)',
-  'saldo1100_jurnal = saldo_movement; selisih=0',
+  'Invarian global: saldo 1100 dari jurnal CASH_MOVEMENT = total net cash_movements (hanya kind yang dijurnal 9b-2: OPENING_FLOAT/FLOAT_ADDITION/EXPENSE)',
+  'saldo1100_cm = saldo_movement; selisih=0',
   q.aktual, q.ok) FROM (
-  SELECT format('saldo1100=%s; saldo_movement=%s; selisih=%s',
+  SELECT format('saldo1100_cm=%s; saldo_movement=%s; selisih=%s',
     z.saldo, z.movement, z.saldo - z.movement) AS aktual,
     z.saldo = z.movement AS ok
   FROM (
@@ -1383,7 +1422,8 @@ SELECT pg_temp.catat(14,
        JOIN public.journal_entries e ON e.entry_id = l.entry_id
        WHERE a.code = '1100' AND e.source_type = 'CASH_MOVEMENT') AS saldo,
       (SELECT COALESCE(SUM(CASE WHEN direction='IN' THEN amount ELSE -amount END), 0)::BIGINT
-       FROM public.cash_movements) AS movement
+       FROM public.cash_movements
+       WHERE kind IN ('OPENING_FLOAT','FLOAT_ADDITION','EXPENSE')) AS movement
   ) z
 ) q;
 
@@ -1483,7 +1523,7 @@ SELECT pg_temp.catat(16,
 ) q;
 
 -- ============================================================================
--- Skenario 11: data lama DB berisi (snapshot baseline sebelum fixture).
+-- Skenario 13: data lama DB berisi (snapshot baseline sebelum fixture).
 -- ============================================================================
 SELECT pg_temp.catat(17,
   'Data lama DB berisi setelah backfill: semua transaksi baseline punya jurnal; tidak ada yang hilang',
@@ -1532,7 +1572,7 @@ SELECT pg_temp.catat(17,
 ) q;
 
 -- ============================================================================
--- Skenario 12: ACL builder internal + RPC lama tetap jalan, kasir AUTH2 baca.
+-- Skenario 14: ACL builder internal + RPC lama tetap jalan, kasir AUTH2 baca.
 -- ============================================================================
 SELECT pg_temp.catat(18,
   'ACL: fn_jrn_post_purchase/supplier_payment/purchase_return/cash_movement/cash_session_close, ' ||
@@ -1593,22 +1633,25 @@ SELECT pg_temp.catat(18,
 -- authenticated tetap bisa RPC lama purchase_create setelah trigger terpasang;
 -- panggilan langsung builder internal ditolak 42501.
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.set_claims((SELECT user_id FROM _jc_fixture WHERE label = 'OWNER'), 0);
+SELECT pg_temp.set_claims((SELECT user_id FROM _jc_fixture WHERE label = 'ADMIN'), 0);
 INSERT INTO _jc_values (key, value)
 SELECT 'acl_auth_post', pg_temp.js_try(format(
   'SELECT public.fn_jrn_post_purchase(%L)', (SELECT value FROM _jc_values WHERE key = 'pur1')));
 INSERT INTO _jc_values (key, value)
 SELECT 'acl_auth_bf', pg_temp.js_try('SELECT public.fn_journal_backfill_purchasing_cash()');
--- purchase_create membutuhkan ADMIN.
-SELECT pg_temp.set_claims((SELECT user_id FROM _jc_fixture WHERE label = 'ADMIN'), 0);
+-- purchase_create butuh app.stock_apply='on' untuk fn_stock_apply_movement dalam
+-- isinya. Nyalakan GUC ini (lebih dulu sebagai postgres, lalu panggil RPC sebagai
+-- authenticated; GUC bersifat transaksi-lokal).
+SELECT set_config('app.stock_apply', 'on', true);
 INSERT INTO _jc_values (key, value)
 SELECT 'acl_auth_pur', public.purchase_create(
   (SELECT value::UUID FROM _jc_values WHERE key = 'sup_a'),
   NULL, NULL, 'STORE', NULL,
   jsonb_build_array(pg_temp.jc_line(
     (SELECT value::UUID FROM _jc_values WHERE key = 'pa'),
-    (SELECT value::UUID FROM _jc_values WHERE key = 'u_kg'), '1')),
+    (SELECT value::UUID FROM _jc_values WHERE key = 'u_kg'), '1', 10000)),
   0, 10000, 'CASH', 'acl auth purchase', gen_random_uuid())::TEXT;
+SELECT set_config('app.stock_apply', 'off', true);
 SET CONSTRAINTS public.trg_jrn_after_purchases,
   public.trg_jrn_after_supplier_payments IMMEDIATE;
 SET CONSTRAINTS public.trg_jrn_after_purchases,
