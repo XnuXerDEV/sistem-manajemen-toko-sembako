@@ -458,30 +458,37 @@ SELECT 'r_count_start', public.stock_count_start(
 INSERT INTO _ji_values (key, value)
 SELECT 'count_id', value::JSONB #>> '{data,count_id}'
 FROM _ji_values WHERE key = 'r_count_start';
--- Save physical qty: pb 15 kg (kurang 5 kg dari 20 kg system), pc 15 kg (sama dengan system).
+-- Tentukan batch target (pertama OPENING untuk pb).
+INSERT INTO _ji_values (key, value)
+SELECT 'count_target_batch_id', id::TEXT
+FROM public.inventory_batches
+WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pb')
+  AND source = 'OPENING'
+ORDER BY received_at ASC, id ASC
+LIMIT 1;
+-- Save physical qty untuk SEMUA item dari sesi: pb kurangi 5 kg, item lain = system_qty (selisih 0).
 INSERT INTO _ji_values (key, value)
 SELECT 'r_count_save', public.stock_count_save(
   (SELECT value::UUID FROM _ji_values WHERE key = 'count_id'),
-  jsonb_build_array(
-    jsonb_build_object(
-      'batch_id', (SELECT id FROM public.inventory_batches
-        WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pa')
-          AND source = 'OPENING' LIMIT 1),
-      'physical_qty', '30'
-    ),
-    jsonb_build_object(
-      'batch_id', (SELECT id FROM public.inventory_batches
-        WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pb')
-          AND source = 'OPENING' LIMIT 1),
-      'physical_qty', '15',
-      'reason', 'Opname kurang'
-    ),
-    jsonb_build_object(
-      'batch_id', (SELECT id FROM public.inventory_batches
-        WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pc')
-          AND source = 'OPENING' LIMIT 1),
-      'physical_qty', '15'
+  (
+    SELECT jsonb_agg(
+      jsonb_build_object(
+        'batch_id', item->>'batch_id',
+        'physical_qty', CASE 
+          WHEN item->>'batch_id' = (SELECT value FROM _ji_values WHERE key = 'count_target_batch_id')
+          THEN ((item->>'system_qty')::numeric - 5)::text
+          ELSE item->>'system_qty'
+        END,
+        'reason', CASE 
+          WHEN item->>'batch_id' = (SELECT value FROM _ji_values WHERE key = 'count_target_batch_id')
+          THEN 'Opname kurang'
+          ELSE NULL
+        END
+      ) ORDER BY item->>'batch_id'
     )
+    FROM jsonb_array_elements(
+      ((public.stock_count_get((SELECT value::UUID FROM _ji_values WHERE key = 'count_id')) #>> '{data,items}')::jsonb)
+    ) AS item
   )
 )::TEXT;
 INSERT INTO _ji_values (key, value)
@@ -559,28 +566,39 @@ SELECT 'r_count_start2', public.stock_count_start(
 INSERT INTO _ji_values (key, value)
 SELECT 'count_id2', value::JSONB #>> '{data,count_id}'
 FROM _ji_values WHERE key = 'r_count_start2';
--- Save physical qty: pc 25 kg (lebih 10 kg dari 15 kg system).
+-- Tentukan batch target (pertama OPENING untuk pc).
+INSERT INTO _ji_values (key, value)
+SELECT 'count_target2_batch_id', id::TEXT
+FROM public.inventory_batches
+WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pc')
+  AND source = 'OPENING'
+ORDER BY received_at ASC, id ASC
+LIMIT 1;
+-- Save physical qty untuk SEMUA item dari sesi: pc tambah 10 kg, item lain = system_qty (selisih 0).
 INSERT INTO _ji_values (key, value)
 SELECT 'r_count_save2', public.stock_count_save(
   (SELECT value::UUID FROM _ji_values WHERE key = 'count_id2'),
-  jsonb_build_array(
-    jsonb_build_object(
-      'batch_id', (SELECT id FROM public.inventory_batches
-        WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pa')
-          AND source = 'OPENING' LIMIT 1),
-      'physical_qty', '30'),
-    jsonb_build_object(
-      'batch_id', (SELECT id FROM public.inventory_batches
-        WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pb')
-          AND source = 'OPENING' LIMIT 1),
-      'physical_qty', '15'),
-    jsonb_build_object(
-      'batch_id', (SELECT id FROM public.inventory_batches
-        WHERE product_id = (SELECT value::UUID FROM _ji_values WHERE key = 'pc')
-          AND source = 'OPENING' LIMIT 1),
-      'physical_qty', '25',
-      'reason', 'Opname lebih')))
-::TEXT;
+  (
+    SELECT jsonb_agg(
+      jsonb_build_object(
+        'batch_id', item->>'batch_id',
+        'physical_qty', CASE 
+          WHEN item->>'batch_id' = (SELECT value FROM _ji_values WHERE key = 'count_target2_batch_id')
+          THEN ((item->>'system_qty')::numeric + 10)::text
+          ELSE item->>'system_qty'
+        END,
+        'reason', CASE 
+          WHEN item->>'batch_id' = (SELECT value FROM _ji_values WHERE key = 'count_target2_batch_id')
+          THEN 'Opname lebih'
+          ELSE NULL
+        END
+      ) ORDER BY item->>'batch_id'
+    )
+    FROM jsonb_array_elements(
+      ((public.stock_count_get((SELECT value::UUID FROM _ji_values WHERE key = 'count_id2')) #>> '{data,items}')::jsonb)
+    ) AS item
+  )
+)::TEXT;
 INSERT INTO _ji_values (key, value)
 SELECT 'r_count_approve2', public.stock_count_approve(
   (SELECT value::UUID FROM _ji_values WHERE key = 'count_id2'),
